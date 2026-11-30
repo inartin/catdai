@@ -1,4 +1,4 @@
-.section { background: #f4efe5; border-block: 1px solid #e7dfd1; margin: 16px 0 32px; padding: 56px 24px; }
+.section { background: #fcfbf9; border-block: 1px solid #f4f2ed; margin: 16px 0 32px; padding: 56px 24px; }
 .inner { max-width: 896px; margin: auto; display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; }
 .copy { padding: 8px 0 8px 24px; }
 .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .17em; font-weight: 700; color: #86714d; }

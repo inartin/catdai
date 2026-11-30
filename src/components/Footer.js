@@ -7,6 +7,14 @@ import { useTranslation } from "@/context/LanguageContext";
 import TelegramIcon from "@/components/icons/TelegramIcon";
 import { COOKIE_SETTINGS_EVENT } from "@/lib/google-consent.mjs";
 
+function FacebookIcon() {
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="18" height="18" fill="#0866ff">
+      <path d="M16 8.049C16 3.603 12.418 0 8 0S0 3.603 0 8.049C0 12.067 2.926 15.397 6.75 16v-5.625H4.719V8.049H6.75V6.276c0-2.017 1.194-3.131 3.022-3.131.875 0 1.79.157 1.79.157v1.98h-1.008c-.994 0-1.304.621-1.304 1.258v1.509h2.219l-.355 2.326H9.25V16C13.074 15.397 16 12.067 16 8.049z" />
+    </svg>
+  );
+}
+
 function TwitterIcon() {
   return (
     <svg viewBox="0 0 24 24" className="w-5 h-5" fill="currentColor">
@@ -44,6 +52,7 @@ function InstagramIcon() {
 
 const socialLinks = [
   { icon: <TelegramIcon />, label: "Telegram", href: "https://t.me/catdaimd" },
+  { icon: <FacebookIcon />, label: "Facebook", href: "https://www.facebook.com/catdai.md" },
   // { icon: <TwitterIcon />, label: "Twitter" },
   // { icon: <YoutubeIcon />, label: "YouTube" },
   // { icon: <InstagramIcon />, label: "Instagram" },
@@ -158,6 +167,8 @@ export default function Footer({ checkout = false }) {
               <Link
                 key={s.label}
                 href={s.href}
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label={s.label}
                 className="hover:text-foreground transition-colors"
               >

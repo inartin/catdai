@@ -1,14 +1,33 @@
 import { getCanonicalSiteUrl } from './seo.js';
 import { featureResultPath } from './guest-checkout.mjs';
 
-export const LEGACY_CALCULATOR_PRODUCT = 'yield_calculator_single';
+const freeProducts = new Map([
+  ['yield_calculator_single', {
+    result: 'calculator',
+    landing: 'calculator',
+    error: 'The rental yield calculator is free.',
+  }],
+  ['listing_analysis_single', {
+    result: 'anunt',
+    landing: 'verifica-anunt',
+    error: 'The 999.md listing analyzer is free.',
+  }],
+]);
 
-export function calculatorCheckoutRedirect(returnTo, lang) {
+export function freeFeatureCheckoutError(productKey) {
+  return typeof productKey === 'string' ? freeProducts.get(productKey.trim())?.error : undefined;
+}
+
+export function freeFeatureCheckoutRedirect(productKey, returnTo, lang) {
+  const product = typeof productKey === 'string' && freeProducts.get(productKey.trim());
+  if (!product) return null;
   const path = featureResultPath(returnTo);
-  if (path && /^\/(?:ro\/|ru\/|en\/)?calculator\/?$/.test(new URL(path, 'https://catdai.local').pathname)) {
+  const pathname = path && new URL(path, 'https://catdai.local').pathname;
+  if (pathname && pathname.replace(/^\/(?:ro\/|ru\/|en\/)?/, '').replace(/\/$/, '') === product.result) {
     return paymentAppLink(path);
   }
-  return paymentAppLink(lang === 'ru' || lang === 'en' ? `/${lang}/calculator` : '/calculator');
+  const prefix = lang === 'ru' || lang === 'en' ? `/${lang}` : '';
+  return paymentAppLink(`${prefix}/${product.landing}`);
 }
 
 export function paymentSiteOrigin(fallback = process.env.MAIB_PUBLIC_URL || getCanonicalSiteUrl()) {

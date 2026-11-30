@@ -156,7 +156,7 @@
   "categories.lastUpdatedHours": "Последнее обновление: {count} ч назад",
   "categories.lastUpdatedDays": "Последнее обновление: {count} дн назад",
   "linkAnalyzer.title": "Анализ объявления 999.md",
-  "linkAnalyzer.subtitle": "Сравни цену продажи или месячную аренду с похожими предложениями на рынке",
+  "linkAnalyzer.subtitle": "Бесплатно сравни цену продажи или месячную аренду с рынком, без регистрации",
   "linkAnalyzer.placeholder": "https://999.md/ru/...",
   "linkAnalyzer.button": "Проверить",
   "linkAnalyzer.analyzing": "Анализируем...",

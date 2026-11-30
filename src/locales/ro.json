@@ -156,7 +156,7 @@
   "categories.lastUpdatedHours": "Ultima actualizare: acum {count} ore",
   "categories.lastUpdatedDays": "Ultima actualizare: acum {count} zile",
   "linkAnalyzer.title": "Verifică un anunț 999.md",
-  "linkAnalyzer.subtitle": "Compară prețul de vânzare sau chiria lunară cu piața pentru apartamente similare",
+  "linkAnalyzer.subtitle": "Compară gratuit prețul de vânzare sau chiria lunară cu piața, fără cont",
   "linkAnalyzer.placeholder": "https://999.md/ro/...",
   "linkAnalyzer.button": "Analizează anunțul",
   "linkAnalyzer.analyzing": "Se analizează...",

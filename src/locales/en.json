@@ -1,5 +1,5 @@
 {
-  "linkAnalyzer.subtitle": "Compare the sale price or monthly rent with similar apartments on the market",
+  "linkAnalyzer.subtitle": "Compare the sale price or monthly rent with the market for free, without an account",
   "linkAnalyzer.errorUnsupportedType": "Apartment listings for sale or monthly rent are supported.",
   "result.listingAskingRent": "Asking rent",
   "result.listingRentDifference": "Difference from estimate: {difference}",

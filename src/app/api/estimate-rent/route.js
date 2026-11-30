@@ -11,7 +11,7 @@ import {
   makeMonthlyFeatureUsageKey,
 } from "@/lib/free-monthly-feature-usage";
 import { persistPaidEvaluationSnapshot } from "@/lib/evaluation-snapshots";
-import { precheckListingAnalysisAccess, resolveListingAnalysisPayload } from "@/lib/listing-analysis-access";
+import { buildListingEstimatePayload, resolveListingEstimate } from "@/lib/listing-analysis-estimate";
 import {
   consumePaidFeatureCredit,
   getPaidFeatureUsageEvent,
@@ -635,7 +635,14 @@ function buildRentEstimateAccessPayload(data, estimateAccess) {
   };
 }
 
-async function resolveRentResponse(request, body, params, rawData) {
+async function resolveRentResponse(request, body, params, rawData, listingEstimate) {
+  if (listingEstimate) {
+    return {
+      access: listingEstimate.access,
+      payload: buildListingEstimatePayload(rawData, listingEstimate),
+    };
+  }
+
   if (body.calculator_usage) {
     return {
       access: { tier: "free", user_id: null },
@@ -647,22 +654,6 @@ async function resolveRentResponse(request, body, params, rawData) {
         locked_sections: {},
       },
     };
-  }
-
-  if (body.listing_analysis) {
-    const listingAccess = await precheckListingAnalysisAccess(request, body);
-    if (listingAccess) {
-      return {
-        access: listingAccess.access,
-        payload: await resolveListingAnalysisPayload(
-          rawData,
-          listingAccess,
-          body,
-          params,
-          (data) => buildRentEstimatePreview(data, { hideMarketEstimate: true })
-        ),
-      };
-    }
   }
 
   const estimateAccess = await resolveRentEstimateAccess(request, body, params);
@@ -720,7 +711,12 @@ async function handlePost(request) {
     );
   }
 
-  const districtValidation = normalizeDistricts(body);
+  const listingEstimate = await resolveListingEstimate(request, body.listing_analysis, "rent");
+  if (listingEstimate?.error) {
+    return NextResponse.json({ error: listingEstimate.error }, { status: listingEstimate.status });
+  }
+  const criteria = listingEstimate?.criteria || body;
+  const districtValidation = normalizeDistricts(criteria);
   if (!districtValidation.valid) {
     return NextResponse.json(
       { error: districtValidation.reason, field: districtValidation.field },
@@ -731,16 +727,16 @@ async function handlePost(request) {
   const validation = validateEstimateInput({
     city: districtValidation.city,
     district: districtValidation.districts[0] || null,
-    rooms_count: body.rooms_count,
-    area_m2: body.area_m2,
-    floor: body.floor,
-    first_floor: body.first_floor,
-    last_floor: body.last_floor,
-    total_floors: body.total_floors,
-    building_type: body.building_type,
-    renovation: body.renovation,
-    bathrooms_count: body.bathrooms_count,
-    balconies_count: body.balconies_count,
+    rooms_count: criteria.rooms_count,
+    area_m2: criteria.area_m2,
+    floor: criteria.floor,
+    first_floor: criteria.first_floor,
+    last_floor: criteria.last_floor,
+    total_floors: criteria.total_floors,
+    building_type: criteria.building_type,
+    renovation: criteria.renovation,
+    bathrooms_count: criteria.bathrooms_count,
+    balconies_count: criteria.balconies_count,
   });
 
   if (!validation.valid) {
@@ -750,7 +746,7 @@ async function handlePost(request) {
     );
   }
 
-  const buildingTypeValidation = normalizeBuildingTypes(body);
+  const buildingTypeValidation = normalizeBuildingTypes(criteria);
   if (!buildingTypeValidation.valid) {
     return NextResponse.json(
       { error: buildingTypeValidation.reason, field: buildingTypeValidation.field },
@@ -780,7 +776,7 @@ async function handlePost(request) {
   if (cachedData) {
     let rentResponse;
     try {
-      rentResponse = await resolveRentResponse(request, body, params, cachedData);
+      rentResponse = await resolveRentResponse(request, body, params, cachedData, listingEstimate);
     } catch (accessError) {
       console.error("[estimate-rent] free monthly access check failed:", accessError?.message || String(accessError));
       return NextResponse.json(
@@ -798,7 +794,7 @@ async function handlePost(request) {
       validationData: v,
     });
     await logCalculatorUsageEvent(request, {
-      calculator_usage: body.calculator_usage,
+      calculator_usage: listingEstimate ? null : body.calculator_usage,
       data: cachedData,
       params,
     });
@@ -834,7 +830,7 @@ async function handlePost(request) {
   await setCachedEstimateRent(cacheKey, enrichedData);
   let rentResponse;
   try {
-    rentResponse = await resolveRentResponse(request, body, params, enrichedData);
+    rentResponse = await resolveRentResponse(request, body, params, enrichedData, listingEstimate);
   } catch (accessError) {
     console.error("[estimate-rent] free monthly access check failed:", accessError?.message || String(accessError));
     return NextResponse.json(
@@ -852,7 +848,7 @@ async function handlePost(request) {
     validationData: v,
   });
   await logCalculatorUsageEvent(request, {
-    calculator_usage: body.calculator_usage,
+    calculator_usage: listingEstimate ? null : body.calculator_usage,
     data: enrichedData,
     params,
   });

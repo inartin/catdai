@@ -1,17 +1,16 @@
 # 999.md Listing Link Analysis
 
 ## Purpose
-Paste a 999.md listing link, auto-extract its parameters, run the standard valuation, and show how the listing's asking price compares to the calculated market median.
+Paste a 999.md listing link to compare its asking price with the market estimate. The full analysis is free for signed-out and signed-in visitors.
 
 ## Flow
 1. `LinkAnalyzer` is available on the landing page and on `/verifica-anunt`; `/estimeaza` links users to `/verifica-anunt?from=estimeaza`, where a back button returns to `/estimeaza`, and `/999` permanently redirects to `/verifica-anunt`.
 2. It posts the URL to `POST /api/analyze-link`.
    - When the visitor is authenticated, the client includes the Supabase bearer token so analytics can attach `user_id`.
-   - Parsing the link does not consume a credit; `/anunt` consumes `listing_analysis` only when a full result is unlocked.
 3. The route extracts the listing id, checks the parsed-listing cache, then tries the signed external 999 worker when configured; if the worker is unavailable or fails, it falls back to the local 999 fetch/parser.
 4. The app validates Chișinău apartments for sale or monthly rent and maps the parsed listing fields to estimate params. Monthly rentals carry `type=rent`.
 5. The client redirects to `/anunt?...` with the mapped params plus `listing_price`, `listing_currency`, `listing_id`.
-6. `/anunt` calls `/api/estimate` for sales and `/api/estimate-rent` for monthly rentals. Both use `listing_analysis` access keyed by the 999.md listing ID and render a blurred preview without access. The unlock popup includes listing-specific benefits, including price history and potential duplicates when available.
+6. `/anunt` calls `/api/estimate` for sales and `/api/estimate-rent` for monthly rentals. Both resolve the 999.md listing ID through the parsed-listing cache or the upstream parser, then estimate using the listing's server-read criteria. They return `full_access: true` and `access_source: "free_listing_analysis"` without consuming credits. The result includes comparables, price history and possible duplicates when available.
 7. At the bottom of the `/anunt` result, the page embeds `LinkAnalyzer` directly so users can start another 999.md listing check without returning to `/verifica-anunt`.
 
 ## Search landing page (`/verifica-anunt`)
@@ -46,17 +45,17 @@ Paste a 999.md listing link, auto-extract its parameters, run the standard valua
 - 999.md link-analysis events are written when `NODE_ENV=production` or `ENABLE_RUNTIME_PERSISTENCE=true`.
 
 ## Comparison UI (`src/components/EstimateResult.js`)
-- Price differences are calculated for listings in **EUR**. Monthly rentals compare the asking rent per month with the estimate from `listing_rent`. The preview keeps the asking rent visible and masks the market estimate and difference.
+- Price differences are calculated for listings in **EUR**. Monthly rentals compare the asking rent per month with the estimate from `listing_rent`.
 - Rental price history comes from `listing_rent_price_history`; relevant listings and duplicate candidates also come from the rental dataset.
 - Header label switches to "Analiza anunțului" when a listing is analyzed and sits above both the preview image and property title.
 - The listing preview image is a larger 4:3 thumbnail aligned with the property title row, hydrated client-side via `/api/listing-preview-images`. The route accepts up to 6 unique numeric 999.md ids per request, ignores ids outside 5-12 digits, rate limits callers to 30/min per IP, and stops reading upstream HTML above 512 KB.
 - When the parsed listing has a street/house address, the listing-analysis header appends it after district and city.
-- When `listing_price_history` has real price changes for the analyzed listing, full-access users see an interactive total-price history chart instead of the sector trend. Locked listing-analysis previews use fake blurred chart dates, Y-axis values, and chart details, but keep `Ultimul preț` visible and keep the initial-price helper text readable while blurring only its fake price.
+- When recorded price changes are available, an interactive total-price history chart replaces the sector trend.
 - On desktop, sale results split the header between the listing summary and its price history. Rental results put the price history below the listing summary. On mobile, the chart uses the full header width.
 - Under the latest price, the chart shows total change from the initial recorded price, for example `-€5.500 (-3.4%)` plus `de la prețul inițial €159.900`.
 - When no price change history is found, the header shows `Nu am detectat istoric de schimbări de preț.` instead of the chart.
-- The listing-analysis header also shows the combined high + medium duplicate-candidate count when `/api/listing-duplicates` returns data; clicking it scrolls to the duplicate section. If the duplicate API succeeds with zero matches, the same badge shows `✓ Nu au fost găsite duplicate`, and the duplicate section is not rendered. Locked listing-analysis previews show fake blurred duplicate cards only when the real lookup found at least one duplicate.
-- The comparison card shows the asking price and estimated market price side by side. Sale results also compare price per square meter. A verdict states the difference and links to the original ad. Locked previews blur the market estimate and difference while keeping the asking price visible.
+- The listing-analysis header also shows the combined high + medium duplicate-candidate count when `/api/listing-duplicates` returns data; clicking it scrolls to the duplicate section. If the duplicate API succeeds with zero matches, the same badge shows `✓ Nu au fost găsite duplicate`, and the duplicate section is not rendered.
+- The comparison card shows the asking price and estimated market price side by side. Sale results also compare price per square meter. A verdict states the difference and links to the original ad.
 - A duplicate-candidate section is shown above `Anunțuri relevante`, using text-only clickable cards with street/house address when available, price, a two-line match probability badge, and reason badges on high-probability matches when available.
 - In `/anunt` mode, the `Analiza anunțului` calculation card shows only the criteria badges; deeper calculation details stay in the normal valuation result.
 - The bottom action on `/anunt` is the inline `Verifică un anunț 999.md` link analyzer instead of the generic `Estimare nouă` button.
@@ -100,6 +99,8 @@ Paste a 999.md listing link, auto-extract its parameters, run the standard valua
 - `src/app/api/listing-duplicates/route.js`
 - `src/components/EvaluationResultPage.js`
 - `src/lib/listing-duplicates.js`
+- `src/lib/listing-analysis.js`
+- `src/lib/listing-analysis-estimate.js`
 - `src/lib/parse-999-listing.js`
 - `src/lib/listing999-external-api.js`
 - `src/lib/listing-link-analysis-events.js`

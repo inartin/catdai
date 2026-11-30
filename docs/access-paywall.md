@@ -42,10 +42,10 @@ Preview paywall implemented. Shared checkout selects MAIB by default, with Paddl
 
 ## Paywall Popups
 - Standalone Cadastru result unlocks skip the purchase popup and navigate directly to checkout. Embedded cadastral cards and the other feature pages keep their purchase popups. Direct and popup actions reuse `featureCheckoutUrl` so product, language and return criteria follow the same checkout/login flow.
-- `FeaturePricingAction variant="paywall"` reuses the Cadastru offer layout for sale/rent evaluations, listing analysis, cadastral lookup and PDF reports. `FEATURE_PURCHASE_CONTENT` supplies the product-specific RO/RU title, current-result price summary and benefit keys; `FeaturePurchaseBenefits` renders the shared checklist.
+- `FeaturePricingAction variant="paywall"` reuses the Cadastru offer layout for sale/rent evaluations, cadastral lookup and PDF reports. `FEATURE_PURCHASE_CONTENT` supplies the product-specific RO/RU title, current-result price summary and benefit keys; `FeaturePurchaseBenefits` renders the shared checklist.
 - MAIB single-feature checkout reuses the same benefit catalog and localized feature titles, with the shared unlock count, green lock styling and safe back-to-result link. Pricing-origin purchases keep their shared-credit presentation.
 - `AuthRequiredModal variant="paywall"` supplies the wider, scrollable Cadastru dialog and omits the extra generic limit copy. The primary action names the price. Offers, popups and mobile drawers retain packages navigation; paywall popups use a small text link. A small “Vezi toate pachetele” link also sits beneath the main checkout card for both MAIB and Paddle. Plain login dialogs retain their existing presentation.
-- Benefits describe paid result data. Sale/rent copy does not advertise the free market trend; listing history and potential duplicates are conditional on availability. PDF copy describes the actual report sections and optional content, without promising charts or listing cards absent from the PDF.
+- Benefits describe paid result data. Sale/rent copy focuses on the data unlocked by payment. PDF copy describes the actual report sections and optional content, without promising charts or listing cards absent from the PDF.
 - When valuation results also contain a locked cadastral card, that card passes its own offer explicitly; opening the valuation paywall cannot select the cadastral product. PDF export retains its section picker and generation authorization alongside the common purchase panel.
 
 ## Result Payload
@@ -67,8 +67,7 @@ Cadastral lookup uses the retained free credit first, then shared paid credits. 
 Locked Cadastru maps are server-rendered blurred WebP previews, including the land/building outlines. Original map coordinates, geometry, bounds and map links are removed from the main preview and secondary responses before delivery, including cache hits. The image endpoint always returns blurred pixels; unlocking restores the interactive map. Explicitly published shared reports retain full map access.
 
 Standalone Cadastru PDF export uses the Cadastru lookup purchase offer. A server-verified paid lookup or confirmed checkout for the same property authorizes the export. The popup also accepts a paid credit after the viewer chooses to apply it.
-999 listing analysis uses the same shared free/paid credit pool. Missing login or credit returns the `/anunt` result shell with sale values, listing price-history, and detailed market data locked/blurred instead of a hard error; duplicate candidates render as fake blurred cards only when the duplicate lookup found at least one real high/medium duplicate.
-Rent-yield calculator results are public and use no credits.
+999.md listing analysis and rent-yield calculator results are public and use no credits.
 PDF export dialogs show the shared 49 MDL single-PDF offer, report-specific benefits and priced purchase action to everyone above the section picker. The dialog scrolls on shorter screens. Downloading requires a valid authenticated Supabase bearer token and a retained free or paid credit checked by `/api/pdf-generation-authorizations`. A new PDF uses the retained free credit if available, otherwise one shared paid credit, while downloading the same authorized report again reuses its access. Generation requires an explicit successful authorization response.
 Shared paywall and PDF dialogs render above reusable tooltip portals so locked-state tooltips do not float on top of open popups.
 

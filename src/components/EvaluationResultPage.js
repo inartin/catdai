@@ -26,17 +26,6 @@ function isTrueParam(value) {
   return value === "1" || value === "true";
 }
 
-function buildListingComparison(params) {
-  const price = Number(params.get("listing_price"));
-  if (!Number.isFinite(price) || price <= 0) return null;
-  return {
-    asking_price: price,
-    currency: params.get("listing_currency") || "EUR",
-    external_id: params.get("listing_id") || null,
-    address_text: params.get("listing_address") || null,
-  };
-}
-
 function ensurePrimaryEstimateType(params) {
   if (!params.has("type") && params.get("mode") === "rent") {
     params.set("type", "rent");
@@ -220,6 +209,8 @@ function EvaluareContent({ routePath = "/evaluare", pageTitleKey = "evaluare.pag
 
         const estimateType = sourceParams.get(sourcePrefix + "type") || sourceParams.get(sourcePrefix + "mode");
         const isRentMode = estimateType === "rent";
+        const listingId = isPrimary && isListingAnalysisPage && !shareSlug ? sourceParams.get("listing_id") : null;
+        const listingAnalysis = listingId ? { external_id: listingId } : null;
         const city = sourceParams.get(sourcePrefix + "city");
         const districts = sourceParams.getAll(sourcePrefix + "district").filter(Boolean);
         const district = districts[0] || sourceParams.get(sourcePrefix + "district");
@@ -227,7 +218,7 @@ function EvaluareContent({ routePath = "/evaluare", pageTitleKey = "evaluare.pag
         const buildingType = buildingTypes[0] || sourceParams.get(sourcePrefix + "building_type");
         const rooms = sourceParams.get(sourcePrefix + "rooms");
         const area = sourceParams.get(sourcePrefix + "area");
-        if (!city || !rooms) return null;
+        if (!listingAnalysis && (!city || !rooms)) return null;
 
         const roomsVal = rooms === "5+" ? 5 : parseInt(rooms, 10);
         const bRaw = sourceParams.get(sourcePrefix + "bathrooms");
@@ -248,19 +239,11 @@ function EvaluareContent({ routePath = "/evaluare", pageTitleKey = "evaluare.pag
           bathrooms_count: bVal, balconies_count: balVal,
         });
 
-        if (!validation.valid) {
+        if (!validation.valid && !listingAnalysis) {
           return { error: { code: validation.reason, field: validation.field } };
         }
 
-        const v = validation.data;
-        const listingAnalysis = isPrimary && isListingAnalysisPage && sourceParams.get("listing_id")
-          ? {
-            external_id: sourceParams.get("listing_id"),
-            listing_price: sourceParams.get("listing_price") || null,
-            listing_currency: sourceParams.get("listing_currency") || null,
-            listing_address: sourceParams.get("listing_address") || null,
-          }
-          : null;
+        const v = validation.data || {};
 
         const cNum = sourceParams.get(sourcePrefix + "cadastral_number");
         if (cNum) {
@@ -270,7 +253,7 @@ function EvaluareContent({ routePath = "/evaluare", pageTitleKey = "evaluare.pag
           }
         }
 
-        const trackingData = (isPrimary && isFreshEvaluation) ? (() => {
+        const trackingData = (isPrimary && isFreshEvaluation && validation.valid) ? (() => {
           const evalGroupId = computeEvaluationGroupId({
             city: v.city, district: v.district, rooms_count: v.rooms_count, building_type: v.building_type || null,
             estimate_type: isRentMode ? "rent" : null,
@@ -339,7 +322,7 @@ function EvaluareContent({ routePath = "/evaluare", pageTitleKey = "evaluare.pag
             estimate_log_id: trackingData.log_id || null,
           },
         };
-        if (isPrimary && isFreshEvaluation) {
+        if (trackingData.log_id) {
           trackAdSourceEvent("estimate_result_view", {
             accessToken: session?.access_token || null,
             log_id: trackingData.log_id || null,
@@ -373,7 +356,7 @@ function EvaluareContent({ routePath = "/evaluare", pageTitleKey = "evaluare.pag
                 },
               };
             }
-            let listingComparison = shareSlug ? null : buildListingComparison(pRaw);
+            let listingComparison = res1.data.listing_comparison || null;
             let listingDuplicates = null;
             if (listingComparison?.external_id) {
               const listingType = res1.data.estimate_type === "rent" ? "rent" : "sale";

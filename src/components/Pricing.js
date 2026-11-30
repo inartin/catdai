@@ -498,7 +498,6 @@ export default function Pricing({
   const featureLabels = {
     sale: t("pricing.featureSale"),
     rent: t("pricing.featureRent"),
-    listing: t("pricing.feature999"),
     cadastru: t("pricing.featureCadastru"),
     pdf: t("pricing.featurePdf"),
   };

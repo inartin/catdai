@@ -82,7 +82,6 @@ All source grants below are pooled into universal credits: Standard 12, Pro 60, 
   - `extra_pack`
   - `sale_estimate_single`
   - `rent_estimate_single`
-  - `listing_analysis_single`
   - `cadastru_lookup_single`
   - `pdf_report_single`
 - Product grants are shared in app code through `src/lib/payment-products.js`.
@@ -125,7 +124,7 @@ PADDLE_PRICE_PDF_REPORT_SINGLE=
 PADDLE_WEBHOOK_TOLERANCE_SECONDS=300
 ```
 
-`PADDLE_PRICE_LISTING_ANALYSIS_SINGLE` is the shared Paddle price ID for sale/rent single-evaluation checkout and 999 listing analysis. `PADDLE_PRICE_LISTING_ANALYSIS_SINGLE_COST` is the numeric EUR amount shown in the UI, plus `≈ MDL` using 20 MDL per EUR.
+`PADDLE_PRICE_LISTING_ANALYSIS_SINGLE` is the shared Paddle price ID for sale/rent single-evaluation checkout. Old `listing_analysis_single` checkout links without a pending transaction redirect to the free analyzer. `PADDLE_PRICE_LISTING_ANALYSIS_SINGLE_COST` is the numeric EUR amount shown in the UI, plus `≈ MDL` using 20 MDL per EUR.
 
 ## Database
 - `db/paddle_payments.sql` adds:

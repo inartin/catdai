@@ -16,7 +16,7 @@ import {
   getUserFeatureCreditBalance,
   makePaidFeatureUsageKey,
 } from "@/lib/paid-feature-usage";
-import { precheckListingAnalysisAccess, resolveListingAnalysisPayload } from "@/lib/listing-analysis-access";
+import { buildListingEstimatePayload, resolveListingEstimate } from "@/lib/listing-analysis-estimate";
 import { getEvaluationPurchaseOffer } from "@/lib/payment-products";
 import { rateLimit } from "@/lib/rate-limit";
 import { shouldPersistRuntimeData } from "@/lib/runtime-persistence";
@@ -873,19 +873,24 @@ async function handlePost(request) {
     );
   }
 
+  const listingEstimate = await resolveListingEstimate(request, body.listing_analysis, "sale");
+  if (listingEstimate?.error) {
+    return NextResponse.json({ error: listingEstimate.error }, { status: listingEstimate.status });
+  }
+  const criteria = listingEstimate?.criteria || body;
   const validation = validateEstimateInput({
-    city: body.city,
-    district: body.district,
-    rooms_count: body.rooms_count,
-    area_m2: body.area_m2,
-    floor: body.floor,
-    first_floor: body.first_floor,
-    last_floor: body.last_floor,
-    total_floors: body.total_floors,
-    building_type: body.building_type,
-    renovation: body.renovation,
-    bathrooms_count: body.bathrooms_count,
-    balconies_count: body.balconies_count,
+    city: criteria.city,
+    district: criteria.district,
+    rooms_count: criteria.rooms_count,
+    area_m2: criteria.area_m2,
+    floor: criteria.floor,
+    first_floor: criteria.first_floor,
+    last_floor: criteria.last_floor,
+    total_floors: criteria.total_floors,
+    building_type: criteria.building_type,
+    renovation: criteria.renovation,
+    bathrooms_count: criteria.bathrooms_count,
+    balconies_count: criteria.balconies_count,
   });
 
   if (!validation.valid) {
@@ -912,17 +917,6 @@ async function handlePost(request) {
     p_balconies_count: v.balconies_count ?? null,
   };
 
-  let listingAnalysisAccess;
-  try {
-    listingAnalysisAccess = await precheckListingAnalysisAccess(request, body);
-  } catch (error) {
-    console.error("[estimate] listing analysis access check failed:", error?.message || String(error));
-    return NextResponse.json(
-      { error: "feature_credit_check_failed" },
-      { status: 500 }
-    );
-  }
-
   const requestStart = Date.now();
   const cacheKey = makeEstimateCacheKey(params, body.language);
   const cachedData = await getCachedEstimate(cacheKey);
@@ -931,9 +925,9 @@ async function handlePost(request) {
     let responsePayload;
     let trackingAccess;
 
-    if (listingAnalysisAccess) {
-      responsePayload = await resolveListingAnalysisPayload(cachedData, listingAnalysisAccess, body, params, buildEstimatePreview);
-      trackingAccess = listingAnalysisAccess.access;
+    if (listingEstimate) {
+      responsePayload = buildListingEstimatePayload(cachedData, listingEstimate);
+      trackingAccess = listingEstimate.access;
     } else {
       let estimateAccess;
       try {
@@ -960,7 +954,7 @@ async function handlePost(request) {
       responseTimeMs,
       validationData: v,
     });
-    if (responsePayload.full_access && body.cadastru_evaluation_token && !listingAnalysisAccess) {
+    if (responsePayload.full_access && body.cadastru_evaluation_token && !listingEstimate) {
       await recordCadastruEvaluationStep(body.cadastru_evaluation_token, "complete");
     }
 
@@ -1062,9 +1056,9 @@ async function handlePost(request) {
   let responsePayload;
   let trackingAccess;
 
-  if (listingAnalysisAccess) {
-    responsePayload = await resolveListingAnalysisPayload(data, listingAnalysisAccess, body, params, buildEstimatePreview);
-    trackingAccess = listingAnalysisAccess.access;
+  if (listingEstimate) {
+    responsePayload = buildListingEstimatePayload(data, listingEstimate);
+    trackingAccess = listingEstimate.access;
   } else {
     let estimateAccess;
     try {
@@ -1090,7 +1084,7 @@ async function handlePost(request) {
     responseTimeMs,
     validationData: v,
   });
-  if (responsePayload.full_access && body.cadastru_evaluation_token && !listingAnalysisAccess) {
+  if (responsePayload.full_access && body.cadastru_evaluation_token && !listingEstimate) {
     await recordCadastruEvaluationStep(body.cadastru_evaluation_token, "complete");
   }
 

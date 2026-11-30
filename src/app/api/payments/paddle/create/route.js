@@ -1,5 +1,5 @@
 import { getPaymentProvider } from "@/lib/payment-provider";
-import { LEGACY_CALCULATOR_PRODUCT, paymentSiteOrigin } from "@/lib/payment-urls.mjs";
+import { freeFeatureCheckoutError, paymentSiteOrigin } from "@/lib/payment-urls.mjs";
 import { allowsGuestCheckout } from '@/lib/guest-checkout.mjs';
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
@@ -166,9 +166,8 @@ export async function POST(request) {
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
-  if (String(body?.product_key || "").trim() === LEGACY_CALCULATOR_PRODUCT) {
-    return NextResponse.json({ error: "The rental yield calculator is free." }, { status: 410 });
-  }
+  const freeFeatureError = freeFeatureCheckoutError(body?.product_key);
+  if (freeFeatureError) return NextResponse.json({ error: freeFeatureError }, { status: 410 });
   if (user.is_anonymous && !allowsGuestCheckout(body)) return NextResponse.json({ error: 'Sign in to buy from pricing.' }, { status: 401 });
   if (user.is_anonymous) {
     const { error } = await supabaseAdmin.from('guest_checkout_accounts').upsert({ guest_user_id: user.id }, { onConflict: 'guest_user_id', ignoreDuplicates: true });

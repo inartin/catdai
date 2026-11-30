@@ -9,7 +9,7 @@ import { trackPaymentCheckoutEvent } from "@/lib/tracking";
 import AuthOptions from "@/components/AuthOptions";
 import CheckoutPackagesCard from "@/components/CheckoutPackagesCard";
 import LockIcon from "@/components/icons/LockIcon";
-import { calculatorCheckoutRedirect, LEGACY_CALCULATOR_PRODUCT, paymentSiteOrigin, paymentAppLink } from "@/lib/payment-urls.mjs";
+import { freeFeatureCheckoutRedirect, paymentSiteOrigin, paymentAppLink } from "@/lib/payment-urls.mjs";
 import { allowsGuestCheckout } from '@/lib/guest-checkout.mjs';
 
 const PADDLE_SCRIPT_SRC = "https://cdn.paddle.com/paddle/v2/paddle.js";
@@ -402,9 +402,9 @@ export default function PaddleCheckoutPage() {
     };
   }, [authLoading, checkoutEmail, lang, params.lang, params.orderId, params.productKey, params.returnTo, params.transactionId, requiresLogin, session?.access_token, setLang]);
 
-  if (params.productKey === LEGACY_CALCULATOR_PRODUCT && !params.transactionId) {
-    return redirect(calculatorCheckoutRedirect(params.returnTo, params.lang || lang));
-  }
+  const freeResult = !params.transactionId &&
+    freeFeatureCheckoutRedirect(params.productKey, params.returnTo, params.lang || lang);
+  if (freeResult) return redirect(freeResult);
   const returnHref = paymentAppLink(normalizeReturnTo(params.returnTo));
   const isError = status === "error";
   const isAuthRequired = status === "auth_required";

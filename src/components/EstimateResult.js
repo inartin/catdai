@@ -1585,7 +1585,7 @@ function RentTaxToggle({ checked, onChange }) {
 function RentListingPriceComparison({ listing, marketRate, locked, onLockedClick }) {
   const { t, lang } = useTranslation();
   const currency = listing.currency.toUpperCase();
-  const canCompare = currency === "EUR";
+  const canCompare = currency === "EUR" && Number(listing.asking_price) > 0;
   const delta = canCompare && marketRate > 0 ? listing.asking_price - marketRate : null;
   const percent = delta == null ? null : (delta / marketRate) * 100;
   const verdictKey = percent < -LISTING_FAIR_BAND_PCT
@@ -1610,7 +1610,7 @@ function RentListingPriceComparison({ listing, marketRate, locked, onLockedClick
         <div className="min-w-0 bg-gray-50 p-4 sm:p-6">
           <p className="text-sm font-medium text-gray-500">{t("result.listingAskingRent")}</p>
           <p className="mt-2 break-words text-3xl font-bold tracking-tight text-gray-900 sm:text-5xl">
-            {formatCurrencyPrice(listing.asking_price, currency)}
+            {Number(listing.asking_price) > 0 ? formatCurrencyPrice(listing.asking_price, currency) : "—"}
           </p>
           <p className="mt-1 text-sm text-gray-500">{t("result.rentPerMonth")}</p>
         </div>
@@ -2077,11 +2077,8 @@ export default function EstimateResult({ data, onReset, onCompare, onClose, onLi
   const isReadOnlyResult = isSnapshot || data.shared_link?.locked === true;
   const isPaid = data.full_access === true || data.access_tier === "paid";
   const freeMonthlyLimitReached = data.access_limit?.reason === "free_monthly_limit_reached";
-  const paidEvaluationLimitReached = data.access_limit?.reason === "paid_evaluation_limit_reached";
-  const listingAnalysisLocked = data.access_limit?.feature_key === "listing_analysis";
-  const listingAnalysisRequiresLogin = listingAnalysisLocked && data.access_limit?.reason === "unauthorized";
   const purchaseOffer = !isPaid ? data.access_limit?.purchase || {
-    product_key: listingAnalysisLocked ? "listing_analysis_single" : "sale_estimate_single",
+    product_key: "sale_estimate_single",
   } : null;
   const cadastralLockedPreview = cadastral?.locked_sections?.cadastru_details === true;
   const cadastralPurchaseOffer = cadastral?.access_limit?.purchase || null;
@@ -2142,19 +2139,11 @@ export default function EstimateResult({ data, onReset, onCompare, onClose, onLi
       return;
     }
 
-    if (paidEvaluationLimitReached || (listingAnalysisLocked && !listingAnalysisRequiresLogin)) {
-      openAuthModal("payment.buyAccess", {
-        force: true,
-        showAuthOptions: false,
-      });
-      return;
-    }
-
     openAuthModal("payment.buyAccess", {
       force: true,
       showAuthOptions: false,
     });
-  }, [freeMonthlyLimitReached, listingAnalysisLocked, listingAnalysisRequiresLogin, paidEvaluationLimitReached, openAuthModal]);
+  }, [freeMonthlyLimitReached, openAuthModal]);
 
   const openCadastralPaywallModal = useCallback(() => {
     openAuthModal("payment.buyAccess", {
@@ -2355,7 +2344,7 @@ export default function EstimateResult({ data, onReset, onCompare, onClose, onLi
   const listingDelta = listingComparable ? listingAsking - marketRate : null;
   const listingDeltaPct = listingComparable ? (listingDelta / marketRate) * 100 : null;
   const listingAskingLabel = listingComparison
-    ? formatCurrencyPrice(listingAsking, listingCurrency)
+    ? (listingAsking > 0 ? formatCurrencyPrice(listingAsking, listingCurrency) : "—")
     : null;
   const listingDeltaAmountLabel = listingComparable
     ? `${listingDelta > 0 ? "+" : listingDelta < 0 ? "-" : ""}${formatPrice(Math.abs(listingDelta))}`

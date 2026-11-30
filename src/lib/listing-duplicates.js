@@ -72,16 +72,7 @@ const LISTING_SELECT_FIELDS = `
   sector,
   address_text,
   owner_id,
-  attributes,
-  owner:owner_id(
-    id,
-    external_owner_id,
-    display_name,
-    login,
-    business_plan,
-    business_id,
-    is_verified
-  )
+  attributes
 `;
 
 function cleanText(value) {
@@ -270,7 +261,6 @@ function normalizeListingInput(raw) {
     images_count: cleanInteger(source.images_count),
     deal_type: cleanText(source.deal_type),
     attributes: source.attributes && typeof source.attributes === "object" ? source.attributes : null,
-    owner: source.owner && typeof source.owner === "object" ? source.owner : null,
     first_seen_at: source.first_seen_at || null,
     last_seen_at: source.last_seen_at || null,
   };
@@ -559,8 +549,6 @@ function normalizeCandidate(candidate, match) {
     city: candidate.city,
     district: candidate.district,
     sector: candidate.sector,
-    owner_id: candidate.owner_id,
-    owner: candidate.owner || null,
     images_count: candidate.images_count,
     first_seen_at: candidate.first_seen_at,
     last_seen_at: candidate.last_seen_at,
@@ -587,6 +575,7 @@ export async function findListingDuplicates(supabase, body) {
   const inputListing = normalizeListingInput({ ...raw, external_id: externalId || raw.external_id });
   const { listingType, sourceListing } = await resolveSourceListing(supabase, explicitType, externalId);
   const target = normalizeListingInput(mergePresent(inputListing, sourceListing));
+  target.owner_id = cleanText(sourceListing?.owner_id);
   if (!target.address_text && target.external_id) {
     target.address_text = await getListingAddress(target.external_id);
   }
@@ -640,7 +629,6 @@ export async function findListingDuplicates(supabase, body) {
       balconies_count: target.balconies_count,
       city: target.city,
       district: target.district,
-      owner_id: target.owner_id,
     },
     criteria: {
       required_match_fields: REQUIRED_MATCH_FIELDS,

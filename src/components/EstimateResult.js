@@ -410,7 +410,12 @@ function ListingPriceHistoryChart({ history, currency, compact = false, locked =
     chartMin + valueRange * 0.33,
     chartMin,
   ];
-  const tickIndexes = [...new Set([0, Math.floor((plotted.length - 1) / 2), plotted.length - 1])];
+  const lastTickIndex = plotted.length - 1;
+  const middleTickIndex = Math.floor(lastTickIndex / 2);
+  const middleTickX = plotted[middleTickIndex].x;
+  // Leave room for the full date labels at both ends of the axis.
+  const showMiddleTick = middleTickX - padding.left >= 110 && width - padding.right - middleTickX >= 110;
+  const tickIndexes = [0, ...(showMiddleTick ? [middleTickIndex] : []), lastTickIndex];
   const activeIndex = pinnedIndex ?? hoveredIndex;
   const activePoint = Number.isInteger(activeIndex) ? plotted[activeIndex] : null;
   const lastPoint = plotted[plotted.length - 1];
@@ -1701,6 +1706,7 @@ function RentEstimateResult({ data, onReset, compactLayout = false }) {
   const input = data.input || {};
   const filtersUsed = data.filters_used || {};
   const listing = data.listing_comparison;
+  const splitListingHeader = listing && !compactLayout;
   const listingAddress = listing?.address_text && formatDuplicateListingAddress(listing.address_text);
   const duplicates = data.listing_duplicates;
   const duplicateItems = ["high", "medium"]
@@ -1777,8 +1783,11 @@ function RentEstimateResult({ data, onReset, compactLayout = false }) {
           <FeaturePricingAction offer={authModalPurchaseOffer} variant="paywall" trackPopupOpen />
         ) : null}
       </AuthRequiredModal>
-      <div className="w-full min-w-0 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+      <div className={`w-full min-w-0 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8 ${listing
+        ? `grid gap-5 ${splitListingHeader ? "lg:grid-cols-2 lg:items-start lg:gap-6" : ""}`
+        : "flex flex-col gap-5 lg:flex-row lg:items-start"
+        }`}>
+        <div className="flex min-w-0 flex-1 flex-col gap-5 lg:flex-row lg:items-start">
           {listing?.image_url && (
             <div
               aria-hidden="true"
@@ -1834,19 +1843,21 @@ function RentEstimateResult({ data, onReset, compactLayout = false }) {
               )
             )}
           </div>
-          <div className="flex shrink-0 flex-col items-start gap-3 sm:items-end">
+        </div>
+        <div className={`min-w-0 shrink-0 ${splitListingHeader ? "lg:border-l lg:border-gray-100 lg:pl-6" : ""}`}>
+          <div className="flex justify-start sm:justify-end">
             <ResultDateBadge lang={lang} date={data.snapshot?.created_at} />
           </div>
+          {listing && (
+            <ListingPriceHistoryChart
+              history={listing.price_history}
+              currency={listing.currency}
+              className={`mt-5 border-t border-gray-100 pt-4 ${splitListingHeader ? "lg:mt-4 lg:border-t-0 lg:pt-0" : ""}`}
+              locked={!isPaid && lockedSections.listing_price_history === true}
+              onLockedClick={openFullAnalysisAuthModal}
+            />
+          )}
         </div>
-        {listing && (
-          <ListingPriceHistoryChart
-            history={listing.price_history}
-            currency={listing.currency}
-            className="mt-5 border-t border-gray-100 pt-4"
-            locked={!isPaid && lockedSections.listing_price_history === true}
-            onLockedClick={openFullAnalysisAuthModal}
-          />
-        )}
       </div>
 
       {rentYieldCalculation ? (

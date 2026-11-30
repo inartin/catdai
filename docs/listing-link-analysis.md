@@ -52,7 +52,7 @@ Paste a 999.md listing link to compare its asking price with the market estimate
 - The listing preview image is a larger 4:3 thumbnail aligned with the property title row, hydrated client-side via `/api/listing-preview-images`. The route accepts up to 6 unique numeric 999.md ids per request, ignores ids outside 5-12 digits, rate limits callers to 30/min per IP, and stops reading upstream HTML above 512 KB.
 - When the parsed listing has a street/house address, the listing-analysis header appends it after district and city.
 - When recorded price changes are available, an interactive total-price history chart replaces the sector trend.
-- On desktop, sale results split the header between the listing summary and its price history. Rental results put the price history below the listing summary. On mobile, the chart uses the full header width.
+- On desktop, sale and monthly rental results show the listing summary on the left and a compact price history on the right. On smaller screens, the chart stacks below the summary and uses the full header width.
 - Under the latest price, the chart shows total change from the initial recorded price, for example `-€5.500 (-3.4%)` plus `de la prețul inițial €159.900`.
 - When no price change history is found, the header shows `Nu am detectat istoric de schimbări de preț.` instead of the chart.
 - The listing-analysis header also shows the combined high + medium duplicate-candidate count when `/api/listing-duplicates` returns data; clicking it scrolls to the duplicate section. If the duplicate API succeeds with zero matches, the same badge shows `✓ Nu au fost găsite duplicate`, and the duplicate section is not rendered.

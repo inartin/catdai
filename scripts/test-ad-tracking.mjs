@@ -105,6 +105,12 @@ process.env.NODE_ENV = "production";
 window.location = { pathname: "/admin", search: "?src=zdg2" };
 tracking.trackAdSourceEvent("signed_in");
 assert.equal(requests.length, beforeDev, "Admin routes never send ad events");
+const facebookPath = "/ro/cadastru?utm_source=facebook&utm_campaign=cadastru";
+window.location = { pathname: "/ro/cadastru", search: "?utm_source=facebook&utm_campaign=cadastru" };
+tracking.trackAdSourceEvent("source_landing_visit");
+const facebookEntry = requests.at(-1).body;
+assert.equal(facebookEntry.source, "facebook");
+assert.equal(facebookEntry.metadata.landing_path, facebookPath);
 window.location = { pathname: "/ro/cadastru", search: "?src=zdg2" };
 
 // Tracker effects: strict-mode replay, same-path query changes, admin suppression.
@@ -195,7 +201,8 @@ const loadServer = loader({
   "@/lib/cache": { getSharedCache: async () => null, setSharedCache: async () => {} },
 }, { process: { env: {} } });
 const { POST } = await loadServer("src/app/api/ad-source-events/route.js");
-const post = (source) => POST(new Request("https://catdai.md/api/ad-source-events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source, event_name: "signed_in", device_id: device, session_id: session }) }));
+const postAdEvent = (body) => POST(new Request("https://catdai.md/api/ad-source-events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
+const post = (source) => postAdEvent({ source, event_name: "signed_in", device_id: device, session_id: session });
 assert.equal((await post("zdg2")).status, 200);
 assert.equal(inserted[0].user_id, account);
 assert.equal(inserted[0].visitor.device_id, device);
@@ -231,7 +238,7 @@ const loadUi = loader({
 });
 const { default: AdTrackingPage } = await loadUi("src/app/admin/ad-tracking/page.js");
 const markup = renderToStaticMarkup(jsxRuntime.jsx(AdTrackingPage, {}));
-for (const label of ["ZDG2", "/ro/cadastru?src=zdg2", "Ad Entries", "Feature activity after ad entry", "Purchases after ad entry", "Cadastru lookup", "20,00", "MDL", "maib", "buyer@example.test"]) assert(markup.includes(label), label);
+for (const label of ["ZDG2", "Facebook", "/ro/cadastru?src=zdg2", "Ad Entries", "Feature activity after ad entry", "Purchases after ad entry", "Cadastru lookup", "20,00", "MDL", "maib", "buyer@example.test"]) assert(markup.includes(label), label);
 
 // Mixed accounts never become a single attributed buyer; guest buyers stay distinct.
 adEvents.push({ ...adEvents[1], id: 3, user_id: other });
@@ -257,6 +264,15 @@ assert.equal((await get("source=unknown")).status, 400);
 const response = await get(`source=zdg2&sessionId=${session}`);
 assert.equal(response.status, 200);
 assert.equal(response.headers.get("cache-control"), "private, no-store");
+currentAccount = null;
+assert.equal((await postAdEvent(facebookEntry)).status, 200);
+adEvents.push({ ...inserted.at(-1), id: 4, created_at: entryAt });
+const facebookResponse = await get("source=facebook");
+assert.equal(facebookResponse.status, 200);
+const { ad: facebookStats } = await facebookResponse.json();
+assert.equal(facebookStats.sourceLabel, "Facebook");
+assert.equal(facebookStats.countsByEvent.source_landing_visit, 1);
+assert.equal(facebookStats.recentEvents[0].path, facebookPath);
 failSource = "cadastru_search_events";
 assert.equal((await get(`source=zdg2&sessionId=${session}`)).status, 500, "Failed activity reads never masquerade as a complete empty history");
 failSource = "reporting_payment_orders";

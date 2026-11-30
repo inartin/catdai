@@ -2,6 +2,7 @@ export const listingPageCopy = {
   ro: {
     title: "Verifică prețul apartamentului pe 999.md | CatDai",
     description: "Introdu linkul unui apartament de pe 999.md și află dacă prețul este corect. Vezi istoricul prețului, posibile duplicate și comparații cu piața din Chișinău.",
+    socialImageAlt: "Exemplu CatDai de comparație între prețul unui apartament de pe 999.md și estimarea de piață.",
     heading: "Verifică prețul unui apartament de pe 999.md",
     eyebrow: "UN LINK. MAI MULTĂ CLARITATE.",
     intro: "O verificare de preț pentru un apartament începe cu date, nu cu presupuneri. Compară oferta cu piața din Chișinău, urmărește schimbările de preț și descoperă posibile anunțuri duplicate.",
@@ -40,6 +41,7 @@ export const listingPageCopy = {
   ru: {
     title: "Проверить стоимость квартиры на 999.md в Кишинёве | CatDai",
     description: "Вставьте ссылку на квартиру с 999.md и сравните цену с рынком Кишинёва. История цены квартиры, возможные дубликаты объявлений и оценка похожих предложений.",
+    socialImageAlt: "Пример сравнения цены квартиры с 999.md и рыночной оценки CatDai.",
     heading: "Проверьте цену квартиры с 999.md",
     eyebrow: "ОДНА ССЫЛКА. БОЛЬШЕ ЯСНОСТИ.",
     intro: "Хотите проверить стоимость квартиры в Кишинёве? Сравните предложение с рынком, проследите изменения цены и найдите возможные дубликаты объявлений на 999.md.",

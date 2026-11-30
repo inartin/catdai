@@ -5,6 +5,7 @@ export const AD_TRACKING_SOURCES = {
   reddit: { label: "Reddit", entryPath: "/?utm_source=reddit", param: "utm_source" },
   vtememd: { label: "vtememd", entryPath: "/?utm_source=vtememd", param: "utm_source" },
   "999": { label: "999.md", entryPath: "/?src=999", param: "src" },
+  facebook: { label: "Facebook", entryPath: "/?utm_source=facebook", param: "utm_source" },
 };
 
 export function getAdSourceFromParams(params) {

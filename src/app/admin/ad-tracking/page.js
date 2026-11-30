@@ -7,7 +7,7 @@ import { PAYMENT_PRODUCT_LABELS } from "@/lib/admin-payments";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const JOURNEY_PAGE_SIZE = 50;
-const AD_SOURCES = ["zdg", "zdg2", "reddit", "vtememd", "999"].map((key) => ({ key, ...AD_TRACKING_SOURCES[key] }));
+const AD_SOURCES = ["zdg", "zdg2", "reddit", "vtememd", "999", "facebook"].map((key) => ({ key, ...AD_TRACKING_SOURCES[key] }));
 const PERIOD_OPTIONS = [
   { key: "day", label: "1 day" },
   { key: "week", label: "7 days" },
@@ -282,7 +282,7 @@ export default function AdTrackingPage() {
               </>
             ) : "Select an ad source to load its tracking statistics."}
           </p>
-          <div className="mt-4 inline-flex rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
+          <div className="mt-4 inline-flex flex-wrap rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
             {AD_SOURCES.map((source) => {
               const isActive = source.key === selectedSource;
               return (

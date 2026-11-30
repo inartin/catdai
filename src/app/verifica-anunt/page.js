@@ -11,8 +11,15 @@ async function getPageLanguage() {
 
 export async function generateMetadata() {
   const lang = await getPageLanguage();
-  const { title, description } = listingPageCopy[lang];
+  const { title, description, socialImageAlt } = listingPageCopy[lang];
   const canonical = lang === "ru" ? "/ru/verifica-anunt" : "/verifica-anunt";
+  const image = {
+    url: `/images/verifica-anunt-social-${lang}.png`,
+    type: "image/png",
+    width: 1200,
+    height: 630,
+    alt: socialImageAlt,
+  };
   return {
     title,
     description,
@@ -24,8 +31,9 @@ export async function generateMetadata() {
       title, description, url: canonical, siteName: "CatDai", type: "website",
       locale: lang === "ru" ? "ru_MD" : "ro_MD",
       alternateLocale: [lang === "ru" ? "ro_MD" : "ru_MD"],
+      images: [image],
     },
-    twitter: { card: "summary", title, description },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }
 

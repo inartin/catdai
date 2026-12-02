@@ -32,6 +32,24 @@ export function validMapGeometry(geometry) {
   }));
 }
 
+function ringContains(ring, [longitude, latitude]) {
+  let inside = false;
+  for (let i = 1; i < ring.length; i++) {
+    const [ax, ay] = ring[i - 1];
+    const [bx, by] = ring[i];
+    if ((ay > latitude) !== (by > latitude)
+      && longitude < ax + (bx - ax) * (latitude - ay) / (by - ay)) inside = !inside;
+  }
+  return inside;
+}
+
+export function mapGeometryContains(geometry, point) {
+  const polygons = geometry?.type === "Polygon" ? [geometry.coordinates]
+    : geometry?.type === "MultiPolygon" ? geometry.coordinates : [];
+  return polygons.some(([outer, ...holes]) => ringContains(outer, point)
+    && !holes.some(hole => ringContains(hole, point)));
+}
+
 export function cadastruMapLocation(cadastral) {
   const location = [cadastral?.map_location, cadastral?.building?.map_location, cadastral?.apartment?.map_location,
     ...(Array.isArray(cadastral?.buildings) ? cadastral.buildings : []).map((item) => item?.map_location),

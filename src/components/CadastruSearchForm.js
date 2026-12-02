@@ -42,7 +42,7 @@ function writeSavedDraft(draft) {
   }
 }
 
-function clearAddressResultPreview() {
+export function clearAddressResultPreview() {
   if (typeof window === "undefined") return;
   try {
     sessionStorage.removeItem(ADDRESS_PREVIEW_STORAGE_KEY);
@@ -69,6 +69,22 @@ function clearAddressLookupRequest() {
   }
 }
 
+export function navigateCadastruAddressLookup(router, lang, requestBody) {
+  writeAddressLookupRequest(requestBody);
+  const params = new URLSearchParams({
+    source: "address",
+    lookup: "1",
+    lookup_id: requestBody.lookup_id,
+    city: requestBody.city,
+    road_type: requestBody.road_type,
+    street: requestBody.street,
+    house_number: requestBody.house_number,
+    ...(requestBody.apartment_number ? { apartment_number: requestBody.apartment_number } : {}),
+    ...(requestBody.skip_cache ? { skipcache: "true" } : {}),
+  });
+  router.push(`/${lang}/cadastru/rezultat?${params.toString()}`);
+}
+
 export function CadastruMapAttribution({ className }) {
   return (
     <p className={`text-xs ${className}`}>
@@ -86,6 +102,7 @@ export default function CadastruSearchForm({
   locationStepNumber = 2,
   allowAnonymousSearch = false,
   compactOnMobile = false,
+  onAddressChange,
   onSearchStart,
   pricingNote,
   showMapAttribution = true,
@@ -136,6 +153,11 @@ export default function CadastruSearchForm({
     if (!draftReady) return;
     writeSavedDraft({ addressForm, cadastralNumber });
   }, [addressForm, cadastralNumber, draftReady]);
+
+  const { city, street, roadType, houseNumber } = addressForm;
+  useEffect(() => {
+    if (draftReady) onAddressChange?.({ city, street, houseNumber, roadType: addressReady || roadType !== "strada" ? roadType : "" });
+  }, [onAddressChange, draftReady, city, street, houseNumber, roadType, addressReady]);
 
   const requireAuth = () => {
     if (allowAnonymousSearch || isAuthenticated) return false;
@@ -189,19 +211,7 @@ export default function CadastruSearchForm({
     }
     if(controller.signal.aborted)return;
     onSearchStart?.({ address: requestBody });
-    writeAddressLookupRequest(requestBody);
-    const params = new URLSearchParams({
-      source: "address",
-      lookup: "1",
-      lookup_id: requestBody.lookup_id,
-      city: requestBody.city,
-      road_type: requestBody.road_type,
-      street: requestBody.street,
-      house_number: requestBody.house_number,
-      ...(requestBody.apartment_number ? { apartment_number: requestBody.apartment_number } : {}),
-      ...(skipCache ? { skipcache: "true" } : {}),
-    });
-    router.push(`/${lang}/cadastru/rezultat?${params.toString()}`);
+    navigateCadastruAddressLookup(router, lang, requestBody);
   };
 
   const submitNumberSearch = () => {

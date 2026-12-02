@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CadastruSourceNote from "@/components/CadastruSourceNote";
-import CadastruSearchForm, { CadastruMapAttribution } from "@/components/CadastruSearchForm";
+import CadastruSearchForm, { CadastruMapAttribution, clearAddressResultPreview, navigateCadastruAddressLookup } from "@/components/CadastruSearchForm";
+import CadastruBuildingExplorer from "@/components/CadastruBuildingExplorer";
 import CadastruLoadingPage from "@/components/CadastruLoadingPage";
 import CadastruHistory from "@/components/CadastruHistory";
 import usePaymentProvider from "@/components/usePaymentProvider";
@@ -31,6 +33,8 @@ const exampleImages = [
 
 export default function CadastruPage() {
   const { lang, t } = useTranslation();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const paymentProvider = usePaymentProvider();
   const priceLocale = lang === "en" ? "en-GB" : lang === "ru" ? "ru-MD" : "ro-MD";
   const singleUsePrice = cadastruProduct.amount_mdl.toLocaleString(priceLocale);
@@ -40,6 +44,20 @@ export default function CadastruPage() {
     : exampleImages;
   const [openImage, setOpenImage] = useState(null);
   const [loadingSearch, setLoadingSearch] = useState(null);
+  const [mapAddress, setMapAddress] = useState(null);
+
+  function openBuildingLookup({ city, road_type, street, house_number, apartment_number }) {
+    const request = {
+      city, road_type, street, house_number,
+      ...(apartment_number ? { apartment_number } : {}),
+      search_context: "cadastru",
+      lookup_id: crypto.randomUUID(),
+      ...(searchParams.get("skipcache") === "true" ? { skip_cache: true } : {}),
+    };
+    clearAddressResultPreview();
+    setLoadingSearch({ address: request });
+    navigateCadastruAddressLookup(router, lang, request);
+  }
 
   useEffect(() => {
     if (!openImage) return undefined;
@@ -63,9 +81,9 @@ export default function CadastruPage() {
     <div className="min-h-screen flex flex-col bg-gray-50">
       <Navbar />
       <main className="flex-1">
-        <section className="mx-auto w-full max-w-4xl px-6 pb-12 pt-8 sm:pb-16 sm:pt-10 lg:pb-20 lg:pt-12">
-          <div className="mb-6">
-            <h1 className="text-[26px]/[1.2] font-extrabold tracking-tight text-gray-950 md:text-4xl lg:-mx-16 lg:text-center xl:-mx-32">
+        <section className="mx-auto w-full max-w-7xl px-6 pt-8 sm:pt-10 lg:pt-12">
+          <div className="mx-auto mb-6 max-w-4xl">
+            <h1 className="text-[26px]/[1.2] font-extrabold tracking-tight text-gray-950 md:text-4xl lg:text-center">
               {t("cadastru.pageTitle")}
             </h1>
             <p className="mt-3 hidden max-w-2xl text-base text-gray-600 sm:block lg:max-w-none">
@@ -73,16 +91,22 @@ export default function CadastruPage() {
             </p>
           </div>
 
-          <CadastruSearchForm
-            allowAnonymousSearch
-            compactOnMobile
-            onSearchStart={setLoadingSearch}
-            pricingNote={paymentProvider === "maib" ? t("cadastru.searchPricingNote", { price: singleUsePrice }) : undefined}
-            showMapAttribution={false}
-          />
-          <p className="mt-6 text-base text-gray-600 sm:hidden">
-            {t("cadastru.subtitle")}
-          </p>
+          <div className="mx-auto grid max-w-4xl items-start gap-6 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+            <div className="min-w-0">
+              <CadastruSearchForm
+                allowAnonymousSearch
+                compactOnMobile
+                onAddressChange={setMapAddress}
+                onSearchStart={setLoadingSearch}
+                pricingNote={paymentProvider === "maib" ? t("cadastru.searchPricingNote", { price: singleUsePrice }) : undefined}
+                showMapAttribution={false}
+              />
+              <p className="mt-6 text-base text-gray-600 sm:hidden">{t("cadastru.subtitle")}</p>
+            </div>
+            <CadastruBuildingExplorer formAddress={mapAddress} onSearch={openBuildingLookup} />
+          </div>
+        </section>
+        <div className="mx-auto mt-6 max-w-4xl px-6 pb-12 sm:pb-16 lg:pb-20">
           <CadastruSourceNote />
           <details className="group mt-6 rounded-2xl border border-gray-200 bg-white open:shadow-sm">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-gray-900 [&::-webkit-details-marker]:hidden">
@@ -151,7 +175,7 @@ export default function CadastruPage() {
           <CadastruHistory />
           <p className="mt-6 text-center text-sm text-gray-500">{t("cadastru.disclaimer")}</p>
           <CadastruMapAttribution className="mt-3 text-center text-gray-500" />
-        </section>
+        </div>
       </main>
       {openImage && (
         <div

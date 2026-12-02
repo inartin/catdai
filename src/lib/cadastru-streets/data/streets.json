@@ -336350,19 +336350,6 @@
     {
       "city": "Valea Perjei (Taraclia)",
       "road_type": "str",
-      "street": "Lenin",
-      "aliases": [
-        "Strada Elena Postică",
-        "Strada Lenin",
-        "улица Ленина"
-      ],
-      "osm_way_ids": [
-        366220245
-      ]
-    },
-    {
-      "city": "Valea Perjei (Taraclia)",
-      "road_type": "str",
       "street": "Leonid Sedlețchi",
       "aliases": [
         "Strada Leonid Sedlețchi",
@@ -336517,6 +336504,20 @@
         29346031,
         991100799,
         991100802
+      ]
+    },
+    {
+      "city": "Valea Perjei (Taraclia)",
+      "road_type": "str",
+      "street": "Vladimir Lenin",
+      "aliases": [
+        "Lenin",
+        "Strada Elena Postică",
+        "Strada Lenin",
+        "улица Ленина"
+      ],
+      "osm_way_ids": [
+        366220245
       ]
     },
     {

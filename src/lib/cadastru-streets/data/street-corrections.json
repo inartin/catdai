@@ -26,6 +26,13 @@
     "merge_streets": ["Pușkin", "Alexandr Pușkin"]
   },
   {
+    "city": "Valea Perjei (Taraclia)",
+    "road_type": "str",
+    "street": "Vladimir Lenin",
+    "aliases": ["Lenin"],
+    "merge_streets": ["Lenin"]
+  },
+  {
     "city": "Congaz",
     "road_type": "str",
     "street": "Montajnaia",

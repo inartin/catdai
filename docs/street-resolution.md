@@ -26,6 +26,8 @@ The synced worker snapshot contains 29,579 streets in 1,200 localities (12,560 w
 
 For Comrat strada, the picker displays `Pușkina` for searches using `Pușkin`, `Alexandr Pușkin`, or `Pușkina`.
 
+For Valea Perjei (Taraclia) strada, the picker displays `Vladimir Lenin` for both `Lenin` and `Vladimir Lenin`. The same qualified address reaches the worker for house `346`.
+
 Maintain corrections and regenerate data in `catdai-api`, then run from this repository:
 
 ```sh

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "maplibre-gl/dist/maplibre-gl.css";
 import CadastruBuildingDetails from "@/components/CadastruBuildingDetails";
@@ -258,7 +258,7 @@ export default function CadastruBuildingExplorer({ formAddress, apartmentNumber,
   const modelVisible = Boolean(building?.footprint && building.footprint === renderedFootprint);
   const showMapHelp = mapInfo && mapStatus === "ready" && modelVisible;
   const target = selection?.target;
-  const sketchTarget = useMemo(() => building?.center ? { ...target, ...building.center } : target, [building?.center, target]);
+  const sketchTarget = building?.center ?? target;
   useEffect(() => {
     const marker = mapMarker.current;
     const map = activeMap.current;

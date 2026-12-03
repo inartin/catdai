@@ -80,7 +80,7 @@ export default function CadastruBuildingSketch({ map, modelInteractionRef, footp
   useEffect(() => {
     if (failed || !map.getStyle()) return;
     // The registry preview already contains the oriented outline in metres.
-    // Position it using the public map selection without reshaping its rings.
+    // Align its bounds with the building's map footprint or saved center.
     const polygons = footprint.type === "Polygon" ? [footprint.coordinates] : footprint.coordinates;
     const localBounds = new THREE.Box2();
     for (const [outline] of polygons) {

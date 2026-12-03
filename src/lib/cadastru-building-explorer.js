@@ -183,6 +183,7 @@ function buildingPreview(row, units, comparableUnits) {
   return {
     address: displayAddress(row.address),
     footprint: localBuildingFootprint(row.footprint),
+    center: cadastruMapLocation({ map_geometry: row.footprint }),
     totalFloors: positiveInteger(row.total_floors, 100),
     constructionYear: positiveInteger(row.year, 2100),
     floors: explorerFloors(units, comparableUnits, row.address.city),
@@ -221,12 +222,9 @@ export async function lookupExplorerBuilding(point) {
     const stored = await addressBuildings(links);
     const matches = stored.length || links === null ? stored : (await nearbyBuildings(point))
       .filter(building => cadastruLocationOriginKey(building.address) === originKey);
-    const previews = await buildingPreviews(matches, new Map([[originKey, links]]));
     return {
       address: displayAddress(point.address),
-      buildings: previews.map((preview, index) => ({
-        ...preview, center: cadastruMapLocation({ map_geometry: matches[index].footprint }),
-      })),
+      buildings: await buildingPreviews(matches, new Map([[originKey, links]])),
     };
   }
 

@@ -124,7 +124,6 @@
   "cadastru.explorer.hint": "Choose an address in the form or click anywhere on the map.",
   "cadastru.explorer.mapLabel": "Interactive address map",
   "cadastru.explorer.mapInfo": "Map information",
-  "cadastru.explorer.streetLength": "Mapped length {length}",
   "cadastru.explorer.mapLoading": "Loading map…",
   "cadastru.explorer.mapUnavailable": "The map is unavailable.",
   "cadastru.explorer.backToMap": "Back to map",

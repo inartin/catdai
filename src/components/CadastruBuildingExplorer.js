@@ -1,20 +1,36 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "maplibre-gl/dist/maplibre-gl.css";
 import CadastruBuildingDetails from "@/components/CadastruBuildingDetails";
 import { useTranslation } from "@/context/LanguageContext";
 import { addExplorerRoadHits, EXPLORER_MAP_BOUNDS, explorerMapLayers, explorerMapSelection } from "@/lib/cadastru-explorer-map";
 import { addExplorerStreetLayer, CHISINAU_MAP_CENTER, focusExplorerMap, highlightExplorerStreet, useExplorerCamera } from "@/lib/cadastru-explorer-camera";
+import { parseStreetInput } from "@/lib/cadastru-street-input";
+import { resolveCadastruSupportedCity } from "@/lib/cadastru-supported-cities";
 
 const SATELLITE = "cadastru-satellite";
 
-export default function CadastruBuildingExplorer({ formAddress, onSearch }) {
-  const { lang, t } = useTranslation();
+function selectedMapAddress(target, result) {
+  if (result.buildings.length > 1) return null;
+  const address = result.buildings[0]?.address || result.address;
+  if (address?.city && address.street) return address;
+  const city = resolveCadastruSupportedCity(result.location?.locality);
+  if (!city) return null;
+  if (target.kind === "street") {
+    const street = parseStreetInput(target.name);
+    if (street.street && street.street.length <= 80) return { city, ...street };
+  }
+  return { city };
+}
+
+export default function CadastruBuildingExplorer({ formAddress, apartmentNumber, onAddressSelect, onSearch }) {
+  const { t } = useTranslation();
   const mapContainer = useRef(null);
   const activeMap = useRef(null);
   const activeLookup = useRef(null);
+  const automaticAddress = useRef(null);
   const recentBuildingLookups = useRef(new Map());
   const backButton = useRef(null);
   const mapMarker = useRef(null);
@@ -30,7 +46,7 @@ export default function CadastruBuildingExplorer({ formAddress, onSearch }) {
   const [selection, setSelection] = useState(null);
   const [previousAddress, setPreviousAddress] = useState(formAddress);
   const [renderedFootprint, setRenderedFootprint] = useState(null);
-  const { locality, streetTarget, house } = useExplorerCamera(formAddress);
+  const { locality, streetTarget, house } = useExplorerCamera(formAddress?.fromMap ? null : formAddress);
 
   const onSketchAvailability = useCallback((footprint, available) => {
     setRenderedFootprint(current => available ? footprint : current === footprint ? null : current);
@@ -38,12 +54,21 @@ export default function CadastruBuildingExplorer({ formAddress, onSearch }) {
 
   if (previousAddress !== formAddress) {
     setPreviousAddress(formAddress);
-    if (selection) setSelection(null);
+    if (selection && !formAddress?.fromMap) setSelection(null);
   }
-  useEffect(() => () => activeLookup.current?.abort(), [formAddress]);
+  useEffect(() => {
+    if (!formAddress?.fromMap) activeLookup.current?.abort();
+  }, [formAddress]);
 
   const lookupBuilding = useCallback(async (target) => {
     activeLookup.current?.abort();
+    const automatic = Boolean(target.address);
+    function showResult(result) {
+      setSelection({ target, status: "ready", result, buildingIndex: result.buildings.length === 1 ? 0 : null });
+      if (automatic) return;
+      const address = selectedMapAddress(target, result);
+      if (address) onAddressSelect(address);
+    }
     if (target.kind === "building") {
       void import("./CadastruBuildingSketch").catch(() => {});
     }
@@ -52,12 +77,12 @@ export default function CadastruBuildingExplorer({ formAddress, onSearch }) {
     const cached = cache.get(key);
     if (cached && cached.expires > Date.now()) {
       activeLookup.current = null;
-      setSelection({ target, status: "ready", result: cached.result, buildingIndex: cached.result.buildings.length === 1 ? 0 : null });
+      showResult(cached.result);
       return;
     }
     const controller = new AbortController();
     activeLookup.current = controller;
-    setSelection({ target, status: "loading" });
+    if (!automatic) setSelection({ target, status: "loading" });
 
     try {
       const response = await fetch("/api/cadastru/building-explorer", {
@@ -69,19 +94,20 @@ export default function CadastruBuildingExplorer({ formAddress, onSearch }) {
       if (!response.ok) throw new Error(`Building explorer returned ${response.status}`);
       const result = await response.json();
       if (!controller.signal.aborted) {
+        if (automatic && !result.buildings.some(building => building.footprint)) return;
         if (key && result.buildings.length) {
           cache.delete(key);
           if (cache.size >= 12) cache.delete(cache.keys().next().value);
           cache.set(key, { result, expires: Date.now() + 60_000 });
         }
-        setSelection({ target, status: "ready", result, buildingIndex: result.buildings.length === 1 ? 0 : null });
+        showResult(result);
       }
     } catch {
-      if (!controller.signal.aborted) setSelection({ target, status: "error" });
+      if (!automatic && !controller.signal.aborted) setSelection({ target, status: "error" });
     } finally {
       if (activeLookup.current === controller) activeLookup.current = null;
     }
-  }, []);
+  }, [onAddressSelect]);
 
   useEffect(() => {
     let disposed = false;
@@ -224,6 +250,7 @@ export default function CadastruBuildingExplorer({ formAddress, onSearch }) {
   const modelVisible = Boolean(building?.footprint && building.footprint === renderedFootprint);
   const showMapHelp = mapInfo && mapStatus === "ready" && modelVisible;
   const target = selection?.target;
+  const sketchTarget = useMemo(() => building?.center ? { ...target, ...building.center } : target, [building?.center, target]);
   useEffect(() => {
     const marker = mapMarker.current;
     const map = activeMap.current;
@@ -232,13 +259,23 @@ export default function CadastruBuildingExplorer({ formAddress, onSearch }) {
     return () => { marker.remove(); };
   }, [mapStatus, modelVisible, target]);
 
-  const cameraTarget = house || streetTarget || locality;
+  const manualSelection = Boolean(target && !target.address);
+  const cameraTarget = manualSelection ? null : (house || streetTarget || locality);
   const cameraZoom = house ? 18 : streetTarget ? 16 : formAddress?.city === "Chișinău" ? 16 : 14;
   useEffect(() => {
     if (mapStatus === "ready" && activeMap.current && cameraTarget) {
+      if (activeMap.current.getPitch()) activeMap.current.jumpTo({ pitch: 0, bearing: 0 });
       focusExplorerMap(activeMap.current, cameraTarget, cameraZoom);
     }
   }, [mapStatus, cameraTarget, cameraZoom]);
+
+  useEffect(() => {
+    if (mapStatus !== "ready" || !house?.address || automaticAddress.current === formAddress) return;
+    automaticAddress.current = formAddress;
+    if (manualSelection) return;
+    const [longitude, latitude] = house.center;
+    void lookupBuilding({ kind: "building", longitude, latitude, address: house.address });
+  }, [mapStatus, house, formAddress, lookupBuilding, manualSelection]);
 
   function closeDetails() {
     modelInteractionRef.current?.restoreView();
@@ -267,35 +304,27 @@ export default function CadastruBuildingExplorer({ formAddress, onSearch }) {
     : t(target?.kind === "building" ? "cadastru.explorer.selectedBuilding" : "cadastru.explorer.selectedLocation"));
   const nearbyStreet = !address && target?.kind !== "street" && location?.nearbyStreet;
   const canSearchAddress = address?.searchable;
-  const metres = mappedStreet?.lengthMetres;
-  const length = metres > 0 ? new Intl.NumberFormat(lang, {
-    style: "unit", unit: metres < 1000 ? "meter" : "kilometer", maximumFractionDigits: 2,
-  }).format(metres < 1000 ? metres : metres / 1000) : null;
 
   return (
-    <section className="min-w-0 overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm"
+    <section className={`min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm ${selection ? "lg:row-span-2 lg:grid lg:grid-rows-subgrid" : "lg:flex lg:flex-col"}`}
       aria-labelledby="cadastru-building-explorer-title"
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
         if (layerPicker.current?.open) closeLayerPicker(true);
         else if (selection) closeDetails();
       }}>
-      <div className="border-b border-emerald-100 px-4 py-3.5 sm:px-5">
-        <h2 id="cadastru-building-explorer-title" className="font-bold text-gray-950">{t("cadastru.explorer.title")}</h2>
-        <p className="mt-0.5 text-sm text-gray-600">{t("cadastru.explorer.hint")}</p>
-        {satelliteFailed && <p role="status" className="mt-1 text-sm text-gray-600">{t("cadastru.mapSatellite")} · {t("cadastru.mapUnavailable")}</p>}
-        {mappedStreet && (
-          <p className="mt-2 text-sm text-emerald-800">
-            <span className="font-semibold">{mappedStreet.label}</span>
-            {length && <span> · {t("cadastru.explorer.streetLength", { length })}</span>}
-          </p>
-        )}
-      </div>
+      <div className="lg:flex lg:flex-1 lg:flex-col">
+        <div className="border-b border-gray-200 px-4 py-3.5 sm:px-5">
+          <h2 id="cadastru-building-explorer-title" className="text-lg font-semibold tracking-tight text-gray-950">{t("cadastru.explorer.title")}</h2>
+          <p className="mt-1 text-sm text-gray-600">{t("cadastru.explorer.hint")}</p>
+          {satelliteFailed && <p role="status" className="mt-1 text-sm text-gray-600">{t("cadastru.mapSatellite")} · {t("cadastru.mapUnavailable")}</p>}
+        </div>
 
-      <div>
-        <div className="relative h-[360px] bg-stone-100 sm:h-[470px]">
+        <div className="relative h-[360px] bg-stone-100 sm:h-[470px] lg:h-auto lg:flex-1 lg:[contain:size]">
           <div ref={mapContainer} role="region" aria-label={t("cadastru.explorer.mapLabel")}
-            inert={mapStatus === "error"} className={`h-full w-full ${showMapHelp ? "[&_.maplibregl-ctrl-attrib-inner:not([data-map-help])]:hidden!" : ""}`} />
+            inert={mapStatus === "error"}
+            className={`h-full w-full [&_.maplibregl-ctrl-group]:rounded-lg! [&_.maplibregl-ctrl-group]:border [&_.maplibregl-ctrl-group]:border-gray-200 [&_.maplibregl-ctrl-group]:shadow-sm!
+              ${showMapHelp ? "[&_.maplibregl-ctrl-attrib-inner:not([data-map-help])]:hidden!" : ""}`} />
           {showMapHelp && createPortal(
             <p data-map-help="" className="maplibregl-ctrl-attrib-inner absolute right-0 bottom-full mb-1.5 w-64 max-w-[calc(100vw-3rem)] rounded-md bg-white px-3 py-2 text-sm text-gray-800 shadow-md">
               {t("cadastru.explorer.sketchHint")}
@@ -329,7 +358,7 @@ export default function CadastruBuildingExplorer({ formAddress, onSearch }) {
                 const label = t(angle < 0 ? "cadastru.explorer.rotateLeft" : "cadastru.explorer.rotateRight");
                 return <button key={angle} type="button" aria-label={label} title={label}
                   className="size-10 cursor-pointer text-xl text-emerald-900 hover:bg-emerald-50"
-                  onClick={() => mapInstance.rotateTo(mapInstance.getBearing() + angle, { around: [target.longitude, target.latitude], duration: 250 })}>
+                  onClick={() => mapInstance.rotateTo(mapInstance.getBearing() + angle, { around: [sketchTarget.longitude, sketchTarget.latitude], duration: 250 })}>
                   {angle < 0 ? "↶" : "↷"}
                 </button>;
               })}
@@ -350,107 +379,111 @@ export default function CadastruBuildingExplorer({ formAddress, onSearch }) {
             </div>
           )}
         </div>
-
-        {selection && (
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-y border-emerald-100 px-3 py-2 sm:px-4">
-              <button ref={backButton} type="button" className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
-                onClick={closeDetails}>
-                <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="m6 6 12 12M18 6 6 18" />
-                </svg>
-                {t("cadastru.explorer.clearSelection")}
-              </button>
-              {buildings.length > 1 && building && (
-                <button type="button" className="cursor-pointer rounded-md px-2 py-1.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
-                  onClick={() => setSelection((current) => ({ ...current, buildingIndex: null }))}>
-                  {t("cadastru.explorer.chooseBuilding")}
-                </button>
-              )}
-            </div>
-
-            <div key={building ? selection.buildingIndex : "status"} className="min-w-0 p-4 sm:p-5">
-              {building ? <CadastruBuildingDetails key={selection.buildingIndex} building={building}
-                onSearch={onSearch} onSketchAvailability={onSketchAvailability}
-                map={mapInstance} mapTarget={target} modelInteractionRef={modelInteractionRef} /> : (
-                <>
-                  <h3 className="text-lg font-bold text-gray-950">{title}</h3>
-                  {selection.status === "loading" && (
-                    <p role="status" className="mt-2 text-sm text-gray-600">{t("cadastru.explorer.loadingLocation")}</p>
-                  )}
-                  {selection.status === "error" && (
-                    <>
-                      <p role="status" className="mt-2 text-sm text-gray-600">{t("cadastru.explorer.lookupUnavailable")}</p>
-                      <button type="button" className="mt-3 cursor-pointer rounded-lg border border-emerald-200 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
-                        onClick={() => { backButton.current?.focus(); lookupBuilding(selection.target); }}>
-                        {t("cadastru.explorer.retry")}
-                      </button>
-                    </>
-                  )}
-                  {buildings.length > 1 && (
-                    <>
-                      <p className="mt-2 text-sm text-gray-600">{t("cadastru.explorer.chooseBuilding")}</p>
-                      <ul className="mt-3 space-y-2">
-                        {buildings.map(({ address: candidate, totalFloors }, index) => {
-                          const repeatedAddress = buildings.some((other, otherIndex) =>
-                            otherIndex !== index && other.address.label === candidate.label);
-                          const summary = [
-                            repeatedAddress && t("cadastru.explorer.blockChoice", { number: index + 1 }),
-                            totalFloors > 0 && t("cadastru.explorer.buildingFloors", { count: totalFloors }),
-                          ].filter(Boolean).join(" · ");
-                          return (
-                            <li key={index}>
-                              <button type="button" className="w-full cursor-pointer rounded-lg border border-emerald-100 px-3 py-2 text-left text-sm font-semibold text-emerald-900 hover:bg-emerald-50"
-                                onClick={() => setSelection((current) => ({ ...current, buildingIndex: index }))}>
-                                <span className="block">{candidate.label}</span>
-                                {summary && <span className="mt-0.5 block text-xs font-normal text-gray-600">{summary}</span>}
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </>
-                  )}
-                  {!buildings.length && (
-                    <>
-                      {(!address || target.name) && <dl className="mt-3 space-y-2 text-sm text-gray-700">
-                        {address && target.name && (
-                          <div>
-                            <dt className="font-semibold text-gray-900">{t("cadastru.explorer.address")}</dt>
-                            <dd>{address.label}</dd>
-                          </div>
-                        )}
-                        {!address && location?.locality && location.locality !== title && (
-                          <div>
-                            <dt className="font-semibold text-gray-900">{t("cadastru.explorer.locality")}</dt>
-                            <dd>{location.locality}</dd>
-                          </div>
-                        )}
-                        {nearbyStreet && (
-                          <div>
-                            <dt className="font-semibold text-gray-900">{t("cadastru.explorer.nearbyStreet")}</dt>
-                            <dd>{nearbyStreet}{location.streetLocality && location.streetLocality !== location.locality ? `, ${location.streetLocality}` : ""}</dd>
-                          </div>
-                        )}
-                        {!address && <div>
-                          <dt className="font-semibold text-gray-900">{t("cadastru.explorer.coordinates")}</dt>
-                          <dd className="tabular-nums">{target.latitude.toFixed(5)}, {target.longitude.toFixed(5)}</dd>
-                        </div>}
-                      </dl>}
-                      {canSearchAddress && (
-                        <button type="button" className="mt-4 cursor-pointer rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
-                          onClick={() => onSearch({ city: address.city, road_type: address.road_type, street: address.street, house_number: address.house_number })}>
-                          {t("cadastru.explorer.searchAddress")}
-                        </button>
-                      )}
-                    </>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-        )}
       </div>
+
+      {selection && (
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-y border-gray-200 px-3 py-2 sm:px-4">
+            <button ref={backButton} type="button" className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
+              onClick={closeDetails}>
+              <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m6 6 12 12M18 6 6 18" />
+              </svg>
+              {t("cadastru.explorer.clearSelection")}
+            </button>
+            {buildings.length > 1 && building && (
+              <button type="button" className="cursor-pointer rounded-md px-2 py-1.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
+                onClick={() => setSelection((current) => ({ ...current, buildingIndex: null }))}>
+                {t("cadastru.explorer.chooseBuilding")}
+              </button>
+            )}
+          </div>
+
+          <div key={building ? selection.buildingIndex : "status"} className="min-w-0 p-4 sm:p-5">
+            {building ? <CadastruBuildingDetails key={selection.buildingIndex} building={building}
+              apartmentNumber={modelVisible ? apartmentNumber : ""}
+              onAddressSelect={onAddressSelect} onSearch={onSearch} onSketchAvailability={onSketchAvailability}
+              map={mapInstance} mapTarget={sketchTarget} modelInteractionRef={modelInteractionRef} /> : (
+              <>
+                <h3 className="text-lg font-bold text-gray-950">{title}</h3>
+                {selection.status === "loading" && (
+                  <p role="status" className="mt-2 text-sm text-gray-600">{t("cadastru.explorer.loadingLocation")}</p>
+                )}
+                {selection.status === "error" && (
+                  <>
+                    <p role="status" className="mt-2 text-sm text-gray-600">{t("cadastru.explorer.lookupUnavailable")}</p>
+                    <button type="button" className="mt-3 cursor-pointer rounded-lg border border-emerald-200 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
+                      onClick={() => { backButton.current?.focus(); lookupBuilding(selection.target); }}>
+                      {t("cadastru.explorer.retry")}
+                    </button>
+                  </>
+                )}
+                {buildings.length > 1 && (
+                  <>
+                    <p className="mt-2 text-sm text-gray-600">{t("cadastru.explorer.chooseBuilding")}</p>
+                    <ul className="mt-3 space-y-2">
+                      {buildings.map(({ address: candidate, totalFloors }, index) => {
+                        const repeatedAddress = buildings.some((other, otherIndex) =>
+                          otherIndex !== index && other.address.label === candidate.label);
+                        const summary = [
+                          repeatedAddress && t("cadastru.explorer.blockChoice", { number: index + 1 }),
+                          totalFloors > 0 && t("cadastru.explorer.buildingFloors", { count: totalFloors }),
+                        ].filter(Boolean).join(" · ");
+                        return (
+                          <li key={index}>
+                            <button type="button" className="w-full cursor-pointer rounded-lg border border-emerald-100 px-3 py-2 text-left text-sm font-semibold text-emerald-900 hover:bg-emerald-50"
+                              onClick={() => {
+                                setSelection((current) => ({ ...current, buildingIndex: index }));
+                                onAddressSelect(candidate);
+                              }}>
+                              <span className="block">{candidate.label}</span>
+                              {summary && <span className="mt-0.5 block text-xs font-normal text-gray-600">{summary}</span>}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
+                )}
+                {!buildings.length && (
+                  <>
+                    {(!address || target.name) && <dl className="mt-3 space-y-2 text-sm text-gray-700">
+                      {address && target.name && (
+                        <div>
+                          <dt className="font-semibold text-gray-900">{t("cadastru.explorer.address")}</dt>
+                          <dd>{address.label}</dd>
+                        </div>
+                      )}
+                      {!address && location?.locality && location.locality !== title && (
+                        <div>
+                          <dt className="font-semibold text-gray-900">{t("cadastru.explorer.locality")}</dt>
+                          <dd>{location.locality}</dd>
+                        </div>
+                      )}
+                      {nearbyStreet && (
+                        <div>
+                          <dt className="font-semibold text-gray-900">{t("cadastru.explorer.nearbyStreet")}</dt>
+                          <dd>{nearbyStreet}{location.streetLocality && location.streetLocality !== location.locality ? `, ${location.streetLocality}` : ""}</dd>
+                        </div>
+                      )}
+                      {!address && <div>
+                        <dt className="font-semibold text-gray-900">{t("cadastru.explorer.coordinates")}</dt>
+                        <dd className="tabular-nums">{target.latitude.toFixed(5)}, {target.longitude.toFixed(5)}</dd>
+                      </div>}
+                    </dl>}
+                    {canSearchAddress && (
+                      <button type="button" className="mt-4 cursor-pointer rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
+                        onClick={() => onSearch({ city: address.city, road_type: address.road_type, street: address.street, house_number: address.house_number })}>
+                        {t("cadastru.explorer.searchAddress")}
+                      </button>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

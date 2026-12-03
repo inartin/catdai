@@ -6,7 +6,7 @@ const EMPTY_STREET = { type: "FeatureCollection", features: [] };
 const STREET_SOURCE = "cadastru-selected-street";
 const STREET_WAYS = "cadastru-selected-street-ways";
 // Bump when cached map address responses must be replaced by a new format.
-const MAP_ADDRESS_RESPONSE_VERSION = 2;
+const MAP_ADDRESS_RESPONSE_VERSION = 3;
 
 function useMapAddressResult(query, delay) {
   const requestUrl = query ? `/api/cadastru/map-address?${query}&v=${MAP_ADDRESS_RESPONSE_VERSION}` : null;

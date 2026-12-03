@@ -6,7 +6,7 @@ const text = {
   ru: { manual:'Ввести вручную', numbers:'Известные номера домов', loading:'Загрузка…' },
   en: { manual:'Enter manually', numbers:'Known house numbers', loading:'Loading…' },
 };
-export default function CadastruAddressPicker({ value, onChange, onReady, lang, t, compactOnMobile = false }) {
+export default function CadastruAddressPicker({ value, onChange, onReady, lang, t, compactOnMobile = false, resetNumbersOnStreetChange = false }) {
   const inputClass = `h-12 w-full rounded-xl border border-gray-200 bg-white px-4 text-base outline-none focus:border-primary focus:ring-2 focus:ring-primary-light ${compactOnMobile ? 'mt-[6.5px] sm:mt-2' : 'mt-2'}`;
   const copy = text[lang] || text.ro;
   const [savedOptions,setOptions] = useState([]);
@@ -70,6 +70,14 @@ export default function CadastruAddressPicker({ value, onChange, onReady, lang, 
     clearTimeout(prefetchTimer.current);
     prefetchTimer.current = setTimeout(() => { void addressSuggestions.loadHouseNumbers(value.city,option,{prefetch:true}); },120);
   }
+  function changeStreet(street, roadType, suggestedHouseNumber) {
+    const resetNumbers = resetNumbersOnStreetChange && (street !== value.street || roadType !== value.roadType);
+    onChange({
+      ...value, street, roadType,
+      houseNumber: suggestedHouseNumber || (resetNumbers ? '' : value.houseNumber),
+      apartmentNumber: resetNumbers ? '' : value.apartmentNumber,
+    });
+  }
   function choose(option) {
     clearTimeout(prefetchTimer.current);
     suggestions.current.controller?.abort();
@@ -77,7 +85,7 @@ export default function CadastruAddressPicker({ value, onChange, onReady, lang, 
     const cached = addressSuggestions.getHouseNumbers(value.city,option);
     setNumbers(cached?.numbers || []); setNumbersAttribution(cached?.attribution || ''); setNumbersOpen(false);
     setLoading(!cached?.numbers?.length); setUnavailable(false);
-    onChange({...value,street:option.street,roadType:option.road_type,...(option.house_number ? {houseNumber:option.house_number} : {})});
+    changeStreet(option.street, option.road_type, option.house_number);
   }
   const filtered = numbers.filter(number => number.toUpperCase().startsWith(value.houseNumber.toUpperCase()));
   return <div className={compactOnMobile ? "space-y-[13px] sm:space-y-4" : "space-y-4"}>
@@ -97,7 +105,7 @@ export default function CadastruAddressPicker({ value, onChange, onReady, lang, 
           else if(cached)setOptions(cached);
           else setOptions(options);
           setOpen(true);setManual(false);setSelected(null);setNumbers([]);setNumbersOpen(false);setLoading(false);setActive(0);
-          onChange({...value,street,roadType:'strada'});
+          changeStreet(street, 'strada');
         }}
         onKeyDown={e => {
           if (e.key==='Escape') {setOpen(false);clearTimeout(prefetchTimer.current);}
@@ -114,7 +122,7 @@ export default function CadastruAddressPicker({ value, onChange, onReady, lang, 
           <div className="text-xs text-gray-500">{value.city}</div>
         </li>)}
       </ul>}
-      {manual && <label className={`block text-sm ${compactOnMobile ? 'mt-2.5 sm:mt-3' : 'mt-3'}`}>{t('cadastru.roadType')}<select className={inputClass} value={value.roadType} onChange={e => onChange({...value,roadType:e.target.value})}>
+      {manual && <label className={`block text-sm ${compactOnMobile ? 'mt-2.5 sm:mt-3' : 'mt-3'}`}>{t('cadastru.roadType')}<select className={inputClass} value={value.roadType} onChange={e => changeStreet(value.street, e.target.value)}>
         {[['strada','cadastru.roadTypeStreetFull'],['str-la','cadastru.roadTypeLaneFull'],['bulevard','cadastru.roadTypeBoulevardFull'],['sos','cadastru.roadTypeHighwayFull']].map(([key,label]) => <option key={key} value={key}>{t(label)}</option>)}
       </select></label>}
     </div>

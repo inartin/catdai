@@ -18,6 +18,7 @@ const roadTypes = [
   { value: "bulevard", label: "cadastru.roadTypeBoulevardFull" },
   { value: "sos", label: "cadastru.roadTypeHighwayFull" },
 ];
+const emptyAddressFields = { roadType: "strada", street: "", houseNumber: "", apartmentNumber: "" };
 const DRAFT_STORAGE_KEY = "catdai:cadastru-search-draft:v1";
 const ADDRESS_PREVIEW_STORAGE_KEY = "catdai:cadastru-address-result-preview:v1";
 const ADDRESS_LOOKUP_REQUEST_STORAGE_KEY = "catdai:cadastru-address-lookup-request:v1";
@@ -102,7 +103,11 @@ export default function CadastruSearchForm({
   locationStepNumber = 2,
   allowAnonymousSearch = false,
   compactOnMobile = false,
+  cardPadding = compactOnMobile ? "px-6 py-5 sm:p-8 lg:p-10" : "p-6 sm:p-8 lg:p-10",
+  resetDependentAddressFields = false,
+  mapSelection = null,
   onAddressChange,
+  onApartmentNumberChange,
   onSearchStart,
   pricingNote,
   showMapAttribution = true,
@@ -115,12 +120,11 @@ export default function CadastruSearchForm({
   const skipCache = searchParams.get("skipcache") === "true";
   const [addressForm, setAddressForm] = useState({
     city: "Chișinău",
-    roadType: "strada",
-    street: "",
-    houseNumber: "",
-    apartmentNumber: "",
+    ...emptyAddressFields,
   });
   const [addressReady, setAddressReady] = useState(false);
+  const [addressFromMap, setAddressFromMap] = useState(false);
+  const [appliedMapSelection, setAppliedMapSelection] = useState({ selection: null, pickerKey: 0 });
   const [cadastralNumber, setCadastralNumber] = useState("");
   const [draftReady, setDraftReady] = useState(false);
   const [loadingSearch, setLoadingSearch] = useState(null);
@@ -154,10 +158,29 @@ export default function CadastruSearchForm({
     writeSavedDraft({ addressForm, cadastralNumber });
   }, [addressForm, cadastralNumber, draftReady]);
 
-  const { city, street, roadType, houseNumber } = addressForm;
+  const { city, street, roadType, houseNumber, apartmentNumber } = addressForm;
+  if (mapSelection && mapSelection !== appliedMapSelection.selection) {
+    const next = {
+      city: mapSelection.city,
+      roadType: mapSelection.road_type || "strada",
+      street: mapSelection.street || "",
+      houseNumber: mapSelection.house_number || "",
+      apartmentNumber: mapSelection.apartment_number || "",
+    };
+    const streetChanged = next.city !== city || next.street !== street || next.roadType !== roadType;
+    setAppliedMapSelection({ selection: mapSelection, pickerKey: appliedMapSelection.pickerKey + Number(streetChanged) });
+    if (streetChanged) setAddressReady(false);
+    setAddressForm(next);
+    setAddressFromMap(true);
+  }
+
   useEffect(() => {
-    if (draftReady) onAddressChange?.({ city, street, houseNumber, roadType: addressReady || roadType !== "strada" ? roadType : "" });
-  }, [onAddressChange, draftReady, city, street, houseNumber, roadType, addressReady]);
+    if (draftReady) onAddressChange?.({ city, street, houseNumber, roadType: addressReady || roadType !== "strada" ? roadType : "", fromMap: addressFromMap });
+  }, [onAddressChange, draftReady, city, street, houseNumber, roadType, addressReady, addressFromMap]);
+
+  useEffect(() => {
+    if (draftReady) onApartmentNumberChange?.(apartmentNumber);
+  }, [onApartmentNumberChange, draftReady, apartmentNumber]);
 
   const requireAuth = () => {
     if (allowAnonymousSearch || isAuthenticated) return false;
@@ -168,13 +191,17 @@ export default function CadastruSearchForm({
     return true;
   };
 
-  const setAddressField = (field, value) => {
-    if(field === "city") setAddressReady(false);
-    setAddressForm((current) => ({ ...current, [field]: value }));
+  const changeLocality = (city) => {
+    if (city === addressForm.city) return;
+    setAddressReady(false);
+    setAddressFromMap(false);
+    setAddressForm((current) => ({ ...(resetDependentAddressFields ? emptyAddressFields : current), city }));
   };
 
-  const updateAddressForm = next => {
-    if(next.city!==addressForm.city || next.street!==addressForm.street || next.roadType!==addressForm.roadType)setAddressReady(false);
+  const updateAddressForm = (next) => {
+    const streetChanged = next.city !== city || next.street !== street || next.roadType !== roadType;
+    if (streetChanged) setAddressReady(false);
+    if (streetChanged || next.houseNumber !== houseNumber) setAddressFromMap(false);
     setAddressForm(next);
   };
 
@@ -194,7 +221,7 @@ export default function CadastruSearchForm({
     pendingSearch.current?.abort();
     const controller=new AbortController();pendingSearch.current=controller;
     setLoadingSearch({ address: requestBody });
-    if(!addressReady) {
+    if (!addressReady && !addressFromMap) {
       const parsed=parseStreetInput(addressForm.street);
       requestBody.street=parsed.street;requestBody.road_type=parsed.road_type||addressForm.roadType;
       try {
@@ -300,7 +327,7 @@ export default function CadastruSearchForm({
         onClose={() => setIsAuthModalOpen(false)}
       />
 
-      <div className={`rounded-2xl border border-gray-200 bg-white px-6 shadow-sm sm:p-8 lg:p-10 ${compactOnMobile ? "py-5" : "py-6"}`}>
+      <div className={`rounded-2xl border border-gray-200 bg-white shadow-sm ${cardPadding}`}>
         <form autoComplete="off" className={compactOnMobile ? "space-y-5 sm:space-y-6" : "space-y-6"} onSubmit={(event) => event.preventDefault()}>
           {quickSearchPlacement === "top" && quickSearchBlock}
 
@@ -312,16 +339,17 @@ export default function CadastruSearchForm({
               </svg>
               <span>{t("cadastru.addressSectionTitle")}</span>
             </h2>
-            <p className={`text-sm text-gray-500 ${compactOnMobile ? "mt-[3.25px] sm:mt-1" : "mt-1"}`}>
+            <p className={`mt-1 text-sm ${compactOnMobile ? "text-gray-600" : "text-gray-500"}`}>
               {t("cadastru.addressSectionSubtitle")}
             </p>
           </div>
 
           <label className="block">
             <span className="text-sm font-semibold text-gray-700">{lang === "en" ? "Locality" : lang === "ru" ? "Населённый пункт" : "Localitate"}</span>
-            <CadastruLocalityInput value={addressForm.city} lang={lang} onChange={(value) => setAddressField("city", value)} compactOnMobile={compactOnMobile} />
+            <CadastruLocalityInput key={appliedMapSelection.pickerKey} value={addressForm.city} lang={lang} onChange={changeLocality} compactOnMobile={compactOnMobile} />
           </label>
-          <CadastruAddressPicker value={addressForm} onChange={updateAddressForm} onReady={setAddressReady} lang={lang} t={t} compactOnMobile={compactOnMobile} />
+          <CadastruAddressPicker key={appliedMapSelection.pickerKey} value={addressForm} onChange={updateAddressForm} onReady={setAddressReady} lang={lang} t={t}
+            compactOnMobile={compactOnMobile} resetNumbersOnStreetChange={resetDependentAddressFields} />
 
           <div className={compactOnMobile ? "pt-[6.5px] sm:pt-2" : "pt-2"}>
             <button

@@ -173,7 +173,12 @@ export async function addressMapFocus(input) {
       && normalizeMapHouseNumber(house.number) === input.houseNumber
       && matchesVerifiedStreetLocality(house.location, house.location_order, street, input.city)
       && sameStreet(house.street_name, street) && (mapPoint(house.point) || mapPoint(house.centroid));
-    return center ? { center } : null;
+    if (!center) return null;
+    const match = resolveStreet({ city: input.city, roadType: street.road_type, street: input.street, exactOnly: true });
+    return { center, address: {
+      city: input.city, road_type: street.road_type, street: match.status === "exact" ? match.street : street.street,
+      house_number: input.houseNumber,
+    } };
   }
 
   const detail = await mapmd("get_street", { id: street.id, location });

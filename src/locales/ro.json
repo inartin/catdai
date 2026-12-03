@@ -422,7 +422,6 @@
   "cadastru.explorer.hint": "Alege o adresă în formular sau apasă oriunde pe hartă.",
   "cadastru.explorer.mapLabel": "Harta interactivă a adreselor",
   "cadastru.explorer.mapInfo": "Informații despre hartă",
-  "cadastru.explorer.streetLength": "Lungime pe hartă {length}",
   "cadastru.explorer.mapLoading": "Se încarcă harta…",
   "cadastru.explorer.mapUnavailable": "Harta nu este disponibilă.",
   "cadastru.explorer.backToMap": "Înapoi la hartă",

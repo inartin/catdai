@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
@@ -45,6 +45,14 @@ export default function CadastruPage() {
   const [openImage, setOpenImage] = useState(null);
   const [loadingSearch, setLoadingSearch] = useState(null);
   const [mapAddress, setMapAddress] = useState(null);
+  const [mapSelection, setMapSelection] = useState(null);
+  const [apartmentNumber, setApartmentNumber] = useState("");
+  const selectMapAddress = useCallback((address) => setMapSelection({ ...address }), []);
+
+  function startSearch(search) {
+    setMapSelection(null);
+    setLoadingSearch(search);
+  }
 
   function openBuildingLookup({ city, road_type, street, house_number, apartment_number }) {
     const request = {
@@ -55,7 +63,7 @@ export default function CadastruPage() {
       ...(searchParams.get("skipcache") === "true" ? { skip_cache: true } : {}),
     };
     clearAddressResultPreview();
-    setLoadingSearch({ address: request });
+    startSearch({ address: request });
     navigateCadastruAddressLookup(router, lang, request);
   }
 
@@ -91,24 +99,29 @@ export default function CadastruPage() {
             </p>
           </div>
 
-          <div className="mx-auto grid max-w-4xl items-start gap-6 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+          <div className="mx-auto grid max-w-4xl gap-6 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-y-0">
             <div className="min-w-0">
               <CadastruSearchForm
                 allowAnonymousSearch
                 compactOnMobile
+                cardPadding="px-4 py-3.5 sm:px-5"
+                resetDependentAddressFields
+                mapSelection={mapSelection}
                 onAddressChange={setMapAddress}
-                onSearchStart={setLoadingSearch}
+                onApartmentNumberChange={setApartmentNumber}
+                onSearchStart={startSearch}
                 pricingNote={paymentProvider === "maib" ? t("cadastru.searchPricingNote", { price: singleUsePrice }) : undefined}
                 showMapAttribution={false}
               />
-              <p className="mt-6 text-base text-gray-600 sm:hidden">{t("cadastru.subtitle")}</p>
             </div>
-            <CadastruBuildingExplorer formAddress={mapAddress} onSearch={openBuildingLookup} />
+            <CadastruBuildingExplorer formAddress={mapAddress} apartmentNumber={apartmentNumber}
+              onAddressSelect={selectMapAddress} onSearch={openBuildingLookup} />
+            <p className="text-base text-gray-600 sm:hidden">{t("cadastru.subtitle")}</p>
           </div>
         </section>
         <div className="mx-auto mt-6 max-w-4xl px-6 pb-12 sm:pb-16 lg:pb-20">
           <CadastruSourceNote />
-          <details className="group mt-6 rounded-2xl border border-gray-200 bg-white open:shadow-sm">
+          <details className="group mt-6 rounded-2xl border border-gray-200 bg-white shadow-sm">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-gray-900 [&::-webkit-details-marker]:hidden">
               <h2 className="text-base">{t("cadastru.infoTitle")}</h2>
               <svg
@@ -157,7 +170,7 @@ export default function CadastruPage() {
                       key={image.src}
                       type="button"
                       onClick={() => setOpenImage(image)}
-                      className="block w-full cursor-zoom-in overflow-hidden rounded-2xl border border-blue-100 shadow-sm"
+                      className="block w-full cursor-zoom-in overflow-hidden rounded-2xl border border-gray-200 shadow-sm"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img

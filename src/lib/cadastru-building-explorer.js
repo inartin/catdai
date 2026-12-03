@@ -1,6 +1,6 @@
 import { apartmentBuildingNumber } from "@/lib/cadastru-buildings";
 import { cadastruLocationOriginKey } from "@/lib/cadastru-location-storage";
-import { localBuildingFootprint, mapGeometryContains, validMapGeometry } from "@/lib/cadastru-map";
+import { cadastruMapLocation, localBuildingFootprint, mapGeometryContains, validMapGeometry } from "@/lib/cadastru-map";
 import { EXPLORER_MAP_BOUNDS } from "@/lib/cadastru-explorer-map";
 import { isCadastruNonResidential } from "@/lib/cadastru-property-details";
 import { parseStreetInput } from "@/lib/cadastru-street-input";
@@ -30,15 +30,18 @@ function clickFootprint(geometry, latitude, longitude) {
 }
 
 export function parseExplorerPoint(input) {
-  const { kind = "building", latitude, longitude, houseNumber, labelPoint, footprint } = input || {};
+  const { kind = "building", latitude, longitude, houseNumber, labelPoint, footprint, address: exactAddress } = input || {};
   const [[west, south], [east, north]] = EXPLORER_MAP_BOUNDS;
   if (!MAP_SELECTIONS.has(kind) || !Number.isFinite(latitude) || latitude < south || latitude > north
     || !Number.isFinite(longitude) || longitude < west || longitude > east) return null;
-  const house = kind === "building" ? normalizeMapHouseNumber(houseNumber) : null;
+  const address = exactAddress == null ? null : addressInput(exactAddress);
+  if (exactAddress != null && (kind !== "building" || !address)) return null;
+  const house = kind === "building" ? address?.house_number || normalizeMapHouseNumber(houseNumber) : null;
   const nearbyLabel = house && Number.isFinite(labelPoint?.latitude) && Number.isFinite(labelPoint?.longitude)
     && Math.hypot(labelPoint.latitude - latitude, labelPoint.longitude - longitude) <= 0.002;
   const shape = (kind === "building" || kind === "place") ? clickFootprint(footprint, latitude, longitude) : null;
   return { kind, latitude, longitude, ...(house ? { houseNumber: house } : {}), ...(shape ? { footprint: shape } : {}),
+    ...(address ? { address } : {}),
     ...(nearbyLabel ? { labelPoint: { latitude: labelPoint.latitude, longitude: labelPoint.longitude } } : {}) };
 }
 
@@ -101,7 +104,7 @@ async function addressBuildings(numbers, point) {
   // A street address can cover several buildings. A footprint that excludes
   // the click cannot identify the selected construction.
   return rows.map(prepareBuilding).filter(building => building
-    && (!building.footprint || mapGeometryContains(building.footprint, [point.longitude, point.latitude])));
+    && (!point || !building.footprint || mapGeometryContains(building.footprint, [point.longitude, point.latitude])));
 }
 
 function verifiedUnit(row) {
@@ -211,6 +214,21 @@ async function buildingPreviews(buildings, knownLinks = new Map()) {
 }
 
 export async function lookupExplorerBuilding(point) {
+  if (point.address) {
+    const originKey = cadastruLocationOriginKey(point.address);
+    const links = await addressBuildingNumbers(point.address);
+    const stored = await addressBuildings(links);
+    const matches = stored.length || links === null ? stored : (await nearbyBuildings(point))
+      .filter(building => cadastruLocationOriginKey(building.address) === originKey);
+    const previews = await buildingPreviews(matches, new Map([[originKey, links]]));
+    return {
+      address: displayAddress(point.address),
+      buildings: previews.map((preview, index) => ({
+        ...preview, center: cadastruMapLocation({ map_geometry: matches[index].footprint }),
+      })),
+    };
+  }
+
   const browseApartments = point.kind === "building";
   const nearby = browseApartments ? await nearbyBuildings(point) : [];
   if (nearby.length) return { buildings: await buildingPreviews(nearby), address: null };

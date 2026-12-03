@@ -27,11 +27,27 @@ function describeFloors(floors, totalFloors) {
   };
 }
 
-export default function CadastruBuildingDetails({ building, onSearch, onSketchAvailability, map, mapTarget, modelInteractionRef }) {
+function floorForApartment(floors, apartmentNumber) {
+  const number = Number(apartmentNumber);
+  if (!/^\d{1,4}$/.test(apartmentNumber) || !number) return null;
+  const matches = floors.filter(({ apartments }) => apartments.some(({ number: label }) =>
+    /^\d{1,4}$/.test(label) && Number(label) === number));
+  return matches.length === 1 && Number.isInteger(matches[0].number) ? matches[0].number : null;
+}
+
+export default function CadastruBuildingDetails({ building, apartmentNumber = "", onAddressSelect, onSearch, onSketchAvailability, map, mapTarget, modelInteractionRef }) {
   const { t } = useTranslation();
   const { address, footprint, totalFloors, constructionYear, floors } = building;
   const { numberedFloors, tabs, initialFloor } = useMemo(() => describeFloors(floors, totalFloors), [floors, totalFloors]);
   const [selection, setSelection] = useState(null);
+  const [previousApartmentNumber, setPreviousApartmentNumber] = useState("");
+  if (previousApartmentNumber !== apartmentNumber) {
+    setPreviousApartmentNumber(apartmentNumber);
+    const floor = floorForApartment(floors, apartmentNumber);
+    if (floor !== null && !(selection?.building === building && selection.apartment?.number === apartmentNumber)) {
+      setSelection({ building, floor, apartment: null });
+    }
+  }
   const activeFloor = selection?.building === building ? selection.floor : initialFloor;
   const activeApartment = selection?.building === building ? selection.apartment : null;
   const apartments = floors.find(({ number }) => number === activeFloor)?.apartments || [];
@@ -40,6 +56,14 @@ export default function CadastruBuildingDetails({ building, onSearch, onSketchAv
   const floorLabel = useCallback((number) => number === null
     ? t("cadastru.explorer.floorUnknown")
     : t("cadastru.explorer.floor", { number }), [t]);
+
+  function selectApartment(apartment) {
+    setSelection({ building, floor: activeFloor, apartment });
+    if (apartment.searchAddress) onAddressSelect(apartment.searchAddress);
+    else if (address?.city && /^\d{1,4}$/.test(apartment.number) && Number(apartment.number) > 0) {
+      onAddressSelect({ ...address, apartment_number: apartment.number });
+    }
+  }
 
   return (
     <section className="min-w-0 space-y-4">
@@ -80,7 +104,7 @@ export default function CadastruBuildingDetails({ building, onSearch, onSketchAv
                   <li key={`${apartment.number}-${index}`}>
                     <button type="button" aria-pressed={activeApartment === apartment}
                       aria-label={t("cadastru.explorer.apartment", { number: apartment.number })}
-                      onClick={() => setSelection({ building, floor: activeFloor, apartment })}
+                      onClick={() => selectApartment(apartment)}
                       className={`min-h-9 min-w-9 cursor-pointer rounded-lg border px-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700 ${activeApartment === apartment ? "border-emerald-700 bg-emerald-100 text-emerald-900" : "border-gray-200 bg-white text-gray-700 hover:border-emerald-300 hover:bg-emerald-50"}`}>
                       {apartment.number}
                     </button>

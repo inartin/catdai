@@ -422,7 +422,6 @@
   "cadastru.explorer.hint": "Выберите адрес в форме или нажмите в любом месте на карте.",
   "cadastru.explorer.mapLabel": "Интерактивная карта адресов",
   "cadastru.explorer.mapInfo": "Информация о карте",
-  "cadastru.explorer.streetLength": "Длина на карте {length}",
   "cadastru.explorer.mapLoading": "Загрузка карты…",
   "cadastru.explorer.mapUnavailable": "Карта недоступна.",
   "cadastru.explorer.backToMap": "К карте",

@@ -97,7 +97,7 @@ function HistoryList({ accessToken }) {
       </div>
       <div className="pb-2" aria-busy={isLoading}>
         {rows.length > 0 && (
-          <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white">
+          <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
             {rows.map((row) => {
               const href = getHistoryPath(row, lang);
               const address = row.searchRequest;

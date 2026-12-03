@@ -19,8 +19,12 @@ function footprintShapes(polygons) {
   });
 }
 
-function frontWall(polygons) {
+function frontWall(polygons, bearing) {
+  const angle = THREE.MathUtils.degToRad(bearing);
+  const viewX = -Math.sin(angle);
+  const viewZ = Math.cos(angle);
   let wall = null;
+  let bestWidth = 0;
   for (const [outline] of polygons) {
     const clockwise = THREE.ShapeUtils.isClockWise(outline.map(([east, north]) => new THREE.Vector2(east, north)));
     for (let index = 1; index < outline.length; index += 1) {
@@ -29,9 +33,12 @@ function frontWall(polygons) {
       const dx = nextEast - east;
       const dy = nextNorth - north;
       const length = Math.hypot(dx, dy);
-      if (length < 1 || length <= (wall?.length ?? 0)) continue;
+      if (length < 1) continue;
       // The extruded footprint maps east to X and north to -Z.
       const normal = new THREE.Vector3(dy, 0, dx).multiplyScalar((clockwise ? -1 : 1) / length);
+      const projectedWidth = length * (normal.x * viewX + normal.z * viewZ);
+      if (projectedWidth <= bestWidth) continue;
+      bestWidth = projectedWidth;
       const middle = new THREE.Vector3((east + nextEast) / 2, 0, -(north + nextNorth) / 2);
       wall = { middle, normal, length };
     }
@@ -93,7 +100,8 @@ export default function CadastruBuildingSketch({ map, modelInteractionRef, footp
     const middle = localBounds.getCenter(new THREE.Vector2());
     anchor.x -= middle.x * scale;
     anchor.y += middle.y * scale;
-    const front = frontWall(polygons);
+    const previous = { center: map.getCenter(), bearing: map.getBearing(), pitch: map.getPitch(), zoom: map.getZoom() };
+    const front = frontWall(polygons, previous.bearing);
     const scene = new THREE.Scene();
     const geometry = new THREE.ExtrudeGeometry(footprintShapes(polygons), { depth: 1, bevelEnabled: false });
     geometry.rotateX(-Math.PI / 2);
@@ -155,7 +163,6 @@ export default function CadastruBuildingSketch({ map, modelInteractionRef, footp
       failureFrame = requestAnimationFrame(() => setFailedFootprint(footprint));
     }
 
-    const previous = { center: map.getCenter(), bearing: map.getBearing(), pitch: map.getPitch(), zoom: map.getZoom() };
     const layer = {
       id: LAYER_ID,
       type: "custom",
@@ -188,8 +195,7 @@ export default function CadastruBuildingSketch({ map, modelInteractionRef, footp
       const height = floorHeight * levels.length;
       const canvas = map.getCanvas();
       const maxZoom = Math.min(20, Math.log2(78271.5 * Math.cos(previous.center.lat * Math.PI / 180) * canvas.clientHeight * 0.45 / height));
-      const bearing = front ? -Math.atan2(front.normal.x, front.normal.z) * 180 / Math.PI + 15 : previous.bearing;
-      const view = map.cameraForBounds(bounds, { bearing, padding: 40, maxZoom });
+      const view = map.cameraForBounds(bounds, { bearing: previous.bearing, padding: 40, maxZoom });
       if (view) {
         // Keep the streets around the block visible in the tilted perspective.
         map.easeTo({ ...view, zoom: view.zoom - 1, pitch: 55, offset: [0, canvas.clientHeight * 0.12], duration: 650 });

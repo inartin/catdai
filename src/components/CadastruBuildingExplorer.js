@@ -127,7 +127,7 @@ export default function CadastruBuildingExplorer({ formAddress, apartmentNumber,
         zoomLevelsToOverscale: undefined,
         dragRotate: true,
         pitchWithRotate: true,
-        cooperativeGestures: true,
+        cooperativeGestures: !window.matchMedia("(pointer: coarse)").matches,
         attributionControl: { compact: true, customAttribution: '<a href="https://map.md/" target="_blank" rel="noopener noreferrer">© map.md</a>' },
       });
       activeMap.current = map;

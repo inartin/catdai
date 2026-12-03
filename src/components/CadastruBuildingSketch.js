@@ -65,7 +65,7 @@ function floorLabelMaterial(text) {
 
 const LAYER_ID = "cadastru-selected-block-3d";
 
-export default function CadastruBuildingSketch({ map, modelInteractionRef, footprint, mapTarget, floorNumbers, selectedFloor, onSelectFloor, onSketchAvailability, formatFloorLabel, hint, unavailableLabel }) {
+export default function CadastruBuildingSketch({ map, modelInteractionRef, footprint, mapTarget, floorNumbers, selectedFloor, onSelectFloor, onSketchAvailability, formatFloorLabel, unavailableLabel }) {
   const highlight = useRef(null);
   const [failedFootprint, setFailedFootprint] = useState(null);
   const failed = failedFootprint === footprint;
@@ -174,7 +174,7 @@ export default function CadastruBuildingSketch({ map, modelInteractionRef, footp
           if (gl.isContextLost()) return fail();
           if (!rendered) {
             rendered = true;
-            onSketchAvailability(footprint, true);
+            onSketchAvailability?.(footprint, true);
           }
         } catch {
           fail();
@@ -225,7 +225,7 @@ export default function CadastruBuildingSketch({ map, modelInteractionRef, footp
       cancelAnimationFrame(failureFrame);
       modelInteractionRef.current = null;
       highlight.current = null;
-      onSketchAvailability(footprint, false);
+      onSketchAvailability?.(footprint, false);
       if (map.getLayer(LAYER_ID)) {
         map.removeLayer(LAYER_ID);
         if (failureFrame !== undefined) map.jumpTo(previous);
@@ -246,5 +246,5 @@ export default function CadastruBuildingSketch({ map, modelInteractionRef, footp
     highlight.current?.(selectedFloor);
   }, [selectedFloor, footprint, floorNumbers, formatFloorLabel]);
 
-  return <p className="text-sm text-gray-600">{failed ? unavailableLabel : hint}</p>;
+  return failed ? <p className="text-sm text-gray-600">{unavailableLabel}</p> : null;
 }

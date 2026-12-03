@@ -1,17 +1,33 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useTranslation } from "@/context/LanguageContext";
-import { cadastruMapFeatures } from "@/lib/cadastru-map";
+import { cadastruMapBuildingSketch, cadastruMapFeatures } from "@/lib/cadastru-map";
+
+const BOUNDARY_COLORS = { land: "#34d399", building: "#fbbf24" };
+const BOUNDARY_WIDTH = 3;
+
+const BuildingSketch = dynamic(() => import("./CadastruBuildingSketch").catch(() =>
+  function UnavailableSketch({ unavailableLabel }) {
+    return <p className="text-sm text-gray-600">{unavailableLabel}</p>;
+  }), { ssr: false });
 
 export default function CadastruParcelMap({ location, cadastral, fallbackUrl }) {
   const { t, lang } = useTranslation();
   const container = useRef(null);
-  const mapRef = useRef(null);
+  const modelInteractionRef = useRef(null);
   const [failed, setFailed] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [readyMap, setReadyMap] = useState(null);
   const [style, setStyle] = useState("satelite");
+  const [show3D, setShow3D] = useState(false);
+  const [selectedFloor, setSelectedFloor] = useState(null);
+  const sketch = useMemo(() => cadastruMapBuildingSketch(cadastral), [cadastral]);
+  const formatFloorLabel = useCallback((number) => t("cadastru.explorer.floor", { number }), [t]);
+  const mode = show3D && sketch ? "3d" : style;
+  const modes = [["satelite", t("cadastru.mapSatellite")], ["map", t("cadastru.mapStreet")]];
+  if (sketch && !failed) modes.push(["3d", "3D"]);
   const geometry = JSON.stringify(cadastruMapFeatures(cadastral));
   const latitude = location.latitude;
   const longitude = location.longitude;
@@ -21,8 +37,9 @@ export default function CadastruParcelMap({ location, cadastral, fallbackUrl }) 
     let disposed = false;
     let map;
     setFailed(false);
-    setReady(false);
+    setReadyMap(null);
     setStyle("satelite");
+    setShow3D(false);
     const features = JSON.parse(geometry);
     import("maplibre-gl").then((gl) => {
       if (disposed || !container.current) return;
@@ -41,20 +58,20 @@ export default function CadastruParcelMap({ location, cadastral, fallbackUrl }) 
       const attribution = map.getContainer().querySelector(".maplibregl-ctrl-attrib");
       attribution?.classList.remove("maplibregl-compact-show");
       attribution?.removeAttribute("open");
-      mapRef.current = map;
       map.addControl(new gl.NavigationControl({ showCompass: false }), "top-right");
       new gl.Marker({ color: "#047857" }).setLngLat([longitude, latitude]).addTo(map);
+      map.on("click", ({ point }) => { modelInteractionRef.current?.pickFloor(point); });
       let fitted = false;
       map.on("style.load", () => {
         if (disposed) return;
-        setReady(true);
+        setReadyMap(map);
         if (!features.features.length) return;
         map.addSource("cadastru-properties", { type: "geojson", data: features });
-        const color = ["match", ["get", "kind"], "building", "#fbbf24", "#34d399"];
+        const color = ["match", ["get", "kind"], "building", BOUNDARY_COLORS.building, BOUNDARY_COLORS.land];
         map.addLayer({ id: "cadastru-fill", type: "fill", source: "cadastru-properties",
           paint: { "fill-color": color, "fill-opacity": 0.15 } });
         map.addLayer({ id: "cadastru-outline", type: "line", source: "cadastru-properties",
-          paint: { "line-color": color, "line-width": 3 } });
+          paint: { "line-color": color, "line-width": BOUNDARY_WIDTH } });
         if (!fitted) {
           const bounds = new gl.LngLatBounds();
           for (const feature of features.features) {
@@ -72,35 +89,64 @@ export default function CadastruParcelMap({ location, cadastral, fallbackUrl }) 
         if (!disposed && (!map.style || event.error?.url?.includes("/style.json"))) setFailed(true);
       });
     }).catch((error) => { if (!disposed) { console.warn("Map initialization diagnostic:", error.message); setFailed(true); } });
-    return () => { disposed = true; mapRef.current = null; map?.remove(); };
+    return () => { disposed = true; map?.remove(); };
   }, [latitude, longitude, geometry, lang]);
 
-  const changeStyle = (nextStyle) => {
-    if (!mapRef.current || nextStyle === style) return;
-    setStyle(nextStyle);
-    setReady(false);
-    mapRef.current.setStyle(`/api/cadastru/map/styles/${nextStyle}/style.json`);
+  const changeMode = (nextMode) => {
+    if (!readyMap || nextMode === mode) return;
+    if (nextMode === "3d") {
+      readyMap.dragRotate.enable();
+      setSelectedFloor(sketch.initialFloor);
+      setShow3D(true);
+      return;
+    }
+    if (show3D) {
+      modelInteractionRef.current?.restoreView();
+      readyMap.dragRotate.disable();
+      setShow3D(false);
+    }
+    if (nextMode === style) return;
+    setStyle(nextMode);
+    setReadyMap(null);
+    readyMap.setStyle(`/api/cadastru/map/styles/${nextMode}/style.json`);
   };
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 px-4 py-2 text-xs sm:px-6">
         <div className="inline-flex gap-1" aria-label={t("cadastru.mapStyle")}>
-          {[ ["satelite", "cadastru.mapSatellite"], ["map", "cadastru.mapStreet"] ].map(([value, label]) => (
-            <button key={value} type="button" disabled={!ready || failed} aria-pressed={style === value}
-              onClick={() => changeStyle(value)}
-              className={`cursor-pointer rounded-lg px-3 py-1.5 font-semibold disabled:cursor-default ${style === value ? "bg-emerald-700 text-white" : "bg-emerald-50 text-emerald-800 hover:bg-emerald-100"}`}>
-              {t(label)}
+          {modes.map(([value, label]) => (
+            <button key={value} type="button" disabled={!readyMap || failed} aria-pressed={mode === value}
+              onClick={() => changeMode(value)}
+              className={`cursor-pointer rounded-lg px-3 py-1.5 font-semibold disabled:cursor-default ${mode === value ? "bg-emerald-700 text-white" : "bg-emerald-50 text-emerald-800 hover:bg-emerald-100"}`}>
+              {label}
             </button>
           ))}
         </div>
-        {hasBoundaries && !failed && <span className="text-gray-600">{t("cadastru.mapBoundaries")}</span>}
+        {hasBoundaries && !failed && (
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-gray-600">
+            {Object.entries(BOUNDARY_COLORS).map(([kind, color]) => (
+              <span key={kind} className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="w-4 shrink-0" style={{ backgroundColor: color, height: BOUNDARY_WIDTH }} />
+                {t(`cadastru.mapBoundary.${kind}`)}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
-      <div className="relative h-[360px] w-full sm:h-[440px]">
+      <div className="relative h-[410px] w-full sm:h-[490px]">
         <div ref={container} role="region" aria-label={t("cadastru.mapTitle")} className={`h-full w-full ${failed ? "hidden" : ""}`} />
         {failed && <iframe src={fallbackUrl} title={t("cadastru.mapTitle")} className="h-full w-full border-0"
           loading="lazy" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />}
-        {!ready && !failed && <div role="status" className="pointer-events-none absolute left-3 top-3 rounded-lg bg-white/95 px-3 py-2 text-sm text-emerald-800 shadow-sm">{t("cadastru.mapLoading")}</div>}
+        {!readyMap && !failed && <div role="status" className="pointer-events-none absolute left-3 top-3 rounded-lg bg-white/95 px-3 py-2 text-sm text-emerald-800 shadow-sm">{t("cadastru.mapLoading")}</div>}
+        {mode === "3d" && readyMap && !failed && (
+          <div className="absolute bottom-3 left-3 rounded-lg bg-white/95 px-3 py-2 shadow-sm empty:hidden" role="status">
+            <BuildingSketch map={readyMap} modelInteractionRef={modelInteractionRef} footprint={sketch.footprint}
+              mapTarget={sketch.mapTarget} floorNumbers={sketch.floorNumbers} selectedFloor={selectedFloor}
+              onSelectFloor={setSelectedFloor} formatFloorLabel={formatFloorLabel}
+              unavailableLabel={t("cadastru.map3DUnavailable")} />
+          </div>
+        )}
       </div>
     </div>
   );

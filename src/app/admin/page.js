@@ -593,7 +593,10 @@ function CadastruUsageStats({ stats }) {
         <StatCard label="Land searches" value={fmtNum(stats.byPropertyType?.land?.total)} />
         <StatCard label="Successful" value={<span className="text-emerald-700">{fmtNum(successful)}</span>} />
         <StatCard label="Unsuccessful" value={<span className="text-red-600">{fmtNum(errors + noData)}</span>}
-          detail={`${fmtNum(errors)} errors · ${fmtNum(noData)} no data`} />
+          detail={<>
+            {`${fmtNum(errors)} ${errors === 1 ? "error" : "errors"} · ${fmtNum(noData)} no data · `}
+            <span className="inline-block text-orange-700 dark:text-orange-400">{`${fmtNum(stats.recoveredCount ?? 0)} recovered`}</span>
+          </>} />
         <StatCard label="Avg. unique searches" value={fmtNum(stats.averageUniquePerAccount, 2)} detail="Per account with a saved query" />
         <StatCard label="PDFs generated" value={stats.pdfCount == null ? "Unavailable" : fmtNum(stats.pdfCount)} />
       </div>

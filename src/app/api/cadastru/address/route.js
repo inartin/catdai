@@ -488,7 +488,10 @@ async function handlePost(request, { learned } = {}) {
     };
 
     const confirmation = addressConfirmationResponse(error);
-    if (confirmation) return confirmation;
+    if (confirmation) {
+      await recordAddressSearch(null, "api", "no_data");
+      return confirmation;
+    }
     if (error?.code === "ambiguous_street" && error?.status === 422) {
       return NextResponse.json({ error: "ambiguous_street", suggestions: error.suggestions || [] }, { status: 422 });
     }
@@ -562,7 +565,10 @@ async function handlePost(request, { learned } = {}) {
     });
 
     const confirmation = addressConfirmationResponse(error);
-    if (confirmation) return confirmation;
+    if (confirmation) {
+      await recordAddressSearch(null, "local", "no_data");
+      return confirmation;
+    }
     const isUnavailable = externalUnavailable || error?.code === "service_unavailable" ||
       error?.name === "TimeoutError" || error?.cause?.code === "UND_ERR_CONNECT_TIMEOUT";
     if (isUnavailable) {

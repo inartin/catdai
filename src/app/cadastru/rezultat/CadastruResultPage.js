@@ -1328,6 +1328,7 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
           {secondaryAvailable && (!state.fallbackAddress || nearbyData) && (
             <CadastruNearbyCard
               nearby={nearbyData}
+              showOpenStreetMapCredit={false}
               onLockedClick={canUnlock ? startCheckout : undefined}
               loading={nearbySearchAvailable && (nearbyState.key !== nearbyKey || nearbyState.loading)}
               unavailable={!nearbySearchAvailable || (nearbyState.key === nearbyKey && nearbyState.error)}

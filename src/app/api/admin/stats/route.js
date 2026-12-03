@@ -4,7 +4,7 @@ import { requireAdminApiAuth } from "@/lib/admin-auth";
 import { NextResponse } from "next/server";
 import { loadCadastruFavorites } from "@/lib/admin-cadastru-favorites";
 import { loadCadastruShareStatistics } from "@/lib/cadastru-share-statistics";
-import { loadCadastruSuggestionActivity } from "@/lib/admin-cadastru-suggestion-activity";
+import { countCadastruSuggestionRecoveries, loadCadastruSuggestionActivity } from "@/lib/admin-cadastru-suggestion-activity";
 import { loadCadastruResultCategories } from "@/lib/admin-cadastru-result-categories";
 import { loadGuestVisitors } from "@/lib/admin-guest-visitors";
 
@@ -859,11 +859,17 @@ export async function GET(request) {
   const authUsersById = new Map(users.map((user) => [user.id, user]));
   let cadastruSearches;
   try {
-    const searchesWithFavorites = await loadCadastruResultCategories(await loadCadastruSuggestionActivity(
-      await loadCadastruShareStatistics(await loadCadastruFavorites(cadastruSearchEvents.slice(0, 50)))));
+    const [recentSearches, recoveredCount] = await Promise.all([
+      loadCadastruFavorites(cadastruSearchEvents.slice(0, 50))
+        .then(loadCadastruShareStatistics)
+        .then(loadCadastruSuggestionActivity)
+        .then(loadCadastruResultCategories),
+      countCadastruSuggestionRecoveries(cadastruSearchEvents),
+    ]);
     cadastruSearches = buildCadastruSearchStats(cadastruSearchEvents, cutoffs, periodRange, now);
     cadastruSearches.pdfCount = cadastruPdfCount;
-    cadastruSearches.recent = attachUserNames(searchesWithFavorites, usersById);
+    cadastruSearches.recoveredCount = recoveredCount;
+    cadastruSearches.recent = attachUserNames(recentSearches, usersById);
   } catch (error) {
     console.error("Failed to load cadastru search statistics:", error.message);
     return NextResponse.json({ error: "Failed to load cadastru search statistics" }, { status: 500 });

@@ -345,7 +345,7 @@ mocks["@/lib/admin-auth"] = { requireAdminApiAuth: () => null };
 mocks["@/lib/admin-cadastru-result-categories"] = { loadCadastruResultCategories: async (rows) => rows };
 mocks["@/lib/admin-guest-visitors"] = { loadGuestVisitors: async () => new Map() };
 mocks["@/lib/admin-cadastru-favorites"] = { loadCadastruFavorites: async (rows) => rows };
-mocks["@/lib/admin-cadastru-suggestion-activity"] = { loadCadastruSuggestionActivity: async (rows) => rows };
+mocks["@/lib/admin-cadastru-suggestion-activity"] = { countCadastruSuggestionRecoveries: async () => 0, loadCadastruSuggestionActivity: async (rows) => rows };
 mocks["@/lib/cadastru-share-statistics"] = { loadCadastruShareStatistics: async (rows) => rows };
 mocks["next/server"] = { NextResponse: {} };
 const { buildExternalApiUsageStats, fetchCadastruSearchEvents, buildCadastruSearchStats } = await load("src/app/api/admin/stats/route.js",
@@ -478,7 +478,7 @@ assert.equal(groupExternalApiEvents([{ ...lateFailure, created_at: '2026-11-02T0
   'a later successful primary recovers the same lookup');
 
 nodes(render(), (node) => node.props?.label === "External API")[0].props.onClick();
-slots[2] = { periodLabel: "Last week", cadastruSearches: searchStats };
+slots[2] = { periodLabel: "Last week", cadastruSearches: { ...searchStats, recoveredCount: 1 } };
 assert(!textOf(render()).includes("Daily usage"), "the Cadastru summary starts collapsed");
 nodes(render(), (node) => node.props?.label === "Cadastru Searches")[0].props.onClick();
 tree = render();
@@ -489,7 +489,10 @@ assert.equal(dailyTiles[0].props.dateTime, "2026-10-28");
 assert.equal(dailyTiles.at(-1).props.dateTime, "2026-11-04");
 assert.equal(nodes(tree, (node) => node.props?.label === "Avg. unique searches")[0].props.value, "1,5");
 assert.equal(textOf(nodes(tree, (node) => node.props?.label === "Successful")[0].props.value), "54");
-assert.equal(textOf(nodes(tree, (node) => node.props?.label === "Unsuccessful")[0].props.value), "3");
+const unsuccessfulCard = nodes(tree, (node) => node.props?.label === "Unsuccessful")[0];
+assert.equal(textOf(unsuccessfulCard.props.value), "3");
+assert.equal(textOf(unsuccessfulCard.props.detail).replace(/\s+/g, " "), "1 error · 2 no data · 1 recovered");
+assert(nodes(unsuccessfulCard.props.detail, (node) => node.props?.className?.includes("text-orange-700")).length);
 slots[2] = { periodLabel: "Previous month", cadastruSearches: emptyMonth };
 tree = render();
 assert.equal(nodes(tree, (node) => node.type === "time").length, 31, "the open summary updates when the period response changes");

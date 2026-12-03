@@ -54,7 +54,7 @@ export default function CadastruBuildingDetails({ building, onSearch, onSketchAv
         <BuildingSketch map={map} modelInteractionRef={modelInteractionRef} footprint={footprint} mapTarget={mapTarget} floorNumbers={numberedFloors} selectedFloor={activeFloor}
           onSelectFloor={selectFloor} onSketchAvailability={onSketchAvailability}
           formatFloorLabel={floorLabel}
-          hint={t("cadastru.explorer.sketchHint")} unavailableLabel={t("cadastru.explorer.sketchUnavailable")} />
+          unavailableLabel={t("cadastru.explorer.sketchUnavailable")} />
       )}
       {tabs.length > 0 ? (
         <div className="space-y-3">

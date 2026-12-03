@@ -23,12 +23,16 @@ function CategoryIcon({ category }) {
   );
 }
 
-export default function CadastruNearbyCard({ nearby, loading, unavailable, onLockedClick }) {
+export default function CadastruNearbyCard({ nearby, loading, unavailable, onLockedClick, showOpenStreetMapCredit = true }) {
   const { lang, t } = useTranslation();
   const groups = NEARBY_CATEGORIES.map((category) => ({
     category,
     places: Array.isArray(nearby?.categories?.[category]?.places) ? nearby.categories[category].places : [],
   })).filter((group) => group.places.length);
+  const attribution = groups.length ? nearby?.attribution || "" : "";
+  const creditOpenStreetMap = showOpenStreetMapCredit && Boolean(attribution);
+  const creditGeoapify = attribution.includes("Powered by Geoapify");
+  const creditGiga = attribution.includes(GIGA_SCHOOL_ATTRIBUTION);
   const formatDistance = new Intl.NumberFormat(lang === "en" ? "en-GB" : lang === "ru" ? "ru-RU" : "ro-MD", { maximumFractionDigits: 0 });
 
   return (
@@ -87,17 +91,19 @@ export default function CadastruNearbyCard({ nearby, loading, unavailable, onLoc
           ))}
         </div>
       ) : null}
-      {groups.length && nearby?.attribution ? (
+      {creditOpenStreetMap || creditGeoapify || creditGiga ? (
         <div className="mt-4 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500">
-          <a href="https://www.openstreetmap.org/copyright" className="underline" target="_blank" rel="noreferrer">
-            © OpenStreetMap contributors
-          </a>
-          {nearby.attribution.includes("Powered by Geoapify") ? (
+          {creditOpenStreetMap ? (
+            <a href="https://www.openstreetmap.org/copyright" className="underline" target="_blank" rel="noreferrer">
+              © OpenStreetMap contributors
+            </a>
+          ) : null}
+          {creditGeoapify ? (
             <a href="https://www.geoapify.com/" className="underline" target="_blank" rel="noopener">
               Powered by Geoapify
             </a>
           ) : null}
-          {nearby.attribution.includes(GIGA_SCHOOL_ATTRIBUTION) ? (
+          {creditGiga ? (
             <a href={GIGA_SCHOOL_SOURCE} className="underline" target="_blank" rel="noreferrer">
               {GIGA_SCHOOL_ATTRIBUTION}
             </a>

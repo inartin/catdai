@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import "maplibre-gl/dist/maplibre-gl.css";
 import CadastruBuildingDetails from "@/components/CadastruBuildingDetails";
 import { useTranslation } from "@/context/LanguageContext";
@@ -21,6 +22,7 @@ export default function CadastruBuildingExplorer({ formAddress, onSearch }) {
   const layerPicker = useRef(null);
   const layerButton = useRef(null);
   const [mapInstance, setMapInstance] = useState(null);
+  const [mapInfo, setMapInfo] = useState(null);
   const [mapStatus, setMapStatus] = useState("loading");
   const [basemap, setBasemap] = useState("map");
   const [satelliteFailed, setSatelliteFailed] = useState(false);
@@ -107,6 +109,7 @@ export default function CadastruBuildingExplorer({ formAddress, onSearch }) {
       const attribution = map.getContainer().querySelector(".maplibregl-ctrl-attrib");
       attribution?.classList.remove("maplibregl-compact-show");
       attribution?.removeAttribute("open");
+      setMapInfo(attribution);
 
       map.on("style.load", () => {
         clearTimeout(loadTimeout);
@@ -145,6 +148,14 @@ export default function CadastruBuildingExplorer({ formAddress, onSearch }) {
       map?.remove();
     };
   }, [lookupBuilding, mapAttempt]);
+
+  useEffect(() => {
+    const button = mapInfo?.querySelector("summary");
+    if (!button) return;
+    const label = t("cadastru.explorer.mapInfo");
+    button.title = label;
+    button.setAttribute("aria-label", label);
+  }, [mapInfo, t]);
 
   useEffect(() => {
     const map = mapInstance;
@@ -211,6 +222,7 @@ export default function CadastruBuildingExplorer({ formAddress, onSearch }) {
   const buildings = selection?.result?.buildings ?? [];
   const building = buildings[selection?.buildingIndex];
   const modelVisible = Boolean(building?.footprint && building.footprint === renderedFootprint);
+  const showMapHelp = mapInfo && mapStatus === "ready" && modelVisible;
   const target = selection?.target;
   useEffect(() => {
     const marker = mapMarker.current;
@@ -283,7 +295,13 @@ export default function CadastruBuildingExplorer({ formAddress, onSearch }) {
       <div>
         <div className="relative h-[360px] bg-stone-100 sm:h-[470px]">
           <div ref={mapContainer} role="region" aria-label={t("cadastru.explorer.mapLabel")}
-            inert={mapStatus === "error"} className="h-full w-full" />
+            inert={mapStatus === "error"} className={`h-full w-full ${showMapHelp ? "[&_.maplibregl-ctrl-attrib-inner:not([data-map-help])]:hidden!" : ""}`} />
+          {showMapHelp && createPortal(
+            <p data-map-help="" className="maplibregl-ctrl-attrib-inner absolute right-0 bottom-full mb-1.5 w-64 max-w-[calc(100vw-3rem)] rounded-md bg-white px-3 py-2 text-sm text-gray-800 shadow-md">
+              {t("cadastru.explorer.sketchHint")}
+            </p>,
+            mapInfo,
+          )}
           {mapStatus === "ready" && (
             <details ref={layerPicker} className="absolute left-3 top-3 z-10"
               onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) closeLayerPicker(); }}>

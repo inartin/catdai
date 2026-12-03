@@ -84,7 +84,7 @@ const periods = new vm.SourceTextModule(await fs.readFile("src/lib/admin-periods
 await periods.link(() => { throw new Error("Unexpected period dependency"); });
 await periods.evaluate();
 mocks["@/lib/admin-periods"] = periods.namespace;
-mocks["@/lib/admin-cadastru-suggestion-activity"] = { loadCadastruSuggestionActivity: async (rows) => rows };
+mocks["@/lib/admin-cadastru-suggestion-activity"] = { countCadastruSuggestionRecoveries: async () => 0, loadCadastruSuggestionActivity: async (rows) => rows };
 mocks["@/lib/admin-cadastru-result-categories"] = { loadCadastruResultCategories: async (rows) => rows };
 function mockModule(id) {
   const mock = mocks[id];

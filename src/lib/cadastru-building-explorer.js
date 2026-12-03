@@ -1,6 +1,6 @@
 import { apartmentBuildingNumber } from "@/lib/cadastru-buildings";
 import { cadastruLocationOriginKey } from "@/lib/cadastru-location-storage";
-import { mapGeometryContains, validMapGeometry } from "@/lib/cadastru-map";
+import { localBuildingFootprint, mapGeometryContains, validMapGeometry } from "@/lib/cadastru-map";
 import { EXPLORER_MAP_BOUNDS } from "@/lib/cadastru-explorer-map";
 import { isCadastruNonResidential } from "@/lib/cadastru-property-details";
 import { parseStreetInput } from "@/lib/cadastru-street-input";
@@ -57,19 +57,6 @@ function displayAddress(input) {
 
 function polygons(geometry) {
   return geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
-}
-
-function localFootprint(geometry) {
-  if (!geometry) return null;
-  // The browser needs metre offsets for the sketch. The saved registry
-  // coordinates remain on the server.
-  const [originX, originY] = polygons(geometry)[0][0][0];
-  const metresX = 111_195 * Math.cos(originY * Math.PI / 180);
-  const shape = polygons(geometry).map(polygon => polygon.map(ring => ring.map(([x, y]) => [
-    Math.round((x - originX) * metresX * 100) / 100,
-    Math.round((y - originY) * 111_195 * 100) / 100,
-  ])));
-  return { type: geometry.type, coordinates: geometry.type === "Polygon" ? shape[0] : shape };
 }
 
 function prepareBuilding(row) {
@@ -191,7 +178,7 @@ function positiveInteger(value, maximum) {
 function buildingPreview(row, units, comparableUnits) {
   return {
     address: displayAddress(row.address),
-    footprint: localFootprint(row.footprint),
+    footprint: localBuildingFootprint(row.footprint),
     totalFloors: positiveInteger(row.total_floors, 100),
     constructionYear: positiveInteger(row.year, 2100),
     floors: explorerFloors(units, comparableUnits, row.address.city),

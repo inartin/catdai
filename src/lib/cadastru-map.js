@@ -32,6 +32,42 @@ export function validMapGeometry(geometry) {
   }));
 }
 
+export function localBuildingFootprint(geometry) {
+  if (!geometry) return null;
+  const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+  const [originX, originY] = polygons[0][0][0];
+  const metresX = 111_195 * Math.cos(originY * Math.PI / 180);
+  const shape = polygons.map(polygon => polygon.map(ring => ring.map(([x, y]) => [
+    Math.round((x - originX) * metresX * 100) / 100,
+    Math.round((y - originY) * 111_195 * 100) / 100,
+  ])));
+  return { type: geometry.type, coordinates: geometry.type === "Polygon" ? shape[0] : shape };
+}
+
+export function cadastruMapBuildingSketch(cadastral) {
+  const buildings = Array.isArray(cadastral?.buildings) ? cadastral.buildings : [];
+  const number = cadastral?.building_cadastral_number
+    || String(cadastral?.cadastral_number ?? "").match(/^(\d{7}\.\d{1,4}\.\d{2})(?:\.\d{3,4})?$/)?.[1];
+  const listedBuilding = number ? buildings.find(property => property?.cadastral_number === number)
+    : buildings.length === 1 ? buildings[0] : null;
+  const building = cadastral?.building;
+  const geometry = [building?.map_geometry, listedBuilding?.map_geometry].find(validMapGeometry);
+  const totalFloors = [building?.total_floors, listedBuilding?.total_floors, cadastral?.form_fields?.total_floors]
+    .map(Number).find(count => Number.isInteger(count) && count > 0 && count <= 100);
+  if (!geometry || !totalFloors) return null;
+
+  const floorValue = String(cadastral?.apartment?.floor ?? "").trim();
+  const apartmentFloor = floorValue ? Number(floorValue) : null;
+  const firstFloor = apartmentFloor === 0 ? 0 : 1;
+  const floorNumbers = Array.from({ length: totalFloors }, (_, index) => index + firstFloor);
+  return {
+    footprint: localBuildingFootprint(geometry),
+    mapTarget: { footprint: geometry },
+    floorNumbers,
+    initialFloor: floorNumbers.includes(apartmentFloor) ? apartmentFloor : null,
+  };
+}
+
 function ringContains(ring, [longitude, latitude]) {
   let inside = false;
   for (let i = 1; i < ring.length; i++) {

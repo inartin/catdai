@@ -355,7 +355,8 @@ console.log('Unconfirmed-unit route passed: only exact parent address accepted, 
         buildings: [{ cadastral_number: '0100517.170.01' }] } });
     },
   });
-  const failedResponse = await trackedRoute.POST(request(withoutApartmentFields));
+  const originalLookupId = crypto.randomUUID();
+  const failedResponse = await trackedRoute.POST(request({ ...withoutApartmentFields, lookup_id: originalLookupId }));
   assert.equal(failedResponse.status, 422);
   const failedPayload = await failedResponse.json();
   assert(failedPayload.suggestion_recovery_token, 'the failed worker row is recorded before returning the choice');
@@ -364,6 +365,10 @@ console.log('Unconfirmed-unit route passed: only exact parent address accepted, 
   assert.equal(event.status, 'failure');
   assert.equal(event.http_status, 422);
   assert.equal(event.request_payload.apartment_number, '2');
+  assert.equal(event.response_headers['x-catdai-lookup-id'], originalLookupId);
+  assert.equal(searchLogs.at(-1).lookupId, originalLookupId);
+  assert.equal(searchLogs.at(-1).resultType, 'no_data', 'the unconfirmed original stays in unsuccessful search usage');
+  assert.equal(searchLogs.at(-1).searchRequest.apartment_number, '2');
   assert.equal(event.suggestion_recovery, undefined);
   const selected = { ...withoutApartmentFields, apartment_number: undefined,
     suggestion_recovery_token: failedPayload.suggestion_recovery_token };

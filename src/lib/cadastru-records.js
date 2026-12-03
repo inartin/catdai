@@ -1,3 +1,4 @@
+import { findApartmentNumberInAddress, isApartmentNumber, normalizeApartmentNumber } from "@/lib/cadastru-apartment-number";
 import { shouldCollectStatistics } from "@/lib/statistics-context";
 import crypto from "node:crypto";
 import { shouldPersistRuntimeData } from "@/lib/runtime-persistence";
@@ -224,8 +225,10 @@ function parseAddressParts(address) {
   const value = cleanText(address, 1000);
   if (!value) return {};
 
-  const streetMatch = value.match(
-    /(?:^|[\s,])((?:str(?:ada)?|bd|bulevard(?:ul)?|sos|șos|al|ул|улица|пр|проспект)\.?\s+[^,]+?)[,\s]+(\d+[a-zA-Z]?(?:\s*\/\s*(?:\d+[a-zA-Z]?|[a-zA-Z])|\s*-\s*\d+)?)(?:[\s,]*(?:ap\.?|apartament(?:ul)?|apt|кв\.?|квартира)\s*([0-9a-zA-Z/-]+))?(?=\s*(?:,|$))/i
+  const apartment = findApartmentNumberInAddress(value);
+  const building = apartment ? value.slice(0, apartment.index) : value;
+  const streetMatch = building.match(
+    /(?:^|[\s,])((?:str-la|str(?:ada)?|bd|bulevard(?:ul)?|sos|șos|al|ул|улица|пр|проспект)\.?\s+[^,]+?)[,\s]+(\d+[a-zA-Z]?(?:\s*\/\s*(?:\d+[a-zA-Z]?|[a-zA-Z])|\s*-\s*\d+)?)(?=\s*(?:,|$))/i
   );
 
   if (!streetMatch) return {};
@@ -233,7 +236,7 @@ function parseAddressParts(address) {
   return {
     street: cleanText(streetMatch[1], 200),
     houseNumber: cleanText(streetMatch[2], 40).replace(/\s*\/\s*/g, "/").toUpperCase(),
-    apartmentNumber: cleanText(streetMatch[3], 40),
+    apartmentNumber: apartment?.number || "",
   };
 }
 
@@ -247,9 +250,9 @@ export function recordMatchesStructuredAddress(row, normalizedAddress, structure
   if (!requestedCity || !recordCity || requestedCity !== recordCity) return false;
   const parsed = parseAddressParts(row.full_address);
   const house = cleanText(row.house_number || parsed.houseNumber, 40);
-  const apartment = cleanText(row.apartment_number || parsed.apartmentNumber, 40);
+  const apartment = normalizeApartmentNumber(parsed.apartmentNumber || row.apartment_number);
   if (house.replace(/\s*([/-])\s*/g, "$1").toUpperCase() !== cleanText(structuredAddress.houseNumber, 40).replace(/\s*([/-])\s*/g, "$1").toUpperCase()) return false;
-  if (apartment !== cleanText(structuredAddress.apartmentNumber, 40)) return false;
+  if (apartment !== normalizeApartmentNumber(structuredAddress.apartmentNumber)) return false;
   const street = normalizeStreetPart(structuredAddress.street);
   const streets = [row.street, parsed.street, parseAddressParts(row.address_ro).street, parseAddressParts(row.address_ru).street];
   return street ? streets.some((value) => normalizeStreetPart(value) === street)
@@ -375,7 +378,7 @@ function buildRecordRow(payload, options = {}, existing = null) {
   const resolvedStreet = cleanText(options.structuredAddress?.street, 200) || parsedAddress.street || parsedRequestAddress.street;
   const resolvedHouseNumber = cleanText(options.structuredAddress?.houseNumber, 40) || parsedAddress.houseNumber || parsedRequestAddress.houseNumber;
   const resolvedApartmentNumber =
-    cleanText(options.structuredAddress?.apartmentNumber, 40) || parsedAddress.apartmentNumber || parsedRequestAddress.apartmentNumber;
+    normalizeApartmentNumber(options.structuredAddress?.apartmentNumber || parsedAddress.apartmentNumber || parsedRequestAddress.apartmentNumber);
   const addressRo = language === "ro" ? fullAddress : requestLanguage === "ro" ? requestAddress : existing?.address_ro || null;
   const addressRu = language === "ru" ? fullAddress : requestLanguage === "ru" ? requestAddress : existing?.address_ru || null;
 
@@ -870,7 +873,11 @@ export async function getCadastruRecordByAddress(rawAddress, options = {}) {
     if (!structured.city || !structured.houseNumber) return null;
     let query = supabaseAdmin.from("cadastru_records").select(RECORD_COLUMNS)
       .eq("city", structured.city).eq("house_number", structured.houseNumber);
-    query = structured.apartmentNumber ? query.eq("apartment_number", structured.apartmentNumber) : query.is("apartment_number", null);
+    const apartmentNumber = normalizeApartmentNumber(structured.apartmentNumber);
+    if (apartmentNumber && !isApartmentNumber(apartmentNumber)) return null;
+    query = !apartmentNumber ? query.is("apartment_number", null)
+      : /^\d+$/.test(apartmentNumber) ? query.eq("apartment_number", apartmentNumber)
+        : query.ilike("apartment_number", apartmentNumber);
     const { data, error } = await query.limit(100);
     logDbError("structured address lookup failed", error);
     const matches = (data || []).filter((row) => !hasDerivedIdentity(row) && !hasDerivedIdentity(row.raw_payload) && (!options.requireUnitDetails || !row.raw_payload?.unit_list_entry)

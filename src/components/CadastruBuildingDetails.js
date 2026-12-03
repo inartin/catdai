@@ -1,5 +1,6 @@
 "use client";
 
+import { isApartmentNumber, normalizeApartmentNumber } from "@/lib/cadastru-apartment-number";
 import dynamic from "next/dynamic";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "@/context/LanguageContext";
@@ -28,10 +29,10 @@ function describeFloors(floors, totalFloors) {
 }
 
 function floorForApartment(floors, apartmentNumber) {
-  const number = Number(apartmentNumber);
-  if (!/^\d{1,4}$/.test(apartmentNumber) || !number) return null;
+  const number = normalizeApartmentNumber(apartmentNumber);
+  if (!isApartmentNumber(number)) return null;
   const matches = floors.filter(({ apartments }) => apartments.some(({ number: label }) =>
-    /^\d{1,4}$/.test(label) && Number(label) === number));
+    normalizeApartmentNumber(label) === number));
   return matches.length === 1 && Number.isInteger(matches[0].number) ? matches[0].number : null;
 }
 
@@ -60,8 +61,8 @@ export default function CadastruBuildingDetails({ building, apartmentNumber = ""
   function selectApartment(apartment) {
     setSelection({ building, floor: activeFloor, apartment });
     if (apartment.searchAddress) onAddressSelect(apartment.searchAddress);
-    else if (address?.city && /^\d{1,4}$/.test(apartment.number) && Number(apartment.number) > 0) {
-      onAddressSelect({ ...address, apartment_number: apartment.number });
+    else if (address?.city && isApartmentNumber(apartment.number)) {
+      onAddressSelect({ ...address, apartment_number: normalizeApartmentNumber(apartment.number) });
     }
   }
 

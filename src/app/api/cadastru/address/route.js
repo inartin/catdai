@@ -1,3 +1,4 @@
+import { APARTMENT_NUMBER_MAX_LENGTH, isApartmentNumber, normalizeApartmentNumber } from "@/lib/cadastru-apartment-number";
 import { withLearnedAddress, checkLearnedAddress, learnConfirmedAddress } from "@/lib/cadastru-learned-addresses";
 import { withStatisticsContext } from "@/lib/statistics-context";
 import { withCadastruOutcome } from "@/lib/cadastru-outcome";
@@ -31,10 +32,7 @@ const LOCAL_CADASTRU_LOOKUP_ENABLED = false;
 const CADASTRU_LOOKUP_FEATURE_KEY = "cadastru_lookup";
 const STREET_MAX_LENGTH = 80;
 const HOUSE_NUMBER_MAX_LENGTH = 10;
-const APARTMENT_NUMBER_MAX_LENGTH = 4;
 const HOUSE_NUMBER_PATTERN = /^\d{1,4}(?:[a-z]|\/(?:\d{1,4}|[a-z])|-\d{1,4})?$/i;
-const APARTMENT_NUMBER_PATTERN = /^\d{1,4}$/;
-const MAX_APARTMENT_NUMBER = 9999;
 
 function getClientIp(request) {
   const cfIp = request.headers.get("cf-connecting-ip");
@@ -123,16 +121,10 @@ function validateAddressFields({ street, houseNumber, apartmentNumber }) {
     return { valid: false, field: "house_number" };
   }
 
-  if (apartmentNumber && !APARTMENT_NUMBER_PATTERN.test(apartmentNumber)) {
+  if (apartmentNumber && !isApartmentNumber(apartmentNumber)) {
     return { valid: false, field: "apartment_number" };
   }
 
-  if (apartmentNumber) {
-    const apartmentNumberValue = Number(apartmentNumber);
-    if (apartmentNumberValue < 1 || apartmentNumberValue > MAX_APARTMENT_NUMBER) {
-      return { valid: false, field: "apartment_number" };
-    }
-  }
 
   return { valid: true };
 }
@@ -171,8 +163,7 @@ async function handlePost(request, { learned } = {}) {
   const roadType = normalizeRoadType(body.road_type);
   const street = normalizeSpaces(body.street);
   const houseNumber = normalizeSpaces(body.house_number).replace(/\s*([/-])\s*/g, "$1").toUpperCase();
-  const apartmentInput = normalizeSpaces(body.apartment_number);
-  const apartmentNumber = /^\d{1,4}$/.test(apartmentInput) ? String(Number(apartmentInput)) : apartmentInput;
+  const apartmentNumber = normalizeApartmentNumber(body.apartment_number);
 
   if (!CADASTRU_SUPPORTED_CITIES.includes(city)) {
     return NextResponse.json(
@@ -194,7 +185,7 @@ async function handlePost(request, { learned } = {}) {
       {
         error: "invalid_address_fields",
         field: fieldValidation.field,
-        message: "Use a house number such as 17, 17A, 17/2, or 15-17. Apartment number, when provided, must be a realistic number.",
+        message: "Use a house number such as 17, 17A, 17/2, or 15-17 and an optional apartment label such as 12, 1A, 4/A, or 29-A.",
       },
       { status: 400 }
     );
@@ -285,8 +276,8 @@ async function handlePost(request, { learned } = {}) {
       const alternativeAddress = (value.city === city && value.house_number.startsWith(`${houseNumber}/`)) ||
         (city === "Chișinău" && value.city !== city && CADASTRU_SUPPORTED_CITIES.includes(value.city) && value.house_number === houseNumber);
       const sameApartment = apartmentNumber
-        ? typeof value.apartment_number === "string" && APARTMENT_NUMBER_PATTERN.test(value.apartment_number)
-          && Number(value.apartment_number) === Number(apartmentNumber)
+        ? typeof value.apartment_number === "string" && isApartmentNumber(value.apartment_number)
+          && normalizeApartmentNumber(value.apartment_number) === apartmentNumber
         : !value.apartment_number;
       return withoutApartment || ((streetCorrection || (sameStreet && alternativeAddress)) && sameApartment);
     }).slice(0, 3).map(({ city, road_type, street, house_number, apartment_number }) =>
@@ -295,7 +286,7 @@ async function handlePost(request, { learned } = {}) {
     const token = shouldTrackCadastruSearch
       ? createSuggestionRecoveryToken(failedUsageEventId, suggestionAddress, suggestions.map((value) => ({
           city: value.city, roadType: normalizeRoadType(value.road_type), street: value.street,
-          houseNumber: value.house_number, apartmentNumber: value.apartment_number ? String(Number(value.apartment_number)) : "",
+          houseNumber: value.house_number, apartmentNumber: normalizeApartmentNumber(value.apartment_number),
         })), {allowLearning:true}) : null;
     return NextResponse.json({ error: "address_confirmation_required", address_suggestions: suggestions,
       ...(token ? { suggestion_recovery_token: token } : {}),
@@ -428,7 +419,7 @@ async function handlePost(request, { learned } = {}) {
     await checkLearnedAddress(learned, lookupResult);
     const parsedTarget = lookupResult?.parsed_input;
     if (!learned && parsedTarget?.city === city && parsedTarget.houseNumber === houseNumber
-      && String(parsedTarget.apartment || "") === apartmentNumber) {
+      && normalizeApartmentNumber(parsedTarget.apartment) === apartmentNumber) {
       const targetRoad = {Strada:"str", Bulevardul:"bd", Stradela:"str-la", Soseaua:"sos"}[parsedTarget.roadType];
       // Only a successful worker's exact result can teach its own automatic resolution.
       if (targetRoad) await learnConfirmedAddress({address:suggestionAddress}, {

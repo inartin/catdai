@@ -1,5 +1,6 @@
 "use client";
 
+import { isApartmentNumber, normalizeApartmentNumber } from "@/lib/cadastru-apartment-number";
 import ResultReviewCard from "@/components/ResultReviewCard";
 
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -49,7 +50,6 @@ const roadTypes = [
 ];
 const STREET_MAX_LENGTH = 80;
 const HOUSE_NUMBER_PATTERN = /^\d{1,4}(?:[a-z]|\/(?:\d{1,4}|[a-z])|-\d{1,4})?$/i;
-const APARTMENT_NUMBER_PATTERN = /^\d{1,4}$/;
 
 const inFlightCadastralLookups = new Map();
 const inFlightAddressLookups = new Map();
@@ -680,8 +680,8 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
                   || (body.city === "Chișinău" && value.city !== body.city && CADASTRU_SUPPORTED_CITIES.includes(value.city)
                     && value.house_number === body.house_number);
                 const sameApartment = body.apartment_number
-                  ? typeof value.apartment_number === "string" && APARTMENT_NUMBER_PATTERN.test(value.apartment_number)
-                    && Number(value.apartment_number) === Number(body.apartment_number)
+                  ? typeof value.apartment_number === "string" && isApartmentNumber(value.apartment_number)
+                    && normalizeApartmentNumber(value.apartment_number) === normalizeApartmentNumber(body.apartment_number)
                   : !value.apartment_number;
                 return withoutApartment || (alternativeAddress && sameApartment);
               }).slice(0, 3)

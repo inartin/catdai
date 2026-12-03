@@ -1,3 +1,4 @@
+import { normalizeApartmentNumber } from "@/lib/cadastru-apartment-number";
 import { NextResponse } from "next/server";
 import { logCadastruSearchEvent } from "@/lib/cadastru-search-events";
 import { resolveCadastruSupportedCity } from "@/lib/cadastru-supported-cities";
@@ -21,7 +22,7 @@ export function withCadastruOutcome(handler) {
       const address = !body.cadastral_number;
       const city = resolveCadastruSupportedCity(body.city || "Chișinău") || clean(body.city);
       const road = body.road_type === "bulevard" ? "bd" : body.road_type === "str-la" ? "str-la" : body.road_type === "sos" ? "sos" : "str";
-      const apartment = /^\d{1,4}$/.test(clean(body.apartment_number)) ? String(Number(body.apartment_number)) : clean(body.apartment_number);
+      const apartment = normalizeApartmentNumber(body.apartment_number);
       await logCadastruSearchEvent(request, address ? "address" : "number", {
         lookupId: body.lookup_id,
         city: address ? city : null,

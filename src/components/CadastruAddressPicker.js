@@ -1,4 +1,5 @@
 "use client";
+import { APARTMENT_NUMBER_MAX_LENGTH } from "@/lib/cadastru-apartment-number";
 import { useEffect, useRef, useState } from 'react';
 import { addressSuggestions } from '@/lib/cadastru-address-suggestions-client';
 const text = {
@@ -132,7 +133,7 @@ export default function CadastruAddressPicker({ value, onChange, onReady, lang, 
         onBlur={e => {if (!e.relatedTarget?.closest('[data-house-suggestions]')) setNumbersOpen(false);}}
         onKeyDown={e => {if (e.key === 'Escape') setNumbersOpen(false);}}
         onChange={e => {setNumbersOpen(true);onChange({...value,houseNumber:e.target.value.replace(/[^\da-z/-]/gi,'').toUpperCase()});}} /></label>
-      <label className="text-sm font-semibold text-gray-700">{t('cadastru.apartmentNumber')}<input type="text" autoComplete="off" name="lookup-unit-query" className={inputClass} inputMode="numeric" value={value.apartmentNumber} placeholder={t('cadastru.apartmentPlaceholder')} onChange={e => onChange({...value,apartmentNumber:e.target.value.replace(/\D/g,'').slice(0,4)})} /></label>
+      <label className="text-sm font-semibold text-gray-700">{t('cadastru.apartmentNumber')}<input type="text" autoComplete="off" name="lookup-unit-query" className={inputClass} maxLength={APARTMENT_NUMBER_MAX_LENGTH + 2} value={value.apartmentNumber} placeholder={t('cadastru.apartmentPlaceholder')} onChange={e => onChange({...value,apartmentNumber:e.target.value})} /></label>
     </div>
     <div aria-live="polite" data-house-suggestions onBlurCapture={e => {
       if (!e.currentTarget.contains(e.relatedTarget)) setNumbersOpen(false);

@@ -1,3 +1,4 @@
+import { isApartmentNumber, normalizeApartmentNumber } from "@/lib/cadastru-apartment-number";
 import { apartmentBuildingNumber } from "@/lib/cadastru-buildings";
 import { cadastruLocationOriginKey } from "@/lib/cadastru-location-storage";
 import { cadastruMapLocation, localBuildingFootprint, mapGeometryContains, validMapGeometry } from "@/lib/cadastru-map";
@@ -125,8 +126,8 @@ async function buildingUnits(number) {
 }
 
 function unitSearchAddress(row, buildingCity) {
-  const number = cleanText(row.apartment_number);
-  if (!/^\d{1,4}$/.test(number) || Number(number) < 1) return null;
+  const number = normalizeApartmentNumber(row.apartment_number);
+  if (!isApartmentNumber(number)) return null;
   const street = parseStreetInput(row.street);
   const address = addressInput({ ...row, street: street.street, road_type: street.road_type });
   return address && (!buildingCity || address.city === buildingCity) && HOUSE_NUMBER.test(address.house_number)
@@ -135,7 +136,7 @@ function unitSearchAddress(row, buildingCity) {
 
 function lookupKey(address) {
   const { apartment_number, ...building } = address;
-  return `${cadastruLocationOriginKey(building)}:${Number(apartment_number)}`;
+  return `${cadastruLocationOriginKey(building)}:${normalizeApartmentNumber(apartment_number)}`;
 }
 
 export function explorerFloors(rows, comparableRows = rows, buildingCity) {
@@ -150,7 +151,7 @@ export function explorerFloors(rows, comparableRows = rows, buildingCity) {
   const preview = rows.flatMap(row => {
     const number = cleanText(row.apartment_number);
     const address = cleanText(row.full_address);
-    if (!address || address.length > 240 || !/^\d[0-9a-z/-]{0,9}$/i.test(number)) return [];
+    if (!address || address.length > 240 || (!isApartmentNumber(number) && !/^\d[0-9a-z/-]{0,9}$/i.test(number))) return [];
     const searchAddress = unitSearchAddress(row, buildingCity);
     const searchable = searchAddress && counts.get(lookupKey(searchAddress)) === 1;
     return [{ number, address, searchAddress: searchable ? searchAddress : null, floor: row.apartment_floor }];

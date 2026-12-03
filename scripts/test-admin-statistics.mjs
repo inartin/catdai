@@ -206,6 +206,25 @@ await assert.rejects(fetchWithStatisticsAuth('/api/test'), /session unavailable/
 assert.equal(browserRequests.length, requestCount, 'session failures never become anonymous tracking requests');
 sessionError = null;
 
+const { POST: trackMapBuildingClick } = await load('src/app/api/cadastru/map-building-clicks/route.js');
+const beforeMapClicks = writes.length;
+for (const token of [undefined, 'member', 'admin', 'invalid', 'outage']) {
+  assert.equal((await trackMapBuildingClick(request(token))).status, 204);
+}
+assert.equal((await trackMapBuildingClick(new Request('https://catdai.test/api/test', {
+  method: 'POST', headers: { 'Sec-Fetch-Site': 'cross-site' },
+}))).status, 403);
+context.process.env.NODE_ENV = 'development';
+assert.equal((await trackMapBuildingClick(request())).status, 204);
+context.process.env.NODE_ENV = 'production';
+const mapClickWrites = writes.slice(beforeMapClicks);
+assert.equal(mapClickWrites.length, 2, 'Signed-out visitors and regular members can count clicks');
+for (const { table, operation, row } of mapClickWrites) {
+  assert.equal(table, 'cadastru_map_building_clicks');
+  assert.equal(operation, 'insert');
+  assert.deepEqual(Object.keys(row), ['created_at'], 'Click events carry no visitor or location data');
+}
+
 // Migration preserves existing eligibility and filters new excluded records.
 const db = new PGlite();
 for (const table of ['user_favorites', 'shared_links', 'user_listing_alerts']) {
@@ -217,6 +236,18 @@ for (const table of ['user_favorites', 'shared_links', 'user_listing_alerts']) {
   await db.exec(`insert into ${table} values (2,false),(3,true);`);
   assert.equal((await db.query(`select count(*)::int n from ${table} where collect_statistics`)).rows[0].n, 2);
   assert.equal((await db.query(`select collect_statistics from ${table} where id=1`)).rows[0].collect_statistics, true);
+}
+await db.exec('create role anon; create role authenticated; create role service_role bypassrls;');
+await db.exec(await fs.readFile('supabase/migrations/20261203184032_cadastru_map_building_clicks.sql', 'utf8'));
+await db.exec('set role service_role');
+for (const { row } of mapClickWrites) {
+  await db.query('insert into cadastru_map_building_clicks (created_at) values ($1)', [row.created_at]);
+}
+assert.equal((await db.query('select count(*)::int n from cadastru_map_building_clicks')).rows[0].n, 2);
+for (const role of ['anon', 'authenticated']) {
+  await db.exec(`set role ${role}`);
+  await assert.rejects(db.query('select * from cadastru_map_building_clicks'), { code: '42501' });
+  await assert.rejects(db.query('insert into cadastru_map_building_clicks default values'), { code: '42501' });
 }
 await db.close();
 console.log('Admin statistics checks passed: current auth, isolation/background writes, event suppression, functional data, paid/free credit usage, authenticated browser requests and historical schema eligibility.');

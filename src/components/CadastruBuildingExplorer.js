@@ -9,6 +9,7 @@ import { addExplorerRoadHits, EXPLORER_MAP_BOUNDS, explorerMapLayers, explorerMa
 import { addExplorerStreetLayer, CHISINAU_MAP_CENTER, focusExplorerMap, highlightExplorerStreet, useExplorerCamera } from "@/lib/cadastru-explorer-camera";
 import { parseStreetInput } from "@/lib/cadastru-street-input";
 import { resolveCadastruSupportedCity } from "@/lib/cadastru-supported-cities";
+import { fetchWithStatisticsAuth } from "@/lib/statistics-client";
 
 const SATELLITE = "cadastru-satellite";
 
@@ -146,7 +147,14 @@ export default function CadastruBuildingExplorer({ formAddress, apartmentNumber,
         setMapStatus("ready");
         map.on("click", (event) => {
           if (modelInteractionRef.current?.pickFloor(event.point)) return;
-          lookupBuilding(explorerMapSelection(map, event, layers));
+          const target = explorerMapSelection(map, event, layers);
+          if (target.kind === "building" && process.env.NODE_ENV !== "development") {
+            void fetchWithStatisticsAuth("/api/cadastru/map-building-clicks", {
+              method: "POST",
+              keepalive: true,
+            }).catch(() => {});
+          }
+          lookupBuilding(target);
         });
         for (const layer of [...layers.labels, ...layers.buildings]) {
           map.on("mouseenter", layer, () => { map.getCanvas().style.cursor = "pointer"; });

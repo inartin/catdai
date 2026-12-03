@@ -544,7 +544,7 @@ function fmtProperty(row) {
   ].filter(Boolean).join(" · ") || "-";
 }
 
-function CadastruResultBadges({ byResultType, pdfCount }) {
+function CadastruResultBadges({ byResultType, pdfCount, mapBuildingClickCount }) {
   const counts = byResultType || {};
   const items = [
     { key: "full", label: "full", count: counts.full_data },
@@ -567,6 +567,9 @@ function CadastruResultBadges({ byResultType, pdfCount }) {
       ))}
       <span className="admin-stat-badge">
         {pdfCount == null ? "PDF count unavailable" : `${fmtNum(pdfCount)} ${pdfCount === 1 ? "PDF" : "PDFs"} generated`}
+      </span>
+      <span className="admin-stat-badge">
+        {mapBuildingClickCount == null ? "Map building clicks unavailable" : `${fmtNum(mapBuildingClickCount)} map building ${mapBuildingClickCount === 1 ? "click" : "clicks"}`}
       </span>
     </span>
   );
@@ -1744,7 +1747,11 @@ function DashboardContent() {
             label="Cadastru Searches"
             value={fmtNum(s.cadastruSearches?.total)}
             detail={
-              <CadastruResultBadges byResultType={s.cadastruSearches?.byResultType} pdfCount={s.cadastruSearches?.pdfCount} />
+              <CadastruResultBadges
+                byResultType={s.cadastruSearches?.byResultType}
+                pdfCount={s.cadastruSearches?.pdfCount}
+                mapBuildingClickCount={s.cadastruSearches?.mapBuildingClickCount}
+              />
             }
             onClick={() => setShowCadastruSearchesList((value) => !value)}
             active={showCadastruSearchesList}

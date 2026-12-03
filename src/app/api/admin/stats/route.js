@@ -94,14 +94,19 @@ async function fetchActiveUserStats(range) {
   };
 }
 
-async function fetchCadastruPdfCount(range) {
-  const { count, error } = await applyAdminPeriod(
-    supabaseAdmin.from("cadastru_pdf_events").select("id", { count: "exact", head: true }),
-    "created_at",
-    range
-  );
-  if (error) throw new Error(error.message);
-  return count;
+async function fetchCadastruEventCount(table, range) {
+  try {
+    const { count, error } = await applyAdminPeriod(
+      supabaseAdmin.from(table).select("id", { count: "exact", head: true }),
+      "created_at",
+      range
+    );
+    if (error) throw error;
+    return count;
+  } catch (error) {
+    console.error(`Failed to count ${table}:`, error.message);
+    return null;
+  }
 }
 
 function userDisplayName(user) {
@@ -826,10 +831,8 @@ export async function GET(request) {
         return { activeUsers: null, newUsers: null, oldUsers: null };
       }),
       fetchExternalApiResponseTimes(periodRange),
-      fetchCadastruPdfCount(periodRange).catch((error) => {
-        console.error("Failed to load Cadastru PDF count:", error.message);
-        return null;
-      }),
+      fetchCadastruEventCount("cadastru_pdf_events", periodRange),
+      fetchCadastruEventCount("cadastru_map_building_clicks", periodRange),
     ]);
   } catch (err) {
     console.error("Failed to load stats:", err);
@@ -854,6 +857,7 @@ export async function GET(request) {
     activeUserStats,
     externalApiResponseTimes,
     cadastruPdfCount,
+    cadastruMapBuildingClickCount,
   ] = dataResults;
   const usersById = buildUserNameMap(users);
   const authUsersById = new Map(users.map((user) => [user.id, user]));
@@ -868,6 +872,7 @@ export async function GET(request) {
     ]);
     cadastruSearches = buildCadastruSearchStats(cadastruSearchEvents, cutoffs, periodRange, now);
     cadastruSearches.pdfCount = cadastruPdfCount;
+    cadastruSearches.mapBuildingClickCount = cadastruMapBuildingClickCount;
     cadastruSearches.recoveredCount = recoveredCount;
     cadastruSearches.recent = attachUserNames(recentSearches, usersById);
   } catch (error) {

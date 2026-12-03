@@ -14,6 +14,7 @@ let activityError = null;
 let missingStats = false;
 let failingUserPage = null;
 let pdfCountError = null;
+let mapBuildingClickCountError = null;
 const pdfDates = [
   "2026-08-31T20:59:59.000Z",
   "2026-08-31T21:00:00.000Z",
@@ -21,6 +22,13 @@ const pdfDates = [
   "2026-10-17T20:59:59.000Z",
   "2026-10-17T21:00:00.000Z",
   "2026-10-18T08:00:00.000Z",
+];
+const mapBuildingClickDates = [
+  "2026-08-31T20:59:59.000Z",
+  "2026-08-31T21:00:00.000Z",
+  "2026-10-11T09:59:59.999Z",
+  "2026-10-11T10:00:00.000Z",
+  "2026-10-17T21:00:00.000Z",
 ];
 let users = [
   { id: "returning", created_at: "2026-09-01T12:00:00Z" },
@@ -65,14 +73,15 @@ const mocks = {
           range() { return builder; },
           then(resolve, reject) {
             const result = { data: [], count: 0, error: null };
-            if (table === "cadastru_pdf_events") {
+            if (table === "cadastru_pdf_events" || table === "cadastru_map_building_clicks") {
               assert.equal(query.options?.count, "exact");
               assert.equal(query.options?.head, true);
-              result.count = pdfDates.filter((date) => query.filters.every(([column, op, value]) => {
+              const dates = table === "cadastru_pdf_events" ? pdfDates : mapBuildingClickDates;
+              result.count = dates.filter((date) => query.filters.every(([column, op, value]) => {
                 assert.equal(column, "created_at");
                 return op === ">=" ? date >= value : date < value;
               })).length;
-              result.error = pdfCountError;
+              result.error = table === "cadastru_pdf_events" ? pdfCountError : mapBuildingClickCountError;
             }
             return Promise.resolve(result).then(resolve, reject);
           },
@@ -111,6 +120,7 @@ assert.equal(response.oldUsers, 1, "Returning registered users are shown separat
 assert.equal(response.totalUsers, 4, "Total users includes every registration");
 assert.equal(response.cadastruSearches.total, 0, "PDF generation does not add searches");
 assert.equal(response.cadastruSearches.pdfCount, 2, "Today counts PDFs from Chișinău midnight");
+assert.equal(response.cadastruSearches.mapBuildingClickCount, 1, "Today counts building clicks from Chișinău midnight");
 assert.equal("dailyActiveUsers" in response, false, "Chart data loads independently of dashboard statistics");
 assert.deepEqual(JSON.parse(JSON.stringify(activityQueries.at(-1))), {
   p_since: "2026-10-17T21:00:00.000Z",
@@ -122,6 +132,7 @@ for (const period of ["week", "month", "previous_month", "all"]) {
   assert.equal(response.oldUsers, period === "all" ? 0 : 1);
   assert.equal(response.totalUsers, 4);
   assert.equal(response.cadastruSearches.pdfCount, { week: 3, month: 4, previous_month: 1, all: 6 }[period]);
+  assert.equal(response.cadastruSearches.mapBuildingClickCount, { week: 2, month: 3, previous_month: 1, all: 5 }[period]);
 }
 await get("period=previous_month&fresh=1");
 assert.deepEqual(JSON.parse(JSON.stringify(activityQueries.at(-1))), {
@@ -132,6 +143,12 @@ response = await (await get()).json();
 assert.equal(response.cadastruSearches.pdfCount, null, "A failed PDF count is unavailable");
 assert.equal(response.cadastruSearches.total, 0, "Search statistics still load after a PDF count failure");
 pdfCountError = null;
+mapBuildingClickCountError = { message: "Map click statistics query failed" };
+response = await (await get()).json();
+assert.equal(response.cadastruSearches.mapBuildingClickCount, null, "A failed map click count is unavailable");
+assert.equal(response.cadastruSearches.pdfCount, 2);
+assert.equal(response.cadastruSearches.total, 0, "Map clicks do not add searches");
+mapBuildingClickCountError = null;
 activityError = { message: "Activity read failed" };
 assert.equal((await (await get()).json()).activeUsers, null, "Read failure cannot appear as zero");
 assert.equal((await (await get()).json()).newUsers, null);

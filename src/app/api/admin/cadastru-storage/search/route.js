@@ -1,3 +1,4 @@
+import { isApartmentNumber, normalizeApartmentNumber } from "@/lib/cadastru-apartment-number";
 import { NextResponse } from "next/server";
 import { requireAdminApiAuth } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
@@ -107,7 +108,7 @@ export async function POST(request) {
   const roadType = normalizeRoadType(body?.road_type);
   const street = typeof body?.street === "string" ? normalizeSpaces(body.street) : "";
   const houseNumber = typeof body?.house_number === "string" ? normalizeSpaces(body.house_number) : "";
-  const apartmentNumber = typeof body?.apartment_number === "string" ? normalizeSpaces(body.apartment_number) : "";
+  const apartmentNumber = normalizeApartmentNumber(body?.apartment_number);
 
   let entry = null;
   let searchMode = "";
@@ -159,6 +160,9 @@ export async function POST(request) {
     const resolution = resolveStreet(city, roadType, street);
     const resolvedStreetName = resolution?.street || street;
 
+    if (apartmentNumber && !isApartmentNumber(apartmentNumber)) {
+      return NextResponse.json({ error: "invalid_address_fields", field: "apartment_number" }, { status: 400 });
+    }
     const structuredAddress = buildStructuredAddress({
       city,
       roadType: body?.road_type,
@@ -192,7 +196,8 @@ export async function POST(request) {
           .eq("house_number", houseNumber);
 
         if (apartmentNumber) {
-          query = query.eq("apartment_number", apartmentNumber);
+          query = /^\d+$/.test(apartmentNumber) ? query.eq("apartment_number", apartmentNumber)
+            : query.ilike("apartment_number", apartmentNumber);
         }
 
         const { data: rows } = await query.limit(50);
@@ -200,7 +205,7 @@ export async function POST(request) {
           recordMatchesStructuredAddress(row, normalizedSearch, structuredAddress)
         );
 
-        if (matches.length > 0) {
+        if (apartmentNumber ? matches.length === 1 : matches.length > 0) {
           const match = matches[0];
           entry = {
             payload: match.raw_payload || {

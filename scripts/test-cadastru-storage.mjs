@@ -21,6 +21,7 @@ const supabaseAdmin = {
     const query = {
       select() { return query; },
       eq(key, value) { filters.push((row) => row[key] === value); return query; },
+      ilike(key, value) { filters.push(row => typeof row[key] === "string" && row[key].toUpperCase() === value.toUpperCase()); return query; },
       gte(key, value) { filters.push((row) => row[key] >= value); return query; },
       lt(key, value) { filters.push((row) => row[key] < value); return query; },
       like(key, value) {
@@ -126,6 +127,24 @@ assert.equal(await storage.getCadastruRecordByAddress("Chișinău str Other 9 ap
 assert.equal(await storage.getCadastruRecordByAddress("Bălți str Ștefan cel Mare 9 ap 12", { structuredAddress: { ...structuredAddress, city: "Bălți" } }), null);
 assert.equal(storage.recordMatchesStructuredAddress(tables.cadastru_records[0], "", { ...structuredAddress, houseNumber: "9/5" }), false);
 assert.equal(storage.recordMatchesStructuredAddress(tables.cadastru_records[0], "", { ...structuredAddress, apartmentNumber: "13" }), false);
+{
+  const label = "Chișinău, str Ștefan cel Mare 9 ap. 4/a";
+  const unitNumber = "0100201.999.01.014";
+  const row = { ...tables.cadastru_records[0], cadastral_number:unitNumber, cadastral_number_digits:unitNumber.replace(/\D/g,""),
+    apartment_number:"4/a", full_address:label, address_ro:label,
+    raw_payload:{ cadastral_number:unitNumber, apartment:{ address:label, area_m2:40 } } };
+  tables.cadastru_records.push(row);
+  try {
+    const lookup = apartmentNumber => storage.getCadastruRecordByAddress(`Chișinău, str Ștefan cel Mare 9 ap ${apartmentNumber}`,
+      { structuredAddress:{ ...structuredAddress, apartmentNumber } });
+    assert.equal((await lookup("4/A")).payload.cadastral_number,unitNumber,"legacy lowercase labels are found");
+    for (const other of ["4","4A","4-A"]) assert.equal(await lookup(other),null);
+  } finally {
+    tables.cadastru_records.pop();
+    const alias = tables.cadastru_address_aliases.findIndex(row => row.address_key.endsWith("ap 4/a"));
+    if (alias >= 0) tables.cadastru_address_aliases.splice(alias,1);
+  }
+}
 assert.equal(await storage.getCadastruRecordByAddress("Chișinău str Ștefan cel Mare 9", { structuredAddress: { ...structuredAddress, apartmentNumber: "" } }), null);
 
 // Legacy snapshots may have a district only in the typed DB column while both Redis payloads are older.
@@ -317,6 +336,22 @@ const withoutApartmentRoute = await load('src/app/api/cadastru/address/route.js'
         { ...withoutApartmentChoice, road_type: 'bulevard' }, { ...withoutApartmentChoice, apartment_number: '3' }] });
   } },
 });
+const letteredChoice = { ...withoutApartmentChoice, house_number:"15/1", apartment_number:"4/a" };
+const letteredRoute = await load("src/app/api/cadastru/address/route.js", {
+  ...routeMocks,
+  "@/lib/cadastru-records": { getCadastruRecordByAddress:async () => null,
+    persistCadastruAddressResult:async () => assert.fail("confirmation does not persist a result") },
+  "@/lib/cadastru-search-events": { logCadastruSearchEvent:async () => {} },
+  "@/lib/cadastru-external-api": { fetchExternalCadastruAddressData:async fields => {
+    assert.equal(fields.apartment_number,"4/A");
+    throw Object.assign(new Error("confirm a known unit"), { code:"address_confirmation_required",status:422,
+      addressSuggestions:[letteredChoice,{ ...letteredChoice, house_number:"15/2", apartment_number:"4A" }] });
+  } },
+});
+const letteredResponse = await letteredRoute.POST(request({ ...withoutApartmentFields, apartment_number:"4 / a" }));
+assert.equal(letteredResponse.status,422);
+assert.deepEqual(clone((await letteredResponse.json()).address_suggestions),[letteredChoice]);
+
 const withoutApartmentResponse = await withoutApartmentRoute.POST(request(withoutApartmentFields));
 assert.equal(withoutApartmentResponse.status, 422);
 const withoutApartmentPayload = await withoutApartmentResponse.json();

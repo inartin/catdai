@@ -1,5 +1,6 @@
 "use client";
 
+import { APARTMENT_NUMBER_MAX_LENGTH } from "@/lib/cadastru-apartment-number";
 import { useState } from "react";
 import CadastralDataCard from "@/components/CadastralDataCard";
 import CadastruNearbyCard from "@/components/CadastruNearbyCard";
@@ -16,7 +17,6 @@ const roadTypes = [
 
 const STREET_MAX_LENGTH = 80;
 const HOUSE_NUMBER_MAX_LENGTH = 10;
-const APARTMENT_NUMBER_MAX_LENGTH = 4;
 
 const SAMPLE_RECORDS = [
   {
@@ -387,10 +387,9 @@ export default function AdminCadastruOfflineSearch() {
                     </span>
                     <input
                       type="text"
-                      inputMode="numeric"
-                      maxLength={APARTMENT_NUMBER_MAX_LENGTH}
+                      maxLength={APARTMENT_NUMBER_MAX_LENGTH + 2}
                       value={addressForm.apartmentNumber}
-                      onChange={(event) => setAddressField("apartmentNumber", onlyDigits(event.target.value, APARTMENT_NUMBER_MAX_LENGTH))}
+                      onChange={(event) => setAddressField("apartmentNumber", event.target.value)}
                       placeholder={t("cadastru.apartmentPlaceholder") || "ex. 42"}
                       className="mt-1.5 h-11 w-full rounded-xl border border-gray-200 bg-white px-3.5 text-sm text-gray-900 outline-none transition-colors placeholder:text-gray-400 focus:border-primary focus:ring-2 focus:ring-primary-light"
                     />

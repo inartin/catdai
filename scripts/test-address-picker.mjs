@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
+import * as apartmentNumber from '../src/lib/cadastru-apartment-number.js';
 const require=createRequire(import.meta.url);
 const {transform,loadBindings}=require('next/dist/build/swc');await loadBindings();
 const source=await fs.readFile('src/components/CadastruAddressPicker.js','utf8');
@@ -11,7 +12,7 @@ const useState=initial=>{const i=cursor++;if(!(i in slots))slots[i]=initial;retu
 const jsx=(type,props)=>({type,props});
 const context=vm.createContext({console,URLSearchParams,AbortController,setTimeout,clearTimeout});
 const pickerModule=new vm.SourceTextModule(code,{context});
-await pickerModule.link(name=>{const exports=name==='react'?{useState,useEffect:()=>{},useRef:v=>({current:v})}:name==='@/lib/cadastru-address-suggestions-client'?{addressSuggestions:{getStreetOptions:()=>undefined,getHouseNumbers:()=>undefined,loadHouseNumbers:async()=>({numbers:[]})}}:{jsx,jsxs:jsx,Fragment:"fragment"};return new vm.SyntheticModule(Object.keys(exports),function(){for(const [k,v]of Object.entries(exports))this.setExport(k,v);},{context});});await pickerModule.evaluate();
+await pickerModule.link(name=>{const exports=name==='react'?{useState,useEffect:()=>{},useRef:v=>({current:v})}:name==='@/lib/cadastru-address-suggestions-client'?{addressSuggestions:{getStreetOptions:()=>undefined,getHouseNumbers:()=>undefined,loadHouseNumbers:async()=>({numbers:[]})}}:name==='@/lib/cadastru-apartment-number'?apartmentNumber:{jsx,jsxs:jsx,Fragment:"fragment"};return new vm.SyntheticModule(Object.keys(exports),function(){for(const [k,v]of Object.entries(exports))this.setExport(k,v);},{context});});await pickerModule.evaluate();
 let value={city:'Chișinău',street:'Dacia',roadType:'strada',houseNumber:'',apartmentNumber:'2'};
 const render=()=>{cursor=0;return pickerModule.namespace.default({value,onChange:v=>value=v,onReady:()=>{},lang:'ro',t:k=>k});};
 const walk=n=>Array.isArray(n)?n.flatMap(walk):n&&typeof n==='object'?[n,...walk(n.props?.children)]:[];
@@ -40,6 +41,11 @@ houseField().props.onFocus();
 assert.equal(value.houseNumber,'45A');
 tree=walk(render());tree.find(n=>n.type==='input'&&n.props.placeholder==='18/2, 45A').props.onChange({target:{value:'45/a'}});
 assert.equal(value.houseNumber,'45/A');
+for (const label of ['A','1a','4/a','29-A']) {
+  const field=walk(render()).find(n=>n.type==='input'&&n.props.name==='lookup-unit-query');
+  field.props.onChange({target:{value:label}});
+  assert.equal(value.apartmentNumber,label);
+}
 tree=walk(render());assert(tree.some(n=>n.type==='button'&&n.props.children==='45/A'));
 assert(!tree.some(n=>n.type==='button'&&n.props.children==='45A'));
 tree.find(n=>n.props?.id==='address-street').props.onChange({target:{value:'Unknown'}});

@@ -1,3 +1,4 @@
+import { findApartmentNumberInAddress, normalizeApartmentNumber } from "./cadastru-apartment-number.js";
 import { resolveStreet } from "./cadastru-streets/street-resolver.js";
 import { resolveSupportedCityFromGeocode } from "./cadastru-streets/supported-cities.js";
 import {
@@ -108,26 +109,18 @@ function knownStreetNameVariants(value) {
 }
 
 function normalizeApartmentKey(value) {
-  const cleaned = normalizeSpaces(stripDiacritics(value))
-    .replace(/^nr\.?\s*/i, "")
-    .replace(/\s+/g, "")
-    .toUpperCase();
-  if (/^\d+$/.test(cleaned)) return String(Number(cleaned));
-  return cleaned.replace(/^0+(?=\d)/, "");
+  return normalizeApartmentNumber(normalizeSpaces(stripDiacritics(value)).replace(/^nr\.?\s*/i, ""));
 }
 
 function parseInputAddress(rawAddress) {
   const raw = normalizeSpaces(rawAddress || DEFAULT_ADDRESS).replace(/\s*\/\s*/g, "/");
-  const apartmentMatch = raw.match(
-    /(?:^|[\s,;])(?:ap(?:artament(?:ul)?)?|apt|apart\.?|кв(?:артира)?|квартира)\.?\s*(?:nr\.?\s*)?([0-9a-zA-Z/-]+)/i
-  );
-
-  const apartment = apartmentMatch?.[1] || null;
+  const apartmentMatch = findApartmentNumberInAddress(raw);
+  const apartment = apartmentMatch?.number || null;
   const withoutApartment = apartmentMatch
     ? normalizeSpaces(
         raw
           .slice(0, apartmentMatch.index)
-          .concat(" ", raw.slice(apartmentMatch.index + apartmentMatch[0].length))
+          .concat(" ", raw.slice(apartmentMatch.end))
           .replace(/\s+,/g, ",")
           .replace(/,+/g, ",")
           .replace(/^,|,$/g, "")
@@ -527,8 +520,7 @@ function parseCadastruPropertyDetailHtml(html) {
 }
 
 function extractOfficialApartmentFromAddress(address) {
-  const match = normalizeForMatch(address).match(/\bap\s*([0-9a-z/-]+)/i);
-  return match ? normalizeApartmentKey(match[1]) : null;
+  return findApartmentNumberInAddress(address)?.number ?? null;
 }
 
 function formatCadastralNumber(raw) {

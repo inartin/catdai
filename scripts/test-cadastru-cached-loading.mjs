@@ -115,7 +115,7 @@ for (const [path, storageModule, getter, formatter, key] of [
     '@/lib/rate-limit': { rateLimit: () => ({ check: () => ({ allowed: true }) }) },
     '@/lib/cadastru-map-access': { canReadCadastruMapData: () => new Promise(resolve => { permit = resolve; }) },
     '@/lib/cadastru-records': { getCadastruRecordByNumber: async () => ({ payload: { ...payload, request_address: 'Chișinău, strada Test 1' } }), getCadastruRecordByAddress: async () => null },
-    '@/lib/cadastru-buildings': { getBuildingFallback: async () => null },
+    '@/lib/cadastru-buildings': { getBuildingFallback: async () => null, composeBuildingEntry: async entry => entry },
     '@/lib/cache': { getSharedCacheClient: async () => null, getSharedCache: async () => null, setSharedCache: async () => true },
     '@/lib/cadastru-external-api': { fetchExternalNearbyData: async () => { throw new Error('Unexpected provider'); }, fetchExternalPublicTransportData: async () => { throw new Error('Unexpected provider'); }, fetchExternalMunicipalReportsData: async () => { throw new Error('Unexpected provider'); } },
     [`@/lib/${storageModule}`]: { [getter]: () => new Promise(resolve => { stored = resolve; }),

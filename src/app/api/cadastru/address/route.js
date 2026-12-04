@@ -390,7 +390,7 @@ async function handlePost(request, { learned } = {}) {
           street: resolution.street, house_number: houseNumber,
           ...(apartmentNumber ? { apartment_number: apartmentNumber } : {}),
         }, { trackUsage: false });
-        if (!isUsableCadastruRefresh(stored.payload, payload)) return;
+        if (!await isUsableCadastruRefresh(stored.payload, payload)) return;
         await persistCadastruAddressResult({ ...payload, district_lookup_checked: true }, {
           requestAddress: rawAddress, resolvedAddress: lookupAddress, structuredAddress,
           lookupSource: "api", officialFetch: true,

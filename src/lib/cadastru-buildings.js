@@ -95,17 +95,44 @@ function sharedProperty(building) {
   };
 }
 
+const CONSTRUCTION_DETAIL_FIELDS = [
+  "classifier", "construction_year", "total_floors", "condition", "wall_material",
+  "water", "sewage", "gas", "electricity",
+];
+
+function hasConstructionDetail(value) {
+  return value != null && String(value).trim() !== "";
+}
+
+function fillConstructionDetails(property, shared) {
+  const details = { ...property };
+  for (const field of CONSTRUCTION_DETAIL_FIELDS) {
+    if (hasConstructionDetail(details[field])) continue;
+    const saved = shared.registry?.[field];
+    const value = hasConstructionDetail(saved) ? saved : shared[field];
+    if (hasConstructionDetail(value)) details[field] = value;
+  }
+  return details;
+}
+
 export async function composeBuildingEntry(entry) {
-  if (entry?.payload?.buildings?.some((property) => property.shared_building_reference)) {
+  if (entry?.payload?.buildings?.length) {
     const lands = new Map((entry.payload.lands || []).map(land => [land.cadastral_number, land]));
     const properties = await Promise.all(entry.payload.buildings.map(async (property) => {
-      if (!property.shared_building_reference) return property;
+      if (!property?.cadastral_number) return property;
+      if (!property.shared_building_reference) {
+        if (CONSTRUCTION_DETAIL_FIELDS.every(field => hasConstructionDetail(property[field]))) return property;
+        // Older collector snapshots embed the construction without a shared-building reference.
+        const shared = await getSharedBuilding(property.cadastral_number);
+        return shared ? fillConstructionDetails(property, shared.payload) : property;
+      }
       const shared = await getSharedBuilding(property.cadastral_number);
       for (const land of shared ? sharedMapData(shared.payload).lands : []) {
         const saved = lands.get(land.cadastral_number);
         if (!validMapGeometry(saved?.map_geometry)) lands.set(land.cadastral_number, { ...saved, ...land });
       }
-      return shared ? sharedProperty(shared) : { cadastral_number: property.cadastral_number, partial: true };
+      return shared ? fillConstructionDetails(sharedProperty(shared), shared.payload)
+        : { cadastral_number: property.cadastral_number, partial: true };
     }));
     entry = { ...entry, payload: { ...entry.payload, buildings: properties,
       ...(lands.size ? { lands: [...lands.values()] } : {}),

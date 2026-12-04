@@ -102,10 +102,12 @@ export function cadastruPropertyDetails(cadastral, { lang, t, locked = false }) 
       ] : []),
       ["building_use", t("form.cadastralBuildingUse"), kind === "construction" ? property?.building_use : null],
       ...(kind === "construction" ? [
+        ["classifier", t("form.cadastralClassifier"), property?.classifier],
         ["footprint_area_m2", t("form.cadastralFootprintArea"), formatSquareMeters(property?.footprint_area_m2)],
         ["interior_area_m2", t("form.cadastralInteriorArea"), formatSquareMeters(property?.interior_area_m2)],
         ["exterior_area_m2", t("form.cadastralExteriorArea"), formatSquareMeters(property?.exterior_area_m2)],
         ["construction_year", t("form.cadastralYear"), property?.construction_year],
+        ["total_floors", t("form.cadastralTotalFloors"), property?.total_floors],
         ["basement", t("form.cadastralBasement"), property?.basement],
         ["semi_basement", t("form.cadastralSemiBasement"), property?.semi_basement],
         ["attic", t("form.cadastralAttic"), property?.attic],

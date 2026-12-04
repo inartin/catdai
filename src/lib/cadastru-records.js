@@ -827,7 +827,7 @@ async function resolveAddressEntry(entry, options = {}) {
   // Resolve single-property aliases through the same canonical record as number searches.
   if (entry.payload.cadastral_number) {
     const canonical = await getCadastruRecordByNumber(entry.payload.cadastral_number, options);
-    if (!canonical) return entry;
+    if (!canonical) return composeBuildingEntry(entry);
     if (options.requireUnitDetails && canonical.payload.unit_list_entry) return null;
     if (cleanText(canonical.payload?.district) || cleanText(canonical.payload?.form_fields?.district)) return canonical;
 

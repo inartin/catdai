@@ -149,7 +149,8 @@ const routeMocks = { ...mocks,
     makePaidFeatureUsageKey: (_feature, params) => JSON.stringify(params),
     buildFeatureCreditRequiredPayload: (_feature, reason) => ({ reason }) },
   "@/lib/cadastru-search-events": { logCadastruSearchEvent: async () => {} },
-  "@/lib/cadastru-external-api": { fetchExternalCadastralData: offline, fetchExternalCadastruAddressData: offline },
+  "@/lib/cadastru-external-api": { fetchExternalCadastralData: offline, fetchExternalCadastruAddressData: offline,
+    fetchExternalStreetSuggestions: offline },
   "@/lib/cadastru-address-search": { getVerifiedAddressAlternative: () => null,
     findCadastralByAddress: offline, fetchCadastruDetailData: offline },
 };
@@ -206,5 +207,54 @@ const regionalNumber='0300206.46.01';
 assert.equal(buildings.apartmentBuildingNumber(regionalNumber+'.016'),regionalNumber);
 await buildings.storeSharedBuilding(regionalNumber,{classifier:'Bloc cu apartamente',address:'mun. Bălți, str. Ștefan cel Mare 6/1',total_floors:5});
 assert.equal((await buildings.getSharedBuilding(regionalNumber)).number,regionalNumber);
+
+const vieruLookup = { city: "Chișinău", road_type: "strada", street: "Igor Vieru", house_number: "2/4" };
+const vieruAddress = "mun. Chișinău, str. Igor Vieru 2/4";
+const vieruConstruction = { cadastral_number: "0100312.007.01", address: vieruAddress, object_type: "Construcție",
+  footprint_area_m2: "467", partial: true };
+const vieruTechnicalFields = {
+  classifier: "Bloc cu apartamente", construction_year: "2012", total_floors: "11",
+  condition: "Satisfacatoare", wall_material: "piatra de calcar (cotelet)",
+  water: "Centrala functioneaza", sewage: "Centrala functioneaza", gas: "Da", electricity: "Da",
+};
+const vieruSnapshot = { method: "address", source: "cadastru_md_apex", matched_address: vieruAddress,
+  lands: [{ cadastral_number: "0100312.007", address: vieruAddress, object_type: "Teren", partial: true }],
+  buildings: [vieruConstruction] };
+const vieruAddressKey = "chisinau str igor vieru 2/4";
+const vieruFetchedAt = new Date().toISOString();
+await db.query(`insert into cadastru_address_aliases (address_key, raw_payload, lookup_source, fetched_at, expires_at)
+  values ($1, $2, 'api', $3, $4)`, [vieruAddressKey, vieruSnapshot, vieruFetchedAt, caching.cadastruExpiresAt(vieruFetchedAt)]);
+await buildings.storeSharedBuilding(vieruConstruction.cadastral_number, { address: vieruAddress,
+  ...vieruTechnicalFields, registry: vieruConstruction });
+await buildings.storeSharedBuilding("0100312.007.02", { address: vieruAddress,
+  classifier: "Bloc cu apartamente", construction_year: "2016", total_floors: "4" });
+
+const upstreamBeforeVieru = upstream;
+response = await addressRoute.POST(request(vieruLookup));
+assert.equal(response.status, 200);
+const vieru = await response.json();
+assert.deepEqual(vieru.buildings, [{ ...vieruConstruction, ...vieruTechnicalFields }],
+  "a legacy address result fills missing details by exact construction number");
+assert.deepEqual(vieru.lands, vieruSnapshot.lands);
+
+allowed = false;
+response = await addressRoute.POST(request(vieruLookup));
+assert.equal(response.status, 200);
+const vieruPreview = await response.json();
+assert.equal(vieruPreview.locked_sections.cadastru_details, true);
+for (const field of Object.keys(vieruTechnicalFields)) {
+  assert.match(vieruPreview.buildings[0][field], /^\|+$/, `construction preview masks ${field}`);
+}
+allowed = true;
+
+const richerVieru = { ...vieruSnapshot, buildings: [{ ...vieruConstruction, construction_year: "2014", partial: false }] };
+await db.query("update cadastru_address_aliases set raw_payload=$1 where address_key=$2", [richerVieru, vieruAddressKey]);
+cache.clear();
+response = await addressRoute.POST(request(vieruLookup));
+assert.equal(response.status, 200);
+assert.deepEqual((await response.json()).buildings, [{ ...vieruTechnicalFields, ...richerVieru.buildings[0] }],
+  "an existing construction year takes precedence over the shared fallback");
+assert.equal(upstream, upstreamBeforeVieru, "saved construction details require no upstream request");
+
 await db.close();
 console.log("Building regressions passed: SQL migration, atomic field merges, shared records/cache, aliases, partial refresh, bundle identity, non-block compatibility and permissions.");

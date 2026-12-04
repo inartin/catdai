@@ -1,3 +1,4 @@
+import { pdf as PDF_COLORS } from "../theme/runtime.mjs";
 import { NEARBY_CATEGORIES, nearbyPlaceName } from "@/lib/cadastru-nearby";
 import { readFile } from "node:fs/promises";
 import sharp from "sharp";
@@ -8,11 +9,11 @@ import { cadastruValueLabel } from "./cadastru-value-labels.js";
 const MARGIN = 46;
 const WIDTH = PDF_CANVAS_WIDTH - MARGIN * 2;
 const BOTTOM = PDF_CANVAS_HEIGHT - 66;
-const INK = "#111827";
-const MUTED = "#4b5563";
-const GREEN = "#047857";
-const BORDER = "#e5e7eb";
-const SERIES_COLORS = [GREEN, "#305da8"];
+const INK = PDF_COLORS.text;
+const MUTED = PDF_COLORS.softText;
+const GREEN = PDF_COLORS.green;
+const BORDER = PDF_COLORS.border;
+const SERIES_COLORS = [GREEN, PDF_COLORS.secondarySeries];
 
 function escapeSvg(value) {
   return String(value).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "").replace(/[&<>]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[char]);
@@ -84,8 +85,8 @@ function createReport(logo, t, reportDate) {
     });
     draw(String(pages.length + 1), PDF_CANVAS_WIDTH - MARGIN - 26, footerY, 12, MUTED);
     pages.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${PDF_CANVAS_WIDTH * PDF_CANVAS_SCALE}" height="${PDF_CANVAS_HEIGHT * PDF_CANVAS_SCALE}" viewBox="0 0 ${PDF_CANVAS_WIDTH} ${PDF_CANVAS_HEIGHT}">
-      <rect width="100%" height="100%" fill="white"/>
-      <g font-family="Arial, Liberation Sans, sans-serif">${parts.join("")}</g>
+      <rect width="100%" height="100%" fill="${PDF_COLORS.paper}"/>
+      <g font-family="${PDF_COLORS.reportFont}">${parts.join("")}</g>
     </svg>`);
     parts = [];
   };
@@ -105,7 +106,7 @@ function createReport(logo, t, reportDate) {
     y += gap;
   };
   const propertyNumber = (value) => {
-    rect(MARGIN, y, WIDTH, 78, "#ecfdf5");
+    rect(MARGIN, y, WIDTH, 78, PDF_COLORS.greenSoft);
     rect(MARGIN, y, 4, 78, GREEN);
     draw(t("cadastru.numberLabel"), MARGIN + 20, y + 12, 12, GREEN, true);
     draw(value, MARGIN + 20, y + 30, 32, INK, true);

@@ -35,12 +35,12 @@ function PriceHistory({ listing, money, date, label }) {
         <span>{label("floor")} {listing.floor}</span>
       </div>
       <svg viewBox="0 0 600 150" className="mt-4 hidden w-full sm:block" role="img" aria-label={label("history")}>
-        <line x1="60" x2="540" y1="112" y2="112" stroke="#d6d3d1" />
-        <polyline points={points.map(({ x, y }) => `${x},${y}`).join(" ")} fill="none" stroke="#059669" strokeWidth="3" strokeLinejoin="round" />
+        <line x1="60" x2="540" y1="112" y2="112" stroke="var(--theme-cadastru-history-axis)" />
+        <polyline points={points.map(({ x, y }) => `${x},${y}`).join(" ")} fill="none" stroke="var(--theme-chart-market-series)" strokeWidth="3" strokeLinejoin="round" />
         {points.map(({ day, amount, x, y }) => <g key={day}>
-          <circle cx={x} cy={y} r="5" fill="#059669" stroke="white" strokeWidth="3" />
-          <text x={x} y={y - 15} textAnchor="middle" fill="#1c1917" fontSize="15" fontWeight="600">{money(amount)}</text>
-          <text x={x} y="140" textAnchor="middle" fill="#57534e" fontSize="14">{date(day)}</text>
+          <circle cx={x} cy={y} r="5" fill="var(--theme-chart-market-series)" stroke="var(--theme-chart-point)" strokeWidth="3" />
+          <text x={x} y={y - 15} textAnchor="middle" fill="var(--theme-cadastru-history-value)" fontSize="15" fontWeight="600">{money(amount)}</text>
+          <text x={x} y="140" textAnchor="middle" fill="var(--theme-cadastru-history-date)" fontSize="14">{date(day)}</text>
         </g>)}
       </svg>
       <ol className="mt-5 space-y-4 sm:sr-only">

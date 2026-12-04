@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import AdminSidebar from "@/components/admin/AdminSidebar";
+import "./admin.css";
 
 export default function AdminLayout({ children }) {
   const pathname = usePathname();

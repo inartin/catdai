@@ -131,7 +131,7 @@ export default function LinkAnalyzer({
   };
 
   const cardClassName = prominent
-    ? "relative z-10 rounded-2xl border-2 border-emerald-200 bg-white p-5 shadow-[0_12px_40px_-12px_rgba(5,150,105,0.25)] sm:p-7"
+    ? "relative z-10 rounded-2xl border-2 border-emerald-200 bg-white p-5 shadow-(--theme-shadow-link-analyzer-form) sm:p-7"
     : showFeaturePapers
     ? "relative z-10 rotate-[-0.4deg] rounded-sm border border-gray-200 bg-white p-5"
     : "relative z-10 rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm";
@@ -143,11 +143,11 @@ export default function LinkAnalyzer({
           <>
             <span
               aria-hidden="true"
-              className="absolute -top-2.5 left-5 z-20 h-5 w-16 -rotate-6 rounded-[2px] bg-[#fbf6dd]/80 shadow-sm ring-1 ring-black/5"
+              className="absolute -top-2.5 left-5 z-20 h-5 w-16 -rotate-6 rounded-[2px] bg-link-analyzer-tape/80 shadow-sm ring-1 ring-black/5"
             />
             <span
               aria-hidden="true"
-              className="absolute -top-2.5 right-5 z-20 h-5 w-16 rotate-3 rounded-[2px] bg-[#fbf6dd]/80 shadow-sm ring-1 ring-black/5"
+              className="absolute -top-2.5 right-5 z-20 h-5 w-16 rotate-3 rounded-[2px] bg-link-analyzer-tape/80 shadow-sm ring-1 ring-black/5"
             />
           </>
         )}
@@ -219,11 +219,11 @@ export default function LinkAnalyzer({
               style={{ transform: `rotate(${tilt}deg)` }}
             >
               <div
-                className="flex h-full flex-col items-center justify-start border-x border-gray-200/80 bg-white px-1.5 pt-6 sm:pt-7 shadow-[0_10px_18px_rgba(15,23,42,0.18)] sm:px-2"
+                className="flex h-full flex-col items-center justify-start border-x border-gray-200/80 bg-white px-1.5 pt-6 sm:pt-7 shadow-(--theme-shadow-link-analyzer-divider) sm:px-2"
                 style={{
                   clipPath: tornEdge,
                   backgroundImage:
-                    "repeating-linear-gradient(0deg, transparent, transparent 22px, rgba(120,113,80,0.07) 22px, rgba(120,113,80,0.07) 23px)",
+                    "var(--theme-gradient-link-analyzer-paper)",
                 }}
               >
                 <span

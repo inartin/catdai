@@ -1,5 +1,6 @@
 "use client";
 
+import { pdf as COLORS } from "../theme/runtime.mjs";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import QRCode from "qrcode";
@@ -21,18 +22,6 @@ const PAGE_MARGIN_BOTTOM = 42;
 const CONTENT_WIDTH = PDF_CANVAS_WIDTH - PAGE_MARGIN_X * 2;
 const DEMO_PDF_URL = "/samples/demo-evaluare-catdai.md.pdf";
 const PDF_PURCHASE_OFFER = { product_key: "pdf_report_single" };
-const COLORS = {
-  text: "#111827",
-  muted: "#6b7280",
-  softText: "#4b5563",
-  border: "#e5e7eb",
-  faintBorder: "#f3f4f6",
-  soft: "#f9fafb",
-  green: "#047857",
-  greenDark: "#0f766e",
-  greenSoft: "#ecfdf5",
-  greenBorder: "#99f6e4",
-};
 
 function formatPrice(num) {
   const value = Number(num);
@@ -120,7 +109,7 @@ function createInitialOptions(data) {
 }
 
 function font(size, weight = 400) {
-  return `${weight} ${size}px Arial, Helvetica, sans-serif`;
+  return `${weight} ${size}px ${COLORS.valuationFont}`;
 }
 
 function drawRoundRect(ctx, x, y, width, height, radius, fill, stroke = null) {
@@ -213,7 +202,7 @@ async function createQrCodeImage(url) {
     width: 256,
     color: {
       dark: COLORS.text,
-      light: "#ffffff",
+      light: COLORS.paper,
     },
   });
   return loadReportImage(dataUrl);
@@ -446,7 +435,7 @@ async function buildReportCanvases({ data, options, t, lang, qrUrl }) {
   };
 
   const drawSellerCard = ({ x, cardY, width, label, price, meta }) => {
-    drawRoundRect(ctx, x, cardY, width, 82, 12, "#ffffff", COLORS.border);
+    drawRoundRect(ctx, x, cardY, width, 82, 12, COLORS.paper, COLORS.border);
     drawText(ctx, label, x + 13, cardY + 14, { size: 12, weight: 700, color: COLORS.softText, lineHeight: 15 });
     drawText(ctx, price, x + 13, cardY + 39, { size: 19, weight: 800, lineHeight: 23 });
     drawText(ctx, meta, x + 13, cardY + 64, { size: 11, color: COLORS.muted, lineHeight: 14 });
@@ -456,7 +445,7 @@ async function buildReportCanvases({ data, options, t, lang, qrUrl }) {
   const logoWidth = Math.round(logoHeight * (logo.naturalWidth / logo.naturalHeight));
   ctx.drawImage(logo, PAGE_MARGIN_X, y - 5, logoWidth, logoHeight);
   drawText(ctx, "catdai.md", PAGE_MARGIN_X + logoWidth + 10, y + 5, { size: 22, weight: 700, color: COLORS.softText, lineHeight: 27 });
-  drawText(ctx, t("result.pdfReportTitle"), PAGE_MARGIN_X, y + 34, { size: 14, weight: 700, color: "#374151", lineHeight: 18 });
+  drawText(ctx, t("result.pdfReportTitle"), PAGE_MARGIN_X, y + 34, { size: 14, weight: 700, color: COLORS.label, lineHeight: 18 });
   drawText(ctx, t("result.pdfReportDate"), PDF_CANVAS_WIDTH - PAGE_MARGIN_X, y, { size: 11, color: COLORS.muted, align: "right", lineHeight: 14 });
   drawText(ctx, reportDate, PDF_CANVAS_WIDTH - PAGE_MARGIN_X, y + 18, { size: 13, weight: 700, align: "right", lineHeight: 16 });
   drawDivider(y + 58, 2, COLORS.text);
@@ -469,7 +458,7 @@ async function buildReportCanvases({ data, options, t, lang, qrUrl }) {
   const titleMaxWidth = showQr ? CONTENT_WIDTH - qrSize - 24 : CONTENT_WIDTH;
 
   if (showQr) {
-    drawRoundRect(ctx, qrX - 7, qrY - 7, qrSize + 14, qrSize + 14, 10, "#ffffff", COLORS.border);
+    drawRoundRect(ctx, qrX - 7, qrY - 7, qrSize + 14, qrSize + 14, 10, COLORS.paper, COLORS.border);
     ctx.drawImage(qrImage, qrX, qrY, qrSize, qrSize);
   }
 
@@ -568,7 +557,7 @@ async function buildReportCanvases({ data, options, t, lang, qrUrl }) {
     drawRowsGrid(cadastralRows, {
       xBase: PAGE_MARGIN_X + panelInset,
       contentWidth: CONTENT_WIDTH - panelInset * 2,
-      dividerColor: "#d1fae5",
+      dividerColor: COLORS.greenDivider,
       wideLabels: [t("form.cadastralEstimatedValue")],
     });
     drawText(ctx, t("result.cadastralDataSource"), PAGE_MARGIN_X + panelInset, y + 8, {

@@ -1,4 +1,4 @@
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -10,6 +10,12 @@ const nextConfig = {
 
   turbopack: {
     root: __dirname,
+    rules: {
+      "**/theme/runtime.mjs": {
+        loaders: [join(__dirname, "src/theme/runtime-loader.cjs")],
+        as: "*.js",
+      },
+    },
   },
 
   async headers() {

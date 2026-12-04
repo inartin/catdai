@@ -159,7 +159,7 @@ export default function MaibPaymentPage({ result = false, sandbox = false }) {
   const featureContent = isFeatureCheckout ? FEATURE_PURCHASE_CONTENT[product.key] : null;
   const isContextualCheckout = Boolean(featureContent);
   const backToResultPath = isContextualCheckout ? featureResultPath(params?.get('return_to')) : null;
-  return <div className={`flex min-h-screen flex-col text-gray-950 ${result || isContextualCheckout ? 'bg-gray-50' : 'bg-[#f7f8f5]'}`}>
+  return <div className={`flex min-h-screen flex-col text-gray-950 ${result || isContextualCheckout ? 'bg-gray-50' : 'bg-checkout-background'}`}>
     <header className="border-b border-gray-100 bg-white">
       <div className="mx-auto flex h-16 max-w-3xl items-center px-6">
         <Link href={paymentAppLink('/')} aria-label={t('nav.homeAriaLabel')} className="flex items-center gap-3 whitespace-nowrap">

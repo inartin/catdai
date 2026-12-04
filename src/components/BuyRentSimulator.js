@@ -41,13 +41,13 @@ function PaymentBars({ result, values, repair, buyLabel, c, money, fill }) {
   const maximum = Math.max(1, result.buySpent, result.rentSpent);
   const groups = [
     { label: buyLabel, total: result.buySpent, segments: [
-      { label: repair ? c.repairPaid : c.homePaid, value: purchasePrincipal, color: '#34765a' },
-      { label: c.interestShort, value: result.interest, color: '#c3974e' },
-      { label: c.otherCostsShort, value: Math.max(0, result.buySpent - purchasePrincipal - result.interest), color: '#a6b6a4' },
+      { label: repair ? c.repairPaid : c.homePaid, value: purchasePrincipal, color: 'var(--theme-buy-rent-payments-principal)' },
+      { label: c.interestShort, value: result.interest, color: 'var(--theme-buy-rent-payments-interest)' },
+      { label: c.otherCostsShort, value: Math.max(0, result.buySpent - purchasePrincipal - result.interest), color: 'var(--theme-buy-rent-payments-owner-costs)' },
     ] },
     { label: c.ifRent, total: result.rentSpent, segments: [
-      { label: c.rentShort, value: result.rentOnly, color: '#7489c4' },
-      { label: c.otherCostsShort, value: Math.max(0, result.rentSpent - result.rentOnly), color: '#bec9e6' },
+      { label: c.rentShort, value: result.rentOnly, color: 'var(--theme-buy-rent-payments-rent)' },
+      { label: c.otherCostsShort, value: Math.max(0, result.rentSpent - result.rentOnly), color: 'var(--theme-buy-rent-payments-renter-costs)' },
     ] },
   ];
   return <div className={styles.paymentBars}>

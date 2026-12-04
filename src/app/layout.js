@@ -18,6 +18,7 @@ const geistSans = Geist({
 
 export const metadata = {
   metadataBase: new URL(getCanonicalSiteUrl()),
+  manifest: "/manifest.json",
   title: "Catdai - Înțelege piața imobiliară. Decide corect.",
   description:
     "Pentru vânzători, cumpărători și chirie: vezi prețuri realiste, potențial de chirie lunară și analiza pieței pe criteriile tale.",
@@ -57,7 +58,7 @@ export default function RootLayout({ children }) {
   };
 
   return (
-    <html lang="ro">
+    <html lang="ro" data-theme="light">
       <head>
         <script
           type="application/ld+json"

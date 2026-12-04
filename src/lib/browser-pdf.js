@@ -1,3 +1,5 @@
+import { pdf } from "../theme/runtime.mjs";
+
 const A4_WIDTH_PT = 595.28;
 const A4_HEIGHT_PT = 841.89;
 export const PDF_CANVAS_WIDTH = 794;
@@ -125,7 +127,7 @@ export function createPdfPageCanvas() {
   }
 
   ctx.scale(PDF_CANVAS_SCALE, PDF_CANVAS_SCALE);
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = pdf.paper;
   ctx.fillRect(0, 0, PDF_CANVAS_WIDTH, PDF_CANVAS_HEIGHT);
 
   return { canvas, ctx };

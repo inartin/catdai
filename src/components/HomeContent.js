@@ -34,11 +34,11 @@ function ListingAlertsTeaser() {
           {t("landing.alertTitle")}
         </h2>
       </div>
-      <div className="mx-auto max-w-5xl overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-[0_24px_70px_rgba(15,23,42,0.10)]">
+      <div className="mx-auto max-w-5xl overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-(--theme-shadow-home-telegram-panel)">
         <div className="grid gap-0 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="relative bg-gradient-to-br from-emerald-50 via-white to-sky-50 px-5 py-7 sm:px-8 sm:py-9 lg:px-10 lg:py-11">
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-primary shadow-sm">
-              <span className="h-2 w-2 rounded-full bg-primary shadow-[0_0_0_4px_rgba(67,160,71,0.14)]" />
+              <span className="h-2 w-2 rounded-full bg-primary shadow-(--theme-shadow-home-telegram-dot)" />
               {t("landing.alertEyebrow")}
             </div>
 
@@ -74,7 +74,7 @@ function ListingAlertsTeaser() {
                 href="https://t.me/catdaimd"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-sky-200 bg-white px-5 py-3 text-sm font-bold text-[#157EAA] transition-colors hover:border-[#1997CA] hover:bg-sky-50"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-sky-200 bg-white px-5 py-3 text-sm font-bold text-brand-telegram-link transition-colors hover:border-brand-telegram hover:bg-sky-50"
               >
                 <TelegramIcon size={20} />
                 {t("landing.alertTelegramCta")}
@@ -83,19 +83,19 @@ function ListingAlertsTeaser() {
           </div>
 
           <div className="relative flex min-h-[360px] items-center justify-center bg-gray-950 px-5 py-8 sm:px-8 lg:px-10">
-            <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(67,160,71,0.28),transparent_38%),linear-gradient(315deg,rgba(25,151,202,0.30),transparent_42%)]" />
+            <div className="absolute inset-0 bg-(image:--theme-gradient-home-telegram)" />
             <div className="relative w-full max-w-sm rounded-[1.75rem] border border-white/10 bg-white/10 p-3 shadow-2xl backdrop-blur">
               <div className="rounded-[1.35rem] bg-white p-4 shadow-xl">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-[#1997CA]">
+                    <p className="text-xs font-bold uppercase tracking-widest text-brand-telegram">
                       {t("landing.telegramNotif")}
                     </p>
                     <h3 className="mt-2 text-lg font-extrabold text-gray-950">
                       {t("profile.alertFilters")}
                     </h3>
                   </div>
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-[#1997CA]">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-brand-telegram">
                     <TelegramIcon size={23} />
                   </span>
                 </div>

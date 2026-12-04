@@ -1,3 +1,4 @@
+import { map as MAP_COLORS } from "../theme/runtime.mjs";
 import { useEffect, useState } from "react";
 
 export const CHISINAU_MAP_CENTER = [28.8355, 47.0255];
@@ -52,17 +53,17 @@ export function addExplorerStreetLayer(map) {
   const before = map.getStyle().layers.find(layer => layer["source-layer"] === "housenumber")?.id;
   const layout = { "line-cap": "round", "line-join": "round" };
   map.addLayer({ id: `${STREET_SOURCE}-edge`, type: "line", source: STREET_SOURCE, layout,
-    paint: { "line-color": "#ffffff", "line-width": 8, "line-opacity": 0.9 } }, before);
+    paint: { "line-color": MAP_COLORS.outline, "line-width": 8, "line-opacity": 0.9 } }, before);
   map.addLayer({ id: STREET_SOURCE, type: "line", source: STREET_SOURCE, layout,
-    paint: { "line-color": "#047857", "line-width": 5 } }, before);
+    paint: { "line-color": MAP_COLORS.marker, "line-width": 5 } }, before);
   const roads = map.getStyle().layers.find(layer => layer.type === "line" && layer["source-layer"] === "transportation");
   if (roads) {
     const wayLayer = { type: "line", source: roads.source, "source-layer": "transportation", layout,
       filter: ["in", ["get", "osm_id"], ["literal", []]] };
     map.addLayer({ ...wayLayer, id: `${STREET_WAYS}-edge`,
-      paint: { "line-color": "#ffffff", "line-width": 8, "line-opacity": 0.9 } }, before);
+      paint: { "line-color": MAP_COLORS.outline, "line-width": 8, "line-opacity": 0.9 } }, before);
     map.addLayer({ ...wayLayer, id: STREET_WAYS,
-      paint: { "line-color": "#047857", "line-width": 5 } }, before);
+      paint: { "line-color": MAP_COLORS.marker, "line-width": 5 } }, before);
   }
 }
 

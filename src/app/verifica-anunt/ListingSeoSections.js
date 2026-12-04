@@ -29,14 +29,14 @@ function HistoryExample({ copy }) {
       <svg viewBox="0 0 440 216" role="img" aria-label={c.chart} className="mt-5 w-full">
         {[24, 77, 130, 183].map((y, i) => (
           <g key={y}>
-            <line x1="48" y1={y} x2="416" y2={y} stroke="#e5e7eb" />
-            <text x="38" y={y + 4} textAnchor="end" fill="#6b7280" fontSize="11">{["€111k", "€103k", "€95k", "€88k"][i]}</text>
+            <line x1="48" y1={y} x2="416" y2={y} stroke="var(--theme-chart-grid)" />
+            <text x="38" y={y + 4} textAnchor="end" fill="var(--theme-chart-label)" fontSize="11">{["€111k", "€103k", "€95k", "€88k"][i]}</text>
           </g>
         ))}
-        <path d="M48 24V183H416" fill="none" stroke="#cbd5e1" />
-        <polyline points={points.map(([x, y]) => `${x},${y}`).join(" ")} fill="none" stroke="#0ea5e9" strokeWidth="2.5" strokeLinejoin="round" />
-        {points.map(([x, y], i) => <circle key={x} cx={x} cy={y} r="4.5" fill="white" stroke={i === 0 ? "#0ea5e9" : "#059669"} strokeWidth="1.8" />)}
-        {c.dates.map((date, i) => <text key={date} x={[48, 240, 416][i]} y="208" textAnchor={["start", "middle", "end"][i]} fill="#6b7280" fontSize="10">{date}</text>)}
+        <path d="M48 24V183H416" fill="none" stroke="var(--theme-chart-axis)" />
+        <polyline points={points.map(([x, y]) => `${x},${y}`).join(" ")} fill="none" stroke="var(--theme-chart-listing-series)" strokeWidth="2.5" strokeLinejoin="round" />
+        {points.map(([x, y], i) => <circle key={x} cx={x} cy={y} r="4.5" fill="var(--theme-chart-point)" stroke={i === 0 ? "var(--theme-chart-listing-series)" : "var(--theme-chart-market-series)"} strokeWidth="1.8" />)}
+        {c.dates.map((date, i) => <text key={date} x={[48, 240, 416][i]} y="208" textAnchor={["start", "middle", "end"][i]} fill="var(--theme-chart-label)" fontSize="10">{date}</text>)}
       </svg>
     </ExampleCard>
   );

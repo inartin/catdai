@@ -1,12 +1,13 @@
 "use client";
 
+import { map as MAP_COLORS } from "../theme/runtime.mjs";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useTranslation } from "@/context/LanguageContext";
 import { cadastruMapBuildingSketch, cadastruMapFeatures } from "@/lib/cadastru-map";
 
-const BOUNDARY_COLORS = { land: "#34d399", building: "#fbbf24" };
+const BOUNDARY_COLORS = { land: MAP_COLORS.land, building: MAP_COLORS.building };
 const BOUNDARY_WIDTH = 3;
 
 const BuildingSketch = dynamic(() => import("./CadastruBuildingSketch").catch(() =>
@@ -59,7 +60,7 @@ export default function CadastruParcelMap({ location, cadastral, fallbackUrl }) 
       attribution?.classList.remove("maplibregl-compact-show");
       attribution?.removeAttribute("open");
       map.addControl(new gl.NavigationControl({ showCompass: false }), "top-right");
-      new gl.Marker({ color: "#047857" }).setLngLat([longitude, latitude]).addTo(map);
+      new gl.Marker({ color: MAP_COLORS.marker }).setLngLat([longitude, latitude]).addTo(map);
       map.on("click", ({ point }) => { modelInteractionRef.current?.pickFloor(point); });
       let fitted = false;
       map.on("style.load", () => {

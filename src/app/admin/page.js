@@ -205,8 +205,8 @@ function ApiUsagePieChart({ cached, apiCalls }) {
   const total = cached + apiCalls;
   const cachedPercent = total ? cached / total * 100 : 0;
   const items = [
-    { label: "Cached searches", count: cached, percent: cachedPercent, color: "#10b981" },
-    { label: "API calls", count: apiCalls, percent: total ? 100 - cachedPercent : 0, color: "#3b82f6" },
+    { label: "Cached searches", count: cached, percent: cachedPercent, color: "var(--admin-success)" },
+    { label: "API calls", count: apiCalls, percent: total ? 100 - cachedPercent : 0, color: "var(--admin-usage-api-series)" },
   ];
 
   return (
@@ -218,7 +218,7 @@ function ApiUsagePieChart({ cached, apiCalls }) {
             role="img"
             aria-label={`Cached searches: ${fmtNum(cached)} (${fmtPct(cachedPercent)}). API calls: ${fmtNum(apiCalls)} (${fmtPct(100 - cachedPercent)}).`}
             className="h-28 w-28 shrink-0 rounded-full"
-            style={{ background: `conic-gradient(#10b981 0% ${cachedPercent}%, #3b82f6 ${cachedPercent}% 100%)` }}
+            style={{ background: `conic-gradient(var(--admin-success) 0% ${cachedPercent}%, var(--admin-usage-api-series) ${cachedPercent}% 100%)` }}
           />
         ) : (
           <p className="text-sm text-gray-400">No usage in this period</p>

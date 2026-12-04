@@ -48,29 +48,29 @@ export default function CookieBanner() {
   if (!showSettings && choice !== null && choice !== "granted") return null;
 
   return (
-    <section aria-label={t("cookies.settings")} className="fixed bottom-4 left-4 right-4 md:left-auto md:w-[28rem] bg-white p-4 rounded-lg shadow-lg border border-gray-200 z-50 text-sm">
-      <p className="text-gray-700 mb-3">
+    <section aria-label={t("cookies.settings")} className="fixed bottom-4 left-4 right-4 md:left-auto md:w-[28rem] bg-surface p-4 rounded-lg shadow-lg border border-control-border z-50 text-sm">
+      <p className="text-body mb-3">
         {t("cookies.description")}
       </p>
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => saveChoice("denied")}
-          className="cursor-pointer px-3 py-1.5 border border-gray-200 text-gray-700 hover:bg-gray-100 rounded transition-colors"
+          className="cursor-pointer px-3 py-1.5 border border-control-border text-body hover:bg-surface-hover rounded transition-colors"
         >
           {t("cookies.decline")}
         </button>
         <button
           type="button"
           onClick={() => saveChoice("analytics_only")}
-          className="cursor-pointer px-3 py-1.5 border border-gray-200 text-gray-700 hover:bg-gray-100 rounded transition-colors"
+          className="cursor-pointer px-3 py-1.5 border border-control-border text-body hover:bg-surface-hover rounded transition-colors"
         >
           {t("cookies.analyticsOnly")}
         </button>
         <button
           type="button"
           onClick={() => saveChoice("analytics_and_ads")}
-          className="cursor-pointer px-3 py-1.5 border border-gray-200 text-gray-700 hover:bg-gray-100 rounded transition-colors"
+          className="cursor-pointer px-3 py-1.5 border border-control-border text-body hover:bg-surface-hover rounded transition-colors"
         >
           {t("cookies.analyticsAndAds")}
         </button>

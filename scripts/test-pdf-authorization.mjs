@@ -7,6 +7,7 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { maibProduct } from '../src/lib/maib/products.mjs';
 import { FEATURE_PURCHASE_CONTENT } from '../src/lib/feature-purchase-content.js';
+import { pdf } from '../src/theme/runtime.mjs';
 const require = createRequire(import.meta.url);
 const { transform, loadBindings } = require('next/dist/build/swc');
 await loadBindings();
@@ -94,6 +95,7 @@ const useState = initial => { const i = cursor++; if (!(i in slots)) slots[i] = 
   return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }]; };
 const FeaturePricingAction = () => null;
 const dialog = await load('src/components/ValuationPdfDialog.js', {
+  '../theme/runtime.mjs': { pdf },
   react: { useState, useEffect: noop, useMemo: fn => fn() },
   'react-dom': { createPortal: node => node }, qrcode: { default: {} },
   '@/components/icons/CloseIcon': { default: noop }, '@/components/FeaturePricingAction': { default: FeaturePricingAction },
@@ -155,6 +157,7 @@ const pricing = await load('src/components/FeaturePricingAction.js', {
   'react-dom': { createPortal: node => node },
   '@/lib/feature-purchase-content': { FEATURE_PURCHASE_CONTENT },
   '@/components/FeaturePurchaseBenefits': { default: noop },
+  '@/components/icons/LockIcon': { default: 'LockIcon' },
   '@/components/PaymentOfferTracker': { default: noop },
   'next/link': { default: 'Link' },
   '@/components/usePaymentProvider': { default: () => 'maib' },
@@ -174,7 +177,7 @@ function text(node) {
 for (lang of ['ro', 'ru']) {
   slots = []; cursor = 0;
   const offer = pricing.default({ offer: { product_key: 'pdf_report_single' } });
-  assert.match(text(offer), /15 lei/);
+  assert(text(offer).includes(`${maibProduct('pdf_report_single').amount_mdl} lei`));
   assert.match(text(offer), new RegExp(messages[lang]['pricing.featurePdf']));
   assert(find(offer, node => node.type === 'button' && !node.props.disabled).length,
     `${lang}: purchase action is available immediately`);

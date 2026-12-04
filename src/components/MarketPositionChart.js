@@ -6,7 +6,7 @@ export default function MarketPositionChart() {
   const { t } = useTranslation();
 
   return (
-    <div className="w-full rounded-2xl bg-white border border-gray-100 shadow-[0_4px_32px_rgba(0,0,0,0.06)] p-6 sm:p-8">
+    <div className="w-full rounded-2xl bg-white border border-gray-100 shadow-(--theme-shadow-market-position) p-6 sm:p-8">
       <div className="relative pt-16">
         {/* Animated price marker */}
         <div
@@ -38,7 +38,7 @@ export default function MarketPositionChart() {
             className="h-full rounded-full"
             style={{
               background:
-                "linear-gradient(90deg, #a5d6a7 0%, #66bb6a 25%, #43a047 45%, #8bc34a 60%, #fdd835 80%, #ffb74d 100%)",
+                "var(--theme-gradient-market-position)",
             }}
           />
         </div>

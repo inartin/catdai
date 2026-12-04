@@ -73,6 +73,14 @@ scripts/              # Dev tunnel, PDF demo generation
 db/                   # SQL schemas for Supabase tables
 
 
+### Styling and theme tokens
+
+`src/theme/light.json` holds the light-theme values and Tailwind scales used by the app, including color, spacing, typography, breakpoints, radii, shadows and motion. PostCSS loads it through `@catdai-theme` in `src/app/globals.css`. The root layout selects `data-theme="light"`.
+
+Use semantic utilities such as `bg-surface`, `text-muted` and `border-divider` for new interface styles. CSS modules and inline SVG can read `--theme-*` variables directly. Keep selectors, individual layout dimensions and keyframes with the component styles. The JSON also holds the admin palette and fixed values for logos, map rendering, printed reports and the install manifest.
+
+The CSS build resolves `light.component` tokens in the declarations that use them. Tailwind scans app source for utilities. The admin layout loads its stylesheet and palette. The runtime build imports only the fixed renderer values from the token file.
+
 Development Workflow
 Scripts:
 

@@ -411,7 +411,7 @@ export default function PaddleCheckoutPage() {
   const productSummary = getProductSummary(product, t, lang);
 
   return (
-    <div className="min-h-screen bg-[#f7f8f5] text-gray-950">
+    <div className="min-h-screen bg-checkout-background text-gray-950">
       <header className="border-b border-gray-100 bg-white sticky top-0 z-50">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <Link href={paymentAppLink("/")} aria-label={t("nav.homeAriaLabel")} className="flex items-center gap-3">
@@ -580,7 +580,7 @@ export default function PaddleCheckoutPage() {
                   ].map((method) => (
                     <span
                       key={method.alt}
-                      className="inline-flex h-8 w-[86px] items-center justify-center rounded-md border border-gray-200 bg-[#f7f8f5] px-2"
+                      className="inline-flex h-8 w-[86px] items-center justify-center rounded-md border border-gray-200 bg-checkout-background px-2"
                     >
                       <img src={method.src} alt={method.alt} className={`${method.className} max-w-full object-contain`} />
                     </span>

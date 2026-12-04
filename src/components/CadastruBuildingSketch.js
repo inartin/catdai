@@ -1,8 +1,11 @@
 "use client";
 
+import { sketch as SKETCH } from "../theme/runtime.mjs";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { MercatorCoordinate } from "maplibre-gl";
+
+const LAYER_ID = "cadastru-selected-block-3d";
 
 function outlinePath(path, ring) {
   path.moveTo(ring[0][0], ring[0][1]);
@@ -51,26 +54,24 @@ function floorLabelMaterial(text) {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
   if (!context) return null;
-  const font = "700 64px system-ui, sans-serif";
+  const font = SKETCH.labelFont;
   context.font = font;
   canvas.width = Math.ceil(context.measureText(text).width) + 28;
   canvas.height = 90;
-  context.fillStyle = "rgba(255, 255, 255, 0.9)";
+  context.fillStyle = SKETCH.labelBackground;
   context.beginPath();
   context.roundRect(0, 0, canvas.width, canvas.height, 12);
   context.fill();
   context.font = font;
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.fillStyle = "#173847";
+  context.fillStyle = SKETCH.labelText;
   context.fillText(text, canvas.width / 2, canvas.height / 2);
 
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   return new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false });
 }
-
-const LAYER_ID = "cadastru-selected-block-3d";
 
 export default function CadastruBuildingSketch({ map, modelInteractionRef, footprint, mapTarget, floorNumbers, selectedFloor, onSelectFloor, onSketchAvailability, formatFloorLabel, unavailableLabel }) {
   const highlight = useRef(null);
@@ -110,10 +111,10 @@ export default function CadastruBuildingSketch({ map, modelInteractionRef, footp
     const floorHeight = THREE.MathUtils.clamp(Math.hypot(x, z) / 14, 3, 7);
     geometry.scale(1, floorHeight - 0.08, 1);
     const edges = new THREE.EdgesGeometry(geometry);
-    const floorFace = new THREE.MeshStandardMaterial({ color: 0xebf0f3, roughness: 0.85 });
-    const activeFace = new THREE.MeshStandardMaterial({ color: 0x72cea4, roughness: 0.85 });
-    const floorEdge = new THREE.LineBasicMaterial({ color: 0x64748b });
-    const activeEdge = new THREE.LineBasicMaterial({ color: 0x047857 });
+    const floorFace = new THREE.MeshStandardMaterial({ color: SKETCH.floorFace, roughness: 0.85 });
+    const activeFace = new THREE.MeshStandardMaterial({ color: SKETCH.activeFace, roughness: 0.85 });
+    const floorEdge = new THREE.LineBasicMaterial({ color: SKETCH.floorEdge });
+    const activeEdge = new THREE.LineBasicMaterial({ color: SKETCH.activeEdge });
     const labelGeometry = new THREE.PlaneGeometry();
     const labelMaterials = [];
 
@@ -140,9 +141,9 @@ export default function CadastruBuildingSketch({ map, modelInteractionRef, footp
       return { face, lines, number };
     });
 
-    const light = new THREE.DirectionalLight(0xffffff, 1.4);
+    const light = new THREE.DirectionalLight(SKETCH.light, 1.4);
     light.position.set(-3, 8, 4);
-    scene.add(light, new THREE.HemisphereLight(0xffffff, 0xb8c5ce, 2.1));
+    scene.add(light, new THREE.HemisphereLight(SKETCH.light, SKETCH.groundLight, 2.1));
 
     const camera = new THREE.Camera();
     const modelToMercator = new THREE.Matrix4().set(

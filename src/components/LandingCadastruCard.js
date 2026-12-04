@@ -41,10 +41,10 @@ export default function LandingCadastruCard() {
               <svg viewBox="3 3 143 178" className="absolute inset-0 h-full w-full" fill="none">
                 {/* Place the illustrative property beneath the existing location beacon. */}
                 <g transform="translate(13 27)">
-                <path d="M58 42 90 45 101 66 75 82 59 66Z" fill="#eef3e8" fillOpacity="0.95" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 2" strokeLinejoin="round" />
+                <path d="M58 42 90 45 101 66 75 82 59 66Z" fill="var(--theme-landing-cadastru-illustration-background)" fillOpacity="0.95" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 2" strokeLinejoin="round" />
                 <path d="m69 52 15-1 5 12-8 3 2 6-10 3Z" fill="currentColor" fillOpacity="0.25" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
                 {[[58, 42], [90, 45], [101, 66], [75, 82], [59, 66]].map(([x, y]) => (
-                  <rect key={`${x}-${y}`} x={x - 1.8} y={y - 1.8} width="3.6" height="3.6" fill="#eef3e8" stroke="currentColor" strokeWidth="1.2" />
+                  <rect key={`${x}-${y}`} x={x - 1.8} y={y - 1.8} width="3.6" height="3.6" fill="var(--theme-landing-cadastru-illustration-background)" stroke="currentColor" strokeWidth="1.2" />
                 ))}
                 </g>
               </svg>

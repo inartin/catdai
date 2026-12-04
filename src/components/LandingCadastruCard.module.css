@@ -1,6 +1,6 @@
 .section {
-  background: #f9faf8;
-  border-block: 1px solid rgb(6 78 59 / 4%);
+  background: var(--theme-landing-cadastru-section-background);
+  border-block: 1px solid var(--theme-landing-cadastru-section-block-border);
 }
 
 .section::before {
@@ -9,28 +9,28 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-image: linear-gradient(rgb(6 78 59 / 2%) 1px, transparent 1px), linear-gradient(90deg, rgb(6 78 59 / 2%) 1px, transparent 1px);
+  background-image: var(--theme-gradient-landing-cadastru-section-before-background-image);
   background-size: 48px 48px;
-  mask-image: linear-gradient(90deg, transparent 40%, #000);
+  mask-image: var(--theme-gradient-landing-cadastru-section-before-mask);
 }
 
 .atlas {
-  background: radial-gradient(ellipse at center, #d9ead5 0%, transparent 70%);
+  background: var(--theme-gradient-landing-cadastru-atlas-background);
 }
 
 
 @media (min-width: 640px) {
   .atlas {
-    border: 1px solid rgb(6 78 59 / 12%);
+    border: 1px solid var(--theme-landing-cadastru-atlas-border);
     border-radius: 16px;
-    background-color: #eef3e8;
-    background-image: linear-gradient(rgb(6 78 59 / 5%) 1px, transparent 1px), linear-gradient(90deg, rgb(6 78 59 / 5%) 1px, transparent 1px);
+    background-color: var(--theme-landing-cadastru-illustration-background);
+    background-image: var(--theme-gradient-landing-cadastru-atlas-background-image);
     background-size: 24px 24px;
   }
 
 
   .map {
-    filter: drop-shadow(0 8px 14px rgb(6 78 59 / 12%));
+    filter: var(--theme-shadow-landing-cadastru-map-filter);
   }
 }
 

@@ -7,9 +7,9 @@ import { useTranslation } from "@/context/LanguageContext";
 import styles from "./page.module.css";
 
 const BANKS = [
-  { name: "maib", rate: 7.9, color: "#169c88" },
-  { name: "Victoriabank", rate: 8.2, color: "#ec6e57" },
-  { name: "Moldindconbank", rate: 8.5, color: "#7690d4" },
+  { name: "maib", rate: 7.9, color: "var(--brand-budget-maib)" },
+  { name: "Victoriabank", rate: 8.2, color: "var(--brand-budget-victoriabank)" },
+  { name: "Moldindconbank", rate: 8.5, color: "var(--brand-budget-moldindconbank)" },
 ];
 
 const HOMES = [

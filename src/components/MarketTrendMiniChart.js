@@ -163,7 +163,7 @@ export default function MarketTrendMiniChart({ trend, compact = false, locked = 
 export function MarketTrendOverlayChart({ series, title, periodLabel, metricLabel }) {
   const { lang } = useTranslation();
   const [activeDate, setActiveDate] = useState(null);
-  const colors = ["#6ee7b7", "#7dd3fc"];
+  const colors = ["var(--theme-trend-overlay-new-builds)", "var(--theme-trend-overlay-resale)"];
   const dates = [...new Set(series.flatMap((item) => item.points.map((point) => point.date)))].sort();
   if (dates.length < 2) return null;
   const values = series.flatMap((item) => item.points.map((point) => point.value));
@@ -193,7 +193,7 @@ export function MarketTrendOverlayChart({ series, title, periodLabel, metricLabe
       <p className="mt-1 text-[11px] text-emerald-200">{metricLabel}</p>
       <div className="relative mt-3 h-14 w-full">
         <svg viewBox="0 0 176 48" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" role="img" aria-label={title}>
-          <line x1="0" y1="44" x2="176" y2="44" stroke="#6ee7b7" strokeOpacity="0.1" vectorEffect="non-scaling-stroke" />
+          <line x1="0" y1="44" x2="176" y2="44" stroke="var(--theme-trend-overlay-new-builds)" strokeOpacity="0.1" vectorEffect="non-scaling-stroke" />
           {series.map((item, index) => <polyline key={item.key} points={item.points.map((point) => `${x(point.date)},${y(point.value)}`).join(" ")} fill="none" stroke={colors[index % colors.length]} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />)}
         </svg>
         {dates.map((date) => <button key={date} type="button" aria-label={formatTrendDate(date, lang)}

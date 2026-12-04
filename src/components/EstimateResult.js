@@ -329,21 +329,21 @@ function normalizeListingPriceHistory(history) {
 function getListingHistoryTone(point) {
   if (point.diff > 0) {
     return {
-      stroke: "#d97706",
-      fill: "#fffbeb",
+      stroke: "var(--theme-listing-chart-unknown-stroke)",
+      fill: "var(--theme-listing-chart-unknown-fill)",
       tooltipText: "text-amber-300",
     };
   }
   if (point.diff < 0) {
     return {
-      stroke: "#059669",
-      fill: "#ecfdf5",
+      stroke: "var(--theme-chart-market-series)",
+      fill: "var(--theme-listing-chart-market-fill)",
       tooltipText: "text-emerald-300",
     };
   }
   return {
-    stroke: "#0ea5e9",
-    fill: "#eff6ff",
+    stroke: "var(--theme-chart-listing-series)",
+    fill: "var(--theme-listing-chart-original-fill)",
     tooltipText: "text-sky-300",
   };
 }
@@ -490,7 +490,7 @@ function ListingPriceHistoryChart({ history, currency, compact = false, locked =
                   x2={width - padding.right}
                   y1={y}
                   y2={y}
-                  stroke="#e5e7eb"
+                  stroke="var(--theme-chart-grid)"
                   strokeWidth="1"
                   vectorEffect="non-scaling-stroke"
                 />
@@ -510,7 +510,7 @@ function ListingPriceHistoryChart({ history, currency, compact = false, locked =
             x2={padding.left}
             y1={padding.top}
             y2={bottomY}
-            stroke="#cbd5e1"
+            stroke="var(--theme-chart-axis)"
             strokeWidth="1.2"
             vectorEffect="non-scaling-stroke"
           />
@@ -519,14 +519,14 @@ function ListingPriceHistoryChart({ history, currency, compact = false, locked =
             x2={width - padding.right}
             y1={bottomY}
             y2={bottomY}
-            stroke="#cbd5e1"
+            stroke="var(--theme-chart-axis)"
             strokeWidth="1.2"
             vectorEffect="non-scaling-stroke"
           />
           <polyline
             points={coords}
             fill="none"
-            stroke="#0ea5e9"
+            stroke="var(--theme-chart-listing-series)"
             strokeWidth={locked ? "4" : "3"}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -1341,25 +1341,25 @@ function RentYieldAccumulationChart({ calculation }) {
             className="h-auto w-full"
             preserveAspectRatio="none"
           >
-          <line x1={padding.left} x2={padding.left} y1={padding.top} y2={padding.top + chartHeight} stroke="#E5E7EB" strokeWidth="1" />
+          <line x1={padding.left} x2={padding.left} y1={padding.top} y2={padding.top + chartHeight} stroke="var(--theme-chart-grid)" strokeWidth="1" />
           {axisTicks.map((tick) => {
             const tickY = y(tick);
             return (
               <g key={tick}>
-                <line x1={padding.left} x2={width - padding.right} y1={tickY} y2={tickY} stroke="#F3F4F6" strokeWidth="1" />
-                <line x1={padding.left - 5} x2={padding.left} y1={tickY} y2={tickY} stroke="#D1D5DB" strokeWidth="1" />
-                <text x={padding.left - 10} y={tickY + 4} textAnchor="end" fill="#6B7280" fontSize="11" fontWeight="600">
+                <line x1={padding.left} x2={width - padding.right} y1={tickY} y2={tickY} stroke="var(--theme-chart-grid-subtle)" strokeWidth="1" />
+                <line x1={padding.left - 5} x2={padding.left} y1={tickY} y2={tickY} stroke="var(--theme-chart-tick)" strokeWidth="1" />
+                <text x={padding.left - 10} y={tickY + 4} textAnchor="end" fill="var(--theme-chart-label)" fontSize="11" fontWeight="600">
                   {formatCompactEuro(tick)}
                 </text>
               </g>
             );
           })}
-          <line x1={padding.left} x2={width - padding.right} y1={targetY} y2={targetY} stroke="#6B7280" strokeDasharray="5 5" strokeWidth="1.5" />
-          <text x={(padding.left + width - padding.right) / 2} y={Math.max(12, targetY - 8)} textAnchor="middle" fill="#6B7280" fontSize="12" fontWeight="600">
+          <line x1={padding.left} x2={width - padding.right} y1={targetY} y2={targetY} stroke="var(--theme-chart-label)" strokeDasharray="5 5" strokeWidth="1.5" />
+          <text x={(padding.left + width - padding.right) / 2} y={Math.max(12, targetY - 8)} textAnchor="middle" fill="var(--theme-chart-label)" fontSize="12" fontWeight="600">
             {t("calculator.resultTotalInvestmentLine", { amount: formatNullablePrice(totalInvestment) })}
           </text>
-          <line x1={padding.left} x2={width - padding.right} y1={padding.top + chartHeight} y2={padding.top + chartHeight} stroke="#E5E7EB" strokeWidth="1" />
-          <text x={padding.left} y={height } fill="#6B7280" fontSize="12" fontWeight="700">
+          <line x1={padding.left} x2={width - padding.right} y1={padding.top + chartHeight} y2={padding.top + chartHeight} stroke="var(--theme-chart-grid)" strokeWidth="1" />
+          <text x={padding.left} y={height } fill="var(--theme-chart-label)" fontSize="12" fontWeight="700">
             {t("calculator.resultRentYearsAxis")}
           </text>
 
@@ -1396,7 +1396,7 @@ function RentYieldAccumulationChart({ calculation }) {
                   x2={currentX - barOffset / 2}
                   y1={padding.top + chartHeight}
                   y2={y(income)}
-                  stroke="#16A34A"
+                  stroke="var(--theme-yield-chart-positive)"
                   strokeWidth={barWidth}
                   strokeLinecap="round"
                 >
@@ -1407,14 +1407,14 @@ function RentYieldAccumulationChart({ calculation }) {
                   x2={currentX + barOffset / 2}
                   y1={padding.top + chartHeight}
                   y2={y(tax)}
-                  stroke="#EF4444"
+                  stroke="var(--theme-yield-chart-negative)"
                   strokeWidth={barWidth}
                   strokeLinecap="round"
                 >
                   <title>{t("calculator.resultChartTaxTitle", { year, amount: formatNullablePrice(tax) })}</title>
                 </line>
                 {showLabel && (
-                  <text x={currentX} y={height - 16} textAnchor="middle" fill="#6B7280" fontSize="12" fontWeight="600">
+                  <text x={currentX} y={height - 16} textAnchor="middle" fill="var(--theme-chart-label)" fontSize="12" fontWeight="600">
                     {year}
                   </text>
                 )}
@@ -1424,14 +1424,14 @@ function RentYieldAccumulationChart({ calculation }) {
 
           {hoveredYear && (
             <g pointerEvents="none">
-              <rect x={tooltipX} y={tooltipY} width={tooltipWidth} height="70" rx="10" fill="#111827" opacity="0.94" />
-              <text x={tooltipX + 12} y={tooltipY + 22} fill="#FFFFFF" fontSize="12" fontWeight="700">
+              <rect x={tooltipX} y={tooltipY} width={tooltipWidth} height="70" rx="10" fill="var(--theme-yield-chart-tooltip-surface)" opacity="0.94" />
+              <text x={tooltipX + 12} y={tooltipY + 22} fill="var(--theme-yield-chart-tooltip-text)" fontSize="12" fontWeight="700">
                 {t("calculator.resultChartYearLabel", { year: hoveredYear })}
               </text>
-              <text x={tooltipX + 12} y={tooltipY + 42} fill="#BBF7D0" fontSize="12" fontWeight="600">
+              <text x={tooltipX + 12} y={tooltipY + 42} fill="var(--theme-yield-chart-tooltip-positive)" fontSize="12" fontWeight="600">
                 {t("calculator.resultChartIncomeShort", { amount: formatNullablePrice(hoveredIncome) })}
               </text>
-              <text x={tooltipX + 12} y={tooltipY + 60} fill="#FCA5A5" fontSize="12" fontWeight="600">
+              <text x={tooltipX + 12} y={tooltipY + 60} fill="var(--theme-yield-chart-tooltip-negative)" fontSize="12" fontWeight="600">
                 {t("calculator.resultChartTaxShort", { amount: formatNullablePrice(hoveredTax) })}
               </text>
             </g>

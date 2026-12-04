@@ -33,13 +33,13 @@ function NotificationButton({ disabled = false, open, unreadCount, onClick, t })
         open && !disabled
           ? "border-primary bg-primary-light text-primary-dark"
           : disabled
-            ? "cursor-not-allowed border-gray-200 bg-gray-50 text-gray-300"
-            : "border-gray-200 bg-gray-50 text-gray-600 hover:border-gray-300 hover:bg-gray-100 hover:text-gray-900"
+            ? "cursor-not-allowed border-control-border bg-surface-muted text-gray-300"
+            : "border-control-border bg-surface-muted text-secondary hover:border-control-border-hover hover:bg-surface-hover hover:text-heading"
       }`}
     >
       <AlertIcon size={18} />
       {unreadCount > 0 && (
-        <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-white bg-red-500">
+        <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-surface bg-red-500">
           <span className="sr-only">{t("notifications.unreadCount", { count: unreadCount })}</span>
         </span>
       )}
@@ -85,11 +85,11 @@ function LanguageSelector({ lang, includeEnglish, onChange, label }) {
     >
       <summary
         aria-label={`${label}: ${lang.toUpperCase()}`}
-        className="inline-flex h-9 cursor-pointer list-none items-center rounded-lg border border-gray-200 bg-gray-50 px-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary group-open:rounded-l-none [&::-webkit-details-marker]:hidden"
+        className="inline-flex h-9 cursor-pointer list-none items-center rounded-lg border border-control-border bg-surface-muted px-2.5 text-sm font-medium text-body transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary group-open:rounded-l-none [&::-webkit-details-marker]:hidden"
       >
         {lang.toUpperCase()}
       </summary>
-      <div role="group" aria-label={label} className="absolute right-full top-0 z-10 flex h-9 items-center rounded-l-lg border border-r-0 border-gray-200 bg-white p-0.5 shadow-sm">
+      <div role="group" aria-label={label} className="absolute right-full top-0 z-10 flex h-9 items-center rounded-l-lg border border-r-0 border-control-border bg-surface p-0.5 shadow-sm">
         {languages.filter((language) => language !== lang).map((language) => (
           <button
             key={language}
@@ -98,7 +98,7 @@ function LanguageSelector({ lang, includeEnglish, onChange, label }) {
               selectorRef.current.open = false;
               onChange(language);
             }}
-            className="h-full cursor-pointer rounded-md px-3 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-primary"
+            className="h-full cursor-pointer rounded-md px-3 text-sm font-medium text-secondary transition-colors hover:bg-surface-hover hover:text-heading focus-visible:outline-2 focus-visible:outline-primary"
           >
             {language.toUpperCase()}
           </button>
@@ -124,12 +124,12 @@ function NotificationSidebar({ open, notifications, onClear, onClose, loading, l
       <aside
         id="notification-sidebar"
         aria-label={t("notifications.title")}
-        className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l border-gray-200 bg-white shadow-2xl sm:w-[420px]"
+        className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l border-control-border bg-surface shadow-2xl sm:w-[420px]"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-gray-100 px-5 py-5">
+        <div className="flex items-start justify-between gap-4 border-b border-divider px-5 py-5">
           <div>
-            <p className="text-lg font-semibold text-gray-950">{t("notifications.title")}</p>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="text-lg font-semibold text-emphasis">{t("notifications.title")}</p>
+            <p className="mt-1 text-sm text-muted">
               {unreadCount > 0
                 ? t("notifications.unreadSummary", { count: unreadCount })
                 : t("notifications.noUnread")}
@@ -139,7 +139,7 @@ function NotificationSidebar({ open, notifications, onClear, onClose, loading, l
             type="button"
             aria-label={t("notifications.close")}
             onClick={onClose}
-            className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-gray-600 transition-colors hover:border-gray-300 hover:bg-gray-100 hover:text-gray-900"
+            className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-lg border border-control-border bg-surface-muted text-secondary transition-colors hover:border-control-border-hover hover:bg-surface-hover hover:text-heading"
           >
             <CloseIcon size={18} />
           </button>
@@ -154,7 +154,7 @@ function NotificationSidebar({ open, notifications, onClear, onClose, loading, l
                   className={`rounded-lg border p-4 ${
                     !notification.read_at
                       ? "border-primary/30 bg-primary-light"
-                      : "border-gray-200 bg-white"
+                      : "border-control-border bg-surface"
                   }`}
                 >
                   <div className="flex items-start gap-3">
@@ -166,21 +166,21 @@ function NotificationSidebar({ open, notifications, onClear, onClose, loading, l
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-3">
-                        <h2 className="text-sm font-semibold text-gray-950">{notification.title}</h2>
+                        <h2 className="text-sm font-semibold text-emphasis">{notification.title}</h2>
                         <span
                           className={`rounded-full px-2 py-1 text-[11px] font-semibold leading-none ${
                             !notification.read_at
-                              ? "bg-white text-primary-dark"
-                              : "bg-gray-100 text-gray-500"
+                              ? "bg-surface text-primary-dark"
+                              : "bg-surface-hover text-muted"
                           }`}
                         >
                           {!notification.read_at ? t("notifications.unread") : t("notifications.read")}
                         </span>
                       </div>
-                      <p className="mt-1 whitespace-pre-line text-sm leading-5 text-gray-600">
+                      <p className="mt-1 whitespace-pre-line text-sm leading-5 text-secondary">
                         {normalizeLocalizedDateText(notification.body, lang)}
                       </p>
-                      <time className="mt-3 block text-xs font-medium text-gray-400">
+                      <time className="mt-3 block text-xs font-medium text-subtle">
                         {formatNotificationTime(notification.created_at, lang)}
                       </time>
                     </div>
@@ -189,23 +189,23 @@ function NotificationSidebar({ open, notifications, onClear, onClose, loading, l
               ))}
             </div>
           ) : loading ? (
-            <div className="flex h-full min-h-72 flex-col items-center justify-center rounded-lg border border-dashed border-gray-200 px-6 text-center">
-              <p className="text-sm font-semibold text-gray-950">{t("notifications.loading")}</p>
+            <div className="flex h-full min-h-72 flex-col items-center justify-center rounded-lg border border-dashed border-control-border px-6 text-center">
+              <p className="text-sm font-semibold text-emphasis">{t("notifications.loading")}</p>
             </div>
           ) : (
-            <div className="flex h-full min-h-72 flex-col items-center justify-center rounded-lg border border-dashed border-gray-200 px-6 text-center">
-              <p className="text-sm font-semibold text-gray-950">{t("notifications.emptyTitle")}</p>
-              <p className="mt-2 text-sm leading-5 text-gray-500">{t("notifications.emptyBody")}</p>
+            <div className="flex h-full min-h-72 flex-col items-center justify-center rounded-lg border border-dashed border-control-border px-6 text-center">
+              <p className="text-sm font-semibold text-emphasis">{t("notifications.emptyTitle")}</p>
+              <p className="mt-2 text-sm leading-5 text-muted">{t("notifications.emptyBody")}</p>
             </div>
           )}
         </div>
 
-        <div className="border-t border-gray-100 px-5 py-4">
+        <div className="border-t border-divider px-5 py-4">
           <button
             type="button"
             onClick={onClear}
             disabled={notifications.length === 0 || loading}
-            className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-gray-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-gray-800 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500"
+            className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-gray-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-gray-800 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-muted"
           >
             {t("notifications.clear")}
           </button>
@@ -390,7 +390,7 @@ export default function Navbar() {
 
   return (
     <>
-    <header className="relative sticky top-0 z-50 border-b border-gray-100 bg-white">
+    <header className="relative sticky top-0 z-50 border-b border-divider bg-surface">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
         <Link
           href="/"
@@ -405,7 +405,7 @@ export default function Navbar() {
           />
           <span className="hidden text-base font-semibold tracking-tight min-[400px]:inline sm:text-lg">Cât Dai?</span>
           {/* <Tooltip text={t("nav.betaTooltip")}>
-            <span className="inline-flex h-5 items-center rounded-full border border-gray-200 bg-gray-50 px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-500">
+            <span className="inline-flex h-5 items-center rounded-full border border-control-border bg-surface-muted px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
               beta
             </span>
           </Tooltip> */}
@@ -416,8 +416,8 @@ export default function Navbar() {
             href="/estimeaza"
             className={`inline-flex h-9 items-center rounded-lg px-2.5 text-sm font-medium leading-none transition-colors ${
               pathname === "/estimeaza"
-                ? "bg-gray-50 text-gray-900"
-                : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                ? "bg-surface-muted text-heading"
+                : "text-secondary hover:bg-surface-muted hover:text-heading"
             }`}
           >
             {t("nav.estimate")}
@@ -426,8 +426,8 @@ export default function Navbar() {
             href={cadastruHref}
             className={`inline-flex h-9 items-center rounded-lg px-2.5 text-sm font-medium leading-none transition-colors ${
               isCadastruPath
-                ? "bg-gray-50 text-gray-900"
-                : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                ? "bg-surface-muted text-heading"
+                : "text-secondary hover:bg-surface-muted hover:text-heading"
             }`}
           >
             {t("nav.cadastru")}
@@ -436,8 +436,8 @@ export default function Navbar() {
             href="/calculator"
             className={`inline-flex h-9 items-center rounded-lg px-2.5 text-sm font-medium leading-none transition-colors ${
               isCalculatorPath
-                ? "bg-gray-50 text-gray-900"
-                : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                ? "bg-surface-muted text-heading"
+                : "text-secondary hover:bg-surface-muted hover:text-heading"
             }`}
           >
             {t("nav.calculator")}
@@ -446,13 +446,13 @@ export default function Navbar() {
             href="/pricing"
             className={`inline-flex h-9 items-center rounded-lg px-2.5 text-sm font-medium leading-none transition-colors ${
               isPricingPath
-                ? "bg-gray-50 text-gray-900"
-                : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                ? "bg-surface-muted text-heading"
+                : "text-secondary hover:bg-surface-muted hover:text-heading"
             }`}
           >
             {t("nav.pricing")}
           </Link>
-          <LoginButton className="inline-flex h-9 items-center rounded-lg px-2.5 leading-none text-gray-600 hover:bg-gray-50 hover:text-gray-900" />
+          <LoginButton className="inline-flex h-9 items-center rounded-lg px-2.5 leading-none text-secondary hover:bg-surface-muted hover:text-heading" />
           <NotificationButton
             disabled={notificationDisabled}
             open={effectiveNotificationOpen}
@@ -468,14 +468,14 @@ export default function Navbar() {
             href="/pricing"
             aria-current={isPricingPath ? "page" : undefined}
             onClick={() => setMobileMenuPath(null)}
-            className={`inline-flex h-9 items-center whitespace-nowrap rounded-lg border px-2.5 text-sm font-medium leading-none transition-colors hover:border-gray-300 hover:bg-gray-100 hover:text-gray-900 ${
-              isPricingPath ? "border-gray-300 bg-gray-100 text-gray-900" : "border-gray-200 bg-gray-50 text-gray-700"
+            className={`inline-flex h-9 items-center whitespace-nowrap rounded-lg border px-2.5 text-sm font-medium leading-none transition-colors hover:border-control-border-hover hover:bg-surface-hover hover:text-heading ${
+              isPricingPath ? "border-control-border-hover bg-surface-hover text-heading" : "border-control-border bg-surface-muted text-body"
             }`}
           >
             {t("nav.pricing")}
           </Link>
           <LoginButton
-            className="inline-flex h-9 items-center rounded-lg border border-gray-200 bg-gray-50 px-2.5 leading-none text-gray-700 hover:border-gray-300 hover:bg-gray-100 hover:text-gray-900"
+            className="inline-flex h-9 items-center rounded-lg border border-control-border bg-surface-muted px-2.5 leading-none text-body hover:border-control-border-hover hover:bg-surface-hover hover:text-heading"
             onPress={() => setMobileMenuPath(null)}
           />
           {isAuthenticated && (
@@ -492,21 +492,21 @@ export default function Navbar() {
             aria-label={t("nav.menu")}
             aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuPath((prev) => (prev === pathname ? null : pathname))}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-gray-600 transition-colors hover:border-gray-300 hover:bg-gray-100 hover:text-gray-900"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-control-border bg-surface-muted text-secondary transition-colors hover:border-control-border-hover hover:bg-surface-hover hover:text-heading"
           >
             <MenuIcon size={18} />
           </button>
 
           {mobileMenuOpen && (
-            <div className="absolute right-4 top-full z-50 mt-2 w-56 rounded-2xl border border-gray-200 bg-white p-3 shadow-lg">
+            <div className="absolute right-4 top-full z-50 mt-2 w-56 rounded-2xl border border-control-border bg-surface p-3 shadow-lg">
               <div className="space-y-2">
                 <Link
                   href="/estimeaza"
                   onClick={() => setMobileMenuPath(null)}
                   className={`flex w-full items-center rounded-xl px-3 py-2 text-left text-sm font-medium ${
                     pathname === "/estimeaza"
-                      ? "bg-gray-50 text-gray-900"
-                      : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+                      ? "bg-surface-muted text-heading"
+                      : "text-body hover:bg-surface-muted hover:text-heading"
                   }`}
                 >
                   {t("nav.estimate")}
@@ -516,8 +516,8 @@ export default function Navbar() {
                   onClick={() => setMobileMenuPath(null)}
                   className={`flex w-full items-center rounded-xl px-3 py-2 text-left text-sm font-medium ${
                     isCadastruPath
-                      ? "bg-gray-50 text-gray-900"
-                      : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+                      ? "bg-surface-muted text-heading"
+                      : "text-body hover:bg-surface-muted hover:text-heading"
                   }`}
                 >
                   {t("nav.cadastru")}
@@ -527,24 +527,24 @@ export default function Navbar() {
                   onClick={() => setMobileMenuPath(null)}
                   className={`flex w-full items-center rounded-xl px-3 py-2 text-left text-sm font-medium ${
                     isCalculatorPath
-                      ? "bg-gray-50 text-gray-900"
-                      : "text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+                      ? "bg-surface-muted text-heading"
+                      : "text-body hover:bg-surface-muted hover:text-heading"
                   }`}
                 >
                   {t("nav.calculator")}
                 </Link>
-                <div className="rounded-xl border border-gray-200 bg-gray-50 p-1">
-                  <p className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-widest text-gray-400">
+                <div className="rounded-xl border border-control-border bg-surface-muted p-1">
+                  <p className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-widest text-subtle">
                     {t("nav.langAriaLabel")}
                   </p>
-                  <div role="group" aria-label={t("nav.langAriaLabel")} className="flex gap-1 rounded-lg bg-white p-0.5">
+                  <div role="group" aria-label={t("nav.langAriaLabel")} className="flex gap-1 rounded-lg bg-surface p-0.5">
                     {((isCadastruRoute || isBuyRentRoute) ? ["ro", "ru", "en"] : ["ro", "ru"]).map((language) => (
                       <button
                         key={language}
                         type="button"
                         onClick={() => handleLangChange(language)}
                         aria-pressed={lang === language}
-                        className={`h-9 flex-1 cursor-pointer rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary ${lang === language ? "bg-gray-50 text-gray-900 shadow-sm" : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"}`}
+                        className={`h-9 flex-1 cursor-pointer rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary ${lang === language ? "bg-surface-muted text-heading shadow-sm" : "text-muted hover:bg-surface-muted hover:text-heading"}`}
                       >
                         {language.toUpperCase()}
                       </button>

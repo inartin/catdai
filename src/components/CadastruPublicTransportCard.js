@@ -123,7 +123,7 @@ export default function CadastruPublicTransportCard({ transport, loading, unavai
                           <span aria-hidden={route.locked || undefined} className={`block ${route.locked ? "select-none blur-sm" : ""}`}>
                             <span
                               className="inline-flex h-12 min-w-12 items-center justify-center rounded-lg bg-emerald-950 px-2 text-[1.75rem] leading-none font-semibold text-white tabular-nums"
-                              style={{ fontFamily: 'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace' }}
+                              style={{ fontFamily: 'var(--theme-font-transport-number)' }}
                             >
                               {route.ref}
                             </span>

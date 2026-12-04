@@ -218,7 +218,7 @@ export default function PaddlePaymentSuccessPage() {
   const localizedStatus = order?.status ? t(PAYMENT_STATUS_KEYS[order.status] || "payment.orderStatusUnknown") : "";
 
   return (
-    <div className="min-h-screen bg-[#f7f8f5] text-gray-950">
+    <div className="min-h-screen bg-checkout-background text-gray-950">
       <header className="border-b border-gray-100 bg-white sticky top-0 z-50">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <Link href={paymentAppLink("/")} aria-label={t("nav.homeAriaLabel")} className="flex items-center gap-3">

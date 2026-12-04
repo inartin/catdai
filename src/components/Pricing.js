@@ -146,9 +146,9 @@ function PriceCard({ plan, featured = false, active = false, checkoutState, onCh
     <article
       className={`relative flex h-full flex-col rounded-2xl bg-white p-6 transition-shadow duration-200 ${
         active
-          ? "border-2 border-primary shadow-[0_20px_50px_-18px_rgba(46,125,50,0.35)]"
+          ? "border-2 border-primary shadow-(--theme-shadow-pricing-featured)"
           : featured
-          ? "border-2 border-primary shadow-[0_24px_60px_-12px_rgba(46,125,50,0.3)]"
+          ? "border-2 border-primary shadow-(--theme-shadow-pricing-popular)"
           : "border border-gray-200 shadow-sm hover:shadow-md"
       }`}
     >

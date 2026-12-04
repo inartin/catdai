@@ -16,13 +16,13 @@ const REAL_ESTATE_IMAGE = "/images/cd-imobil.webp";
 const CHISINAU_DISTRICTS = DISTRICTS_BY_CITY["Chișinău"] || [];
 const MARKET_SERIES = {
   constructii_noi: {
-    line: "#059669",
+    line: "var(--theme-chart-market-series)",
     textClass: "text-emerald-700",
     unitClass: "text-emerald-700/60",
     chipClass: "bg-emerald-50 text-emerald-700",
   },
   secundar: {
-    line: "#2563eb",
+    line: "var(--theme-market-chart-resale)",
     textClass: "text-blue-700",
     unitClass: "text-blue-700/60",
     chipClass: "bg-blue-50 text-blue-700",
@@ -85,8 +85,8 @@ function LivePricePanel({ t, priceData }) {
             <span
               className="absolute h-1.5 w-1.5 rounded-full"
               style={{
-                backgroundColor: "#22c55e",
-                boxShadow: "0 0 6px 2px rgba(34, 197, 94, 0.45), 0 0 12px 4px rgba(34, 197, 94, 0.18)",
+                backgroundColor: "var(--theme-market-live-dot)",
+                boxShadow: "var(--theme-shadow-market-live-dot)",
                 animation: "live-glow 2s ease-in-out infinite",
               }}
             />
@@ -273,7 +273,7 @@ function MobileSeriesChart({ item, lang, price }) {
             role="img"
             aria-label={item.label}
           >
-            <line x1={padding} y1={height - padding} x2={width - rightPadding} y2={height - padding} stroke="#111827" strokeOpacity="0.08" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+            <line x1={padding} y1={height - padding} x2={width - rightPadding} y2={height - padding} stroke="var(--theme-market-chart-baseline)" strokeOpacity="0.08" strokeWidth="1" vectorEffect="non-scaling-stroke" />
             <polyline
               points={coords}
               fill="none"
@@ -378,8 +378,8 @@ function MobileMarketTrendPanel({ t, lang, priceData, trendData }) {
               <span
                 className="absolute h-1.5 w-1.5 rounded-full"
                 style={{
-                  backgroundColor: "#22c55e",
-                  boxShadow: "0 0 6px 2px rgba(34, 197, 94, 0.45), 0 0 12px 4px rgba(34, 197, 94, 0.18)",
+                  backgroundColor: "var(--theme-market-live-dot)",
+                  boxShadow: "var(--theme-shadow-market-live-dot)",
                   animation: "live-glow 2s ease-in-out infinite",
                 }}
               />
@@ -546,7 +546,7 @@ function LandingTrendCharts({ t, lang, trendData, showLogo = false }) {
           role="img"
           aria-label={t("categories.trendPeriod")}
         >
-          <line x1={padding} y1={height - padding} x2={width - rightPadding} y2={height - padding} stroke="#111827" strokeOpacity="0.08" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+          <line x1={padding} y1={height - padding} x2={width - rightPadding} y2={height - padding} stroke="var(--theme-market-chart-baseline)" strokeOpacity="0.08" strokeWidth="1" vectorEffect="non-scaling-stroke" />
           {chartSeries.map((item) => (
             <polyline
               key={item.key}

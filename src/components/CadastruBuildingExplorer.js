@@ -1,5 +1,6 @@
 "use client";
 
+import { map as MAP_COLORS } from "../theme/runtime.mjs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -131,7 +132,7 @@ export default function CadastruBuildingExplorer({ formAddress, apartmentNumber,
         attributionControl: { compact: true, customAttribution: '<a href="https://map.md/" target="_blank" rel="noopener noreferrer">© map.md</a>' },
       });
       activeMap.current = map;
-      mapMarker.current = new gl.Marker({ color: "#047857", scale: 0.7 });
+      mapMarker.current = new gl.Marker({ color: MAP_COLORS.marker, scale: 0.7 });
       map.addControl(new gl.NavigationControl({ showCompass: true }), "top-right");
       const attribution = map.getContainer().querySelector(".maplibregl-ctrl-attrib");
       attribution?.classList.remove("maplibregl-compact-show");

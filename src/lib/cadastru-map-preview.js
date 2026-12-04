@@ -1,3 +1,4 @@
+import { map as MAP_COLORS } from "../theme/runtime.mjs";
 import crypto from "node:crypto";
 import sharp from "sharp";
 import { cadastruMapFeatures, cadastruMapLocation } from "@/lib/cadastru-map";
@@ -79,7 +80,7 @@ async function background(view) {
     })());
   }
   const tiles = (await Promise.allSettled(requests)).filter((result) => result.status === "fulfilled").map((result) => result.value);
-  const mosaic = await sharp({ create: { width, height, channels: 3, background: "#d1d5db" } })
+  const mosaic = await sharp({ create: { width, height, channels: 3, background: MAP_COLORS.background } })
     .composite(tiles).png().toBuffer();
   return sharp(mosaic).extract({ left: view.left - minX * TILE_SIZE, top: view.top - minY * TILE_SIZE,
     width: WIDTH, height: HEIGHT }).png().toBuffer();
@@ -92,12 +93,12 @@ function outlines(features, view, location) {
       const [x, y] = project(point, view.zoom);
       return `${index ? "L" : "M"}${(x - view.left).toFixed(2)},${(y - view.top).toFixed(2)}`;
     }).join(" ") + "Z").join(" ")).join(" ");
-    const color = feature.properties.kind === "building" ? "#fbbf24" : "#34d399";
+    const color = feature.properties.kind === "building" ? MAP_COLORS.building : MAP_COLORS.land;
     return `<path d="${d}" fill="${color}" fill-opacity="0.35" fill-rule="evenodd" stroke="${color}" stroke-width="7"/>`;
   });
   if (!features.length && location) {
     const [x, y] = project([location.longitude, location.latitude], view.zoom);
-    paths.push(`<circle cx="${(x - view.left).toFixed(2)}" cy="${(y - view.top).toFixed(2)}" r="14" fill="#047857" stroke="white" stroke-width="4"/>`);
+    paths.push(`<circle cx="${(x - view.left).toFixed(2)}" cy="${(y - view.top).toFixed(2)}" r="14" fill="${MAP_COLORS.marker}" stroke="${MAP_COLORS.outline}" stroke-width="4"/>`);
   }
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}">${paths.join("")}</svg>`);
 }

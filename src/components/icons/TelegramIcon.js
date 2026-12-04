@@ -15,7 +15,7 @@ const Icon = ({ size = 18, width, height, ...props }) => (
             strokeWidth="0.1"
             strokeLinecap="round"
             strokeLinejoin="round"
-            fill={props.stroke ?? "#1997CA"}
+            fill={props.stroke ?? "var(--brand-telegram)"}
         />
     </svg>
 );

@@ -302,9 +302,9 @@ export default function ActiveUsersChart({
             >
               <defs>
                 <linearGradient id="activeUsersGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#4f46e5" stopOpacity="0.28" />
-                  <stop offset="90%" stopColor="#4f46e5" stopOpacity="0.01" />
-                  <stop offset="100%" stopColor="#4f46e5" stopOpacity="0" />
+                  <stop offset="0%" stopColor="var(--admin-activity-users-series)" stopOpacity="0.28" />
+                  <stop offset="90%" stopColor="var(--admin-activity-users-series)" stopOpacity="0.01" />
+                  <stop offset="100%" stopColor="var(--admin-activity-users-series)" stopOpacity="0" />
                 </linearGradient>
               </defs>
 
@@ -318,7 +318,7 @@ export default function ActiveUsersChart({
                       y1={y}
                       x2={width - padding.right}
                       y2={y}
-                      stroke="#e2e8f0"
+                      stroke="var(--admin-text)"
                       strokeDasharray="4 4"
                       strokeWidth="1"
                       className="dark:stroke-slate-800"
@@ -345,7 +345,7 @@ export default function ActiveUsersChart({
                 <path
                   d={regLinePath}
                   fill="none"
-                  stroke="#10b981"
+                  stroke="var(--admin-success)"
                   strokeWidth="1.5"
                   strokeDasharray="4 3"
                   pointerEvents="none"
@@ -358,7 +358,7 @@ export default function ActiveUsersChart({
                 <path
                   d={linePath}
                   fill="none"
-                  stroke="#4f46e5"
+                  stroke="var(--admin-activity-users-series)"
                   strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -374,7 +374,7 @@ export default function ActiveUsersChart({
                   y1={padding.top}
                   x2={activePoint.x}
                   y2={bottomY}
-                  stroke="#6366f1"
+                  stroke="var(--admin-accent)"
                   strokeWidth="1.5"
                   strokeDasharray="3 3"
                   pointerEvents="none"
@@ -397,7 +397,7 @@ export default function ActiveUsersChart({
                           y1={bottomY}
                           x2={p.x}
                           y2={bottomY + 5}
-                          stroke="#cbd5e1"
+                          stroke="var(--admin-activity-cursor)"
                           strokeWidth="1"
                           className="dark:stroke-slate-700"
                         />
@@ -426,8 +426,8 @@ export default function ActiveUsersChart({
                         cx={p.x}
                         cy={p.yReg}
                         r={isHovered ? 4 : 2.5}
-                        fill="#10b981"
-                        stroke="#ffffff"
+                        fill="var(--admin-success)"
+                        stroke="var(--admin-activity-point)"
                         strokeWidth="1"
                         pointerEvents="none"
                       />
@@ -438,8 +438,8 @@ export default function ActiveUsersChart({
                       cx={p.x}
                       cy={p.y}
                       r={isHovered ? 5.5 : 3.5}
-                      fill="#4f46e5"
-                      stroke="#ffffff"
+                      fill="var(--admin-activity-users-series)"
+                      stroke="var(--admin-activity-point)"
                       strokeWidth={isHovered ? 2.5 : 1.5}
                       pointerEvents="none"
                       className="transition-all duration-150 dark:stroke-slate-900"

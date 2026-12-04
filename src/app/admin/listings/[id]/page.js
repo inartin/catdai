@@ -140,8 +140,8 @@ function PriceHistoryChart({ history, currency }) {
         >
           <defs>
             <linearGradient id="price-history-fill" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="#16a34a" stopOpacity="0.18" />
-              <stop offset="100%" stopColor="#16a34a" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--admin-listing-chart-series)" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="var(--admin-listing-chart-series)" stopOpacity="0" />
             </linearGradient>
           </defs>
           {gridValues.map((value) => {
@@ -153,7 +153,8 @@ function PriceHistoryChart({ history, currency }) {
                   x2={width - padding.right}
                   y1={y}
                   y2={y}
-                  stroke="#e5e7eb"
+                  className="listing-chart-grid"
+                  stroke="var(--admin-listing-chart-grid)"
                 />
                 <text
                   x={padding.left - 12}
@@ -168,9 +169,10 @@ function PriceHistoryChart({ history, currency }) {
           })}
           <polygon points={areaPoints} fill="url(#price-history-fill)" />
           <polyline
+            className="listing-chart-series"
             points={linePoints}
             fill="none"
-            stroke="#16a34a"
+            stroke="var(--admin-listing-chart-series)"
             strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -178,11 +180,12 @@ function PriceHistoryChart({ history, currency }) {
           {plotted.map((point, index) => (
             <g key={point.id || `${point.date}-${index}`}>
               <circle
+                className={index === plotted.length - 1 ? "listing-chart-series listing-chart-latest" : "listing-chart-series"}
                 cx={point.x}
                 cy={point.y}
                 r={index === plotted.length - 1 ? 5 : 4}
-                fill={index === plotted.length - 1 ? "#15803d" : "#ffffff"}
-                stroke="#16a34a"
+                fill={index === plotted.length - 1 ? "var(--admin-listing-chart-latest)" : "var(--admin-listing-chart-point)"}
+                stroke="var(--admin-listing-chart-series)"
                 strokeWidth="2"
               />
               <title>

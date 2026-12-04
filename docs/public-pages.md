@@ -65,4 +65,4 @@ Implemented.
 - `src/components/Navbar.js`
 - `src/components/Footer.js`
 - `src/components/CookieBanner.js`
-- `src/app/manifest.json`
+- `src/app/manifest.json/route.js`

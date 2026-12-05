@@ -720,6 +720,7 @@ export async function persistCadastruRecord(payload, options = {}) {
 function recordEntry(row) {
   return {
     payload: row.shared_building_number ? apartmentPayload(hydratePayloadFromRecord(row)) : hydratePayloadFromRecord(row),
+    city: row.city ?? null,
     ...(row.shared_building_number ? { buildingNumber: row.shared_building_number } : {}),
     lookupSource: normalizeLookupSource(row.lookup_source),
     resultType: normalizeResultType(row.result_type),
@@ -786,20 +787,27 @@ async function composeParcelEntry(entry, options) {
 
 export async function getCadastruRecordByNumber(cadastralNumber, options = {}) {
   const cached = await readCadastruCache("number", cadastralNumber, options);
-  if (cached && !hasDerivedIdentity(cached.payload) && (!options.requireDetailPayload || !isAddressResolverOnlyRecord({ raw_payload: cached.payload }))) {
-    return composeParcelEntry(await composeBuildingEntry(cached), options);
-  }
-  if (!isCadastruDbEnabled()) return null;
+  const cachedEntry = cached && !hasDerivedIdentity(cached.payload)
+    && (!options.requireDetailPayload || !isAddressResolverOnlyRecord({ raw_payload: cached.payload })) ? cached : null;
+  const compose = async (entry) => entry && composeParcelEntry(await composeBuildingEntry(entry), options);
+  // Older parcel cache entries omitted the structured city from the saved record.
+  const needsSavedCity = options.includeSavedCity && cachedEntry && !Object.hasOwn(cachedEntry, "city")
+    && (cachedEntry.payload.lands?.length || cachedEntry.payload.buildings?.length);
+  if (!isCadastruDbEnabled() || (cachedEntry && !needsSavedCity)) return compose(cachedEntry);
   try {
     const row = await findRecordByNumber(cadastralNumber);
-    if (!row || hasDerivedIdentity(row) || hasDerivedIdentity(row.raw_payload) || (!options.allowExpired && !isFreshCadastru(recordExpiry(row)))) return null;
-    if (options.requireDetailPayload && isAddressResolverOnlyRecord(row)) return null;
+    if (!row || hasDerivedIdentity(row) || hasDerivedIdentity(row.raw_payload)
+      || (!options.allowExpired && !isFreshCadastru(recordExpiry(row)))
+      || (options.requireDetailPayload && isAddressResolverOnlyRecord(row))) return compose(cachedEntry);
     const entry = recordEntry(row);
+    if (cachedEntry && Date.parse(cachedEntry.fetchedAt) > Date.parse(entry.fetchedAt)) {
+      return await compose({ ...cachedEntry, city: entry.city });
+    }
     await writeCadastruCache("number", cadastralNumber, entry);
-    return composeParcelEntry(await composeBuildingEntry(entry), options);
+    return await compose(entry);
   } catch (error) {
     logDbError("number lookup failed", error);
-    return null;
+    return compose(cachedEntry);
   }
 }
 
@@ -923,7 +931,7 @@ export async function persistCadastruAddressResult(payload, options = {}) {
           .filter(building => isParcelBuilding(property.cadastral_number, building.cadastral_number)) } : {}),
       };
       const saved = await persistCadastruRecord(individual, { ...options, skipAddressAlias: true, countLookup: false });
-      if (!saved) await writeCadastruCache("number", property.cadastral_number, { ...entry, payload: individual });
+      if (!saved) await writeCadastruCache("number", property.cadastral_number, { ...entry, city: null, payload: individual });
     }
   }
   if (payload.buildings?.length) {

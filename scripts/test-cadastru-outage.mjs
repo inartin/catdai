@@ -253,4 +253,23 @@ allowed = false;
 data = await (await lookup({ cadastral_number: construction })).json();
 assert.equal(data.buildings.length, 3);
 assert.notEqual(data.buildings[0].estimated_value_lei, "20 747", "preview masks retained registry values");
+
+const parcel = "3153208.081";
+const savedAddress = "22, Strada Luceafărul, Stăuceni, Municipiul Chișinău, MD-4839, Moldova";
+await storage.persistCadastruRecord({ cadastral_number: parcel, source: "geodata_wfs", matched_address: savedAddress,
+  lands: [{ cadastral_number: parcel, address: savedAddress, area_m2: "607" }] },
+  { structuredAddress: { city: "Stăuceni" }, officialFetch: true });
+const legacyParcelEntry = await caching.readCadastruCache("number", parcel);
+delete legacyParcelEntry.city;
+await caching.writeCadastruCache("number", parcel, legacyParcelEntry);
+const beforeParcelLookups = fetches;
+for (const cacheState of ["legacy cache", "warmed cache"]) {
+  data = await (await lookup({ cadastral_number: parcel })).json();
+  assert.equal(data.address_locality, "Stăuceni", cacheState);
+  assert.match(data.lands[0].address, /^Stăuceni, str\. Exemplu/);
+  assert(!JSON.stringify(data).includes("Luceafărul"), "only the locality is public");
+}
+assert.equal(fetches, beforeParcelLookups, "saved locality needs no provider lookup");
+assert.equal((await caching.readCadastruCache("number", parcel)).city, "Stăuceni");
+console.log("Parcel-number preview shows the saved Stăuceni locality with the rest of the address masked.");
 console.log("Outage checks passed: masking, purchase eligibility, early refresh, registry recovery and construction parcel upgrades.");

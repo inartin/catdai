@@ -490,7 +490,8 @@ async function handlePost(request) {
   const [creditCheck, stored] = await Promise.all([
     checkFeatureAccess({ userId: access.user_id, featureKey: CADASTRU_LOOKUP_FEATURE_KEY,
       idempotencyKey: creditIdempotencyKey }),
-    skipCache ? null : getCadastruRecordByNumber(trimmed, { requireDetailPayload: true, allowExpired: true }),
+    skipCache ? null : getCadastruRecordByNumber(trimmed, { requireDetailPayload: true, allowExpired: true,
+      includeSavedCity: previewOptions.maskAddress }),
   ]);
 
   let lookupSource = null;
@@ -507,6 +508,7 @@ async function handlePost(request) {
     });
   };
   const respondWithCadastralPayload = async (payload, options = {}) => {
+    let savedCity = options.savedCity;
     // Save the unmasked official response even when the viewer has no credit.
     if (options.officialFetch) {
       const saved = await persistCadastruRecord(payload, {
@@ -517,7 +519,9 @@ async function handlePost(request) {
         officialFetch: true,
       });
       if (saved) {
-        const entry = await getCadastruRecordByNumber(trimmed, { allowExpired: true });
+        const entry = await getCadastruRecordByNumber(trimmed, { allowExpired: true,
+          includeSavedCity: previewOptions.maskAddress });
+        savedCity = entry?.city ?? savedCity;
         payload = normalizeCadastralPayload(entry ? withCadastruFreshness(entry) : saved, trimmed, access.tier);
       }
       if (!saved) {
@@ -530,7 +534,7 @@ async function handlePost(request) {
     }
     const evaluationToken = await recordCadastruSearch(payload, null, options.cached ? "cache" : null);
     if (!creditCheck.allowed) {
-      const preview = buildCadastruPreviewPayload(payload, creditCheck.reason || "no_credit", previewOptions);
+      const preview = buildCadastruPreviewPayload(payload, creditCheck.reason || "no_credit", { ...previewOptions, savedCity });
       const res = NextResponse.json({ ...preview, cadastru_evaluation_token: evaluationToken });
       res.headers.set("X-RateLimit-Remaining", String(remaining));
       return res;
@@ -556,7 +560,7 @@ async function handlePost(request) {
         },
       });
     if (!creditUsage.allowed) {
-      const preview = buildCadastruPreviewPayload(payload, creditUsage.reason || "no_credit", previewOptions);
+      const preview = buildCadastruPreviewPayload(payload, creditUsage.reason || "no_credit", { ...previewOptions, savedCity });
       const res = NextResponse.json({ ...preview, cadastru_evaluation_token: evaluationToken });
       res.headers.set("X-RateLimit-Remaining", String(remaining));
       return res;
@@ -598,7 +602,8 @@ async function handlePost(request) {
     lookupSource = stored.lookupSource;
     return respondWithCadastralPayload(
       normalizeCadastralPayload(withCadastruFreshness(stored), trimmed, access.tier),
-      { cached: true, countLookup: true, resultType: classifyCadastralResult(stored.payload), expiresAt: stored.expiresAt }
+      { cached: true, countLookup: true, resultType: classifyCadastralResult(stored.payload), expiresAt: stored.expiresAt,
+        savedCity: stored.city }
     );
   };
   if (stored && !needsConstructionParcel) {

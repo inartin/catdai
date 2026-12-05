@@ -47,7 +47,7 @@ function maskPropertyCollection(items, displayAddress, construction = false) {
   });
 }
 
-function addressLocality(payload) {
+function addressLocality(payload, savedCity) {
   const addresses = [payload?.apartment?.address, payload?.building?.address,
     payload?.matched_address, payload?.building_address, payload?.geocoded_address,
     payload?.resolved_address, payload?.request_address, payload?.location?.display_name,
@@ -55,7 +55,7 @@ function addressLocality(payload) {
     ...(Array.isArray(payload?.buildings) ? payload.buildings : []).map((item) => item?.address)];
   return addresses.map(resolveCadastruCityFromAddress).find(Boolean)
     || [payload?.location?.village, payload?.location?.town, payload?.location?.city,
-      payload?.form_fields?.city, payload?.parsed_input?.city].map(resolveCadastruSupportedCity).find(Boolean)
+      payload?.form_fields?.city, payload?.parsed_input?.city, savedCity].map(resolveCadastruSupportedCity).find(Boolean)
     || null;
 }
 
@@ -141,7 +141,7 @@ export function buildCadastruPreviewPayload(payload, reason = "no_credit", optio
     if (token) preview.checkout_property = token;
   }
   if (options?.maskAddress !== true) return preview;
-  const locality = addressLocality(payload);
+  const locality = addressLocality(payload, options.savedCity);
   const placeholder = [locality, "str. Exemplu 10, ap. 1"].filter(Boolean).join(", ");
   return {
     ...maskAddresses(preview, placeholder),

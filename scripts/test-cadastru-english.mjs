@@ -64,7 +64,10 @@ const mocks={react:React,'react/jsx-runtime':jsxRuntime,
   '@/lib/cadastru-value-labels':{cadastruValueLabel},
   '@/lib/cadastru-property-details': { cadastruDisplayAddress, cadastruPropertyDetails, cadastruReportBlockedByRegistry, hasDuplicateFootprintArea, isCadastruNonResidential },
   '@/lib/paid-feature-usage': { buildFeatureCreditRequiredPayload: () => ({ purchase: { product_key: 'cadastru_lookup_single' } }) },
-  '@/lib/cadastru-supported-cities': { resolveCadastruCityFromAddress: () => null, resolveCadastruSupportedCity: () => null },
+  '@/lib/cadastru-supported-cities': {
+    resolveCadastruCityFromAddress: (address) => address?.startsWith("mun. Chișinău,") ? "Chișinău" : null,
+    resolveCadastruSupportedCity: (city) => city === "Stăuceni" ? city : null,
+  },
   '@/lib/cadastru-map': { cadastruMapLocation: () => null, redactCadastruMapData: (value) => value },
   '@/lib/cadastru-checkout': { sealCadastruCheckoutAddress },
   '@/lib/maib/purchase.mjs':{maibProductTitle,MAIB_FEATURE_LABELS:{cadastru_lookup:'pricing.featureCadastru'}},
@@ -169,6 +172,7 @@ for (const text of ["0.14", "8 325 737", "Commercial", "Access road", "Position 
   "Overall traffic intensity", "Electricity supply", "Total interior area", "556.7"]) assert(parcelHtml.includes(text), text);
 assert.match(parcelHtml, /0\.14<\/span><span[^>]*> ha<\/span>/);
 const parcelPreview = buildCadastruPreviewPayload(commercialParcel, "no_credit", { maskAddress: true });
+assert.equal(parcelPreview.address_locality, "Chișinău");
 assert.equal(parcelPreview.lands[0].area, "|||||||| ha");
 assert.equal(parcelPreview.lands[0].cadastral_number, "||".repeat(commercialParcel.lands[0].cadastral_number.length));
 assert.equal(parcelPreview.lands[0].utilities.water, "||||");
@@ -184,6 +188,17 @@ assert(!parcelHtml.includes("blur-sm"));
 const parcelDetails = cadastruPropertyDetails(commercialParcel, { lang: "en", t });
 const lockedParcelDetails = cadastruPropertyDetails(parcelPreview, { lang: "en", t, locked: true });
 const lockedParcelHtml = renderToStaticMarkup(React.createElement(card, { cadastral: parcelPreview }));
+assert.match(lockedParcelHtml, /Chișinău, <span class="[^"]*blur-sm/);
+assert(!lockedParcelHtml.includes("Decebal"));
+
+const localityOnlyParcel = { cadastral_number: "3153208.081", form_fields: { city: "Stăuceni" },
+  lands: [{ cadastral_number: "3153208.081", area: "0.14 ha" }] };
+const localityOnlyPreview = buildCadastruPreviewPayload(localityOnlyParcel, "no_credit", { maskAddress: true });
+assert.equal(localityOnlyPreview.address_locality, "Stăuceni");
+const localityOnlyHtml = renderToStaticMarkup(React.createElement(card, { cadastral: localityOnlyPreview }));
+assert.match(localityOnlyHtml, />Stăuceni<\/p>/);
+assert(!localityOnlyHtml.includes("Exemplu"));
+
 const paidShopDetails = cadastruPropertyDetails(shop, { lang: "en", t });
 const lockedShopHtml = renderToStaticMarkup(React.createElement(card, { cadastral: preview }));
 

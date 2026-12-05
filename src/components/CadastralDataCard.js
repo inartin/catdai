@@ -69,7 +69,7 @@ export default function CadastralDataCard({
   const detailValueClass = "min-w-0 break-words text-right font-medium text-gray-900";
   const hasLockedDetails = locked || cadastral.locked_sections?.cadastru_details === true;
   const isAddressLocked = hasLockedDetails && cadastral.locked_sections?.address === true;
-  const locality = cadastral.address_locality;
+  const locality = isAddressLocked ? cadastral.address_locality : null;
   const addressDetail = locality && displayAddress?.startsWith(`${locality}, `)
     ? displayAddress.slice(locality.length + 2) : displayAddress;
   const showLockedRevealButton = Boolean(showRevealButton && hasLockedDetails && onLockedClick);
@@ -168,14 +168,16 @@ export default function CadastralDataCard({
           </div>
         )}
 
-        {displayAddress && (
+        {(displayAddress || locality) && (
           <p className="text-base text-gray-600">
             {isAddressLocked ? <>
-              {locality ? `${locality}, ` : null}
-              <span className={lockedValueClass} {...lockedActionProps}
-                aria-label={onLockedClick ? t("cadastru.payToUnlock") : undefined}>
-                {addressDetail}
-              </span>
+              {locality && addressDetail ? `${locality}, ` : locality}
+              {addressDetail && (
+                <span className={lockedValueClass} {...lockedActionProps}
+                  aria-label={onLockedClick ? t("cadastru.payToUnlock") : undefined}>
+                  {addressDetail}
+                </span>
+              )}
             </> : displayAddress}
           </p>
         )}

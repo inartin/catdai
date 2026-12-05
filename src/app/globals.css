@@ -133,12 +133,6 @@ body {
   outline: none;
 }
 
-.footer-payment-systems img {
-  border-radius: 2px;
-  background-color: var(--theme-brand-mark-background);
-  box-shadow: 0 0 0 3px var(--theme-brand-mark-background);
-}
-
 :root:not([data-theme="dark"]) [data-appearance-option="light"] .footer-appearance-icon,
 :root[data-theme="dark"] [data-appearance-option="dark"] .footer-appearance-icon {
   @apply bg-surface text-primary-dark shadow-xs ring-1 ring-control-border/60;

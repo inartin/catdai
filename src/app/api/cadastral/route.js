@@ -481,6 +481,11 @@ async function handlePost(request) {
   const trimmed = validation.value;
   const skipCache = body?.skip_cache === true || body?.skipcache === true;
   const maskPreviewCadastralNumber = cadastruSearchType === "address" || body?.preview_origin === "address";
+  const previewOptions = {
+    maskCadastralNumber: maskPreviewCadastralNumber,
+    maskAddress: !maskPreviewCadastralNumber,
+    checkoutNumber: maskPreviewCadastralNumber ? null : trimmed,
+  };
   const creditIdempotencyKey = makeCadastruLookupUsageKey(trimmed);
   const [creditCheck, stored] = await Promise.all([
     checkFeatureAccess({ userId: access.user_id, featureKey: CADASTRU_LOOKUP_FEATURE_KEY,
@@ -525,10 +530,7 @@ async function handlePost(request) {
     }
     const evaluationToken = await recordCadastruSearch(payload, null, options.cached ? "cache" : null);
     if (!creditCheck.allowed) {
-      const preview = buildCadastruPreviewPayload(payload, creditCheck.reason || "no_credit", {
-        maskCadastralNumber: maskPreviewCadastralNumber,
-        maskAddress: !maskPreviewCadastralNumber,
-      });
+      const preview = buildCadastruPreviewPayload(payload, creditCheck.reason || "no_credit", previewOptions);
       const res = NextResponse.json({ ...preview, cadastru_evaluation_token: evaluationToken });
       res.headers.set("X-RateLimit-Remaining", String(remaining));
       return res;
@@ -554,10 +556,7 @@ async function handlePost(request) {
         },
       });
     if (!creditUsage.allowed) {
-      const preview = buildCadastruPreviewPayload(payload, creditUsage.reason || "no_credit", {
-        maskCadastralNumber: maskPreviewCadastralNumber,
-        maskAddress: !maskPreviewCadastralNumber,
-      });
+      const preview = buildCadastruPreviewPayload(payload, creditUsage.reason || "no_credit", previewOptions);
       const res = NextResponse.json({ ...preview, cadastru_evaluation_token: evaluationToken });
       res.headers.set("X-RateLimit-Remaining", String(remaining));
       return res;
@@ -636,10 +635,7 @@ async function handlePost(request) {
       if (partial) {
         // Building-only fallback never consumes a full apartment lookup credit.
         return NextResponse.json(creditCheck.allowed ? partial
-          : buildCadastruPreviewPayload(partial, creditCheck.reason || "no_credit", {
-            maskCadastralNumber: maskPreviewCadastralNumber,
-            maskAddress: !maskPreviewCadastralNumber,
-          }));
+          : buildCadastruPreviewPayload(partial, creditCheck.reason || "no_credit", previewOptions));
       }
     }
     const details = {

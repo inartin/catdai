@@ -171,66 +171,57 @@ function buildValuationPrefill(cadastral, addressDistrict) {
   return params;
 }
 
-function CadastruPdfSaveButton({ ready, locked, identity, accessToken, checkoutPath, purchaseOffer }) {
+function requestCadastruPdf(body, accessToken, signal) {
+  return fetch("/api/cadastru/pdf", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+    body,
+    signal,
+  });
+}
+
+function CadastruPdfSaveButton({ ready, identity, accessToken }) {
   const { lang, t } = useTranslation();
   const [request, setRequest] = useState(null);
-  const [purchase, setPurchase] = useState(null);
   const [error, setError] = useState(false);
   const started = useRef(null);
 
-  const handleSavePdf = (useCredit = false) => {
+  const handleSavePdf = () => {
     if (request) return;
     setError(false);
-    if (locked || (!accessToken && !identity.share_slug)) {
-      setPurchase({});
-      return;
-    }
-    setPurchase(null);
-    setRequest({ useCredit, checked: useCredit });
+    setRequest({ ...identity, lang });
   };
 
   useEffect(() => {
-    if (!request || started.current === request || (request.checked && !ready)) return;
+    if (!request || !ready || started.current === request) return;
     started.current = request;
 
     async function savePdf() {
       try {
-        const response = await fetch("/api/cadastru/pdf", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
-          body: JSON.stringify({ ...identity, lang, check_only: !ready, use_paid_credit: request.useCredit }),
-        });
-        if (response.status === 402) {
-          setPurchase(await response.json());
-        } else if (!response.ok) {
-          throw new Error("PDF unavailable");
-        } else if (!ready) {
-          setRequest({ checked: true });
-          return;
-        } else {
-          const url = URL.createObjectURL(await response.blob());
-          const link = document.createElement("a");
-          link.href = url;
-          link.download = response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1] || "catdai-cadastru.pdf";
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-        }
+        const response = await requestCadastruPdf(JSON.stringify(request), accessToken);
+        if (!response.ok) throw new Error("PDF unavailable");
+        const url = URL.createObjectURL(await response.blob());
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1] || "catdai-cadastru.pdf";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       } catch {
         setError(true);
       }
       setRequest(null);
     }
     void savePdf();
-  }, [accessToken, identity, lang, ready, request]);
+  }, [accessToken, ready, request]);
 
   return (
     <div className="min-w-0">
       <button
         type="button"
         data-cadastru-save-pdf
-        onClick={() => handleSavePdf()}
+        onClick={handleSavePdf}
         disabled={Boolean(request)}
         aria-busy={Boolean(request)}
         className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-2.5 py-2.5 text-sm font-semibold text-emerald-800 shadow-sm transition hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 max-sm:w-full max-sm:min-w-0"
@@ -243,17 +234,6 @@ function CadastruPdfSaveButton({ ready, locked, identity, accessToken, checkoutP
         <span className="min-w-0 truncate">{t(request ? (ready ? "cadastru.savingPdf" : "cadastru.pdfPreparing") : "cadastru.savePdf")}</span>
       </button>
       {error && <p role="alert" className="mt-1 max-w-48 text-xs text-red-700">{t("cadastru.pdfError")}</p>}
-      <AuthRequiredModal open={Boolean(purchase)} onClose={() => setPurchase(null)} showAuthOptions={false} variant="paywall">
-        {purchase && <>
-          <FeaturePricingAction offer={purchaseOffer} variant="paywall" trackPopupOpen checkoutPath={checkoutPath} />
-          {purchase.paid_credit_available && (
-            <button type="button" onClick={() => handleSavePdf(true)}
-              className="mt-4 min-h-11 w-full cursor-pointer rounded-xl border border-emerald-200 px-4 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">
-              {t("cadastru.pdfUsePaidCredit")}
-            </button>
-          )}
-        </>}
-      </AuthRequiredModal>
     </div>
   );
 }
@@ -410,6 +390,9 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
     for (const key of ['lookup_id', 'source', 'skipcache']) {
       if (!destination.searchParams.has(key) && current.searchParams.has(key)) destination.searchParams.set(key, current.searchParams.get(key));
     }
+    if (checkoutProductKey === 'cadastru_lookup_single' && state.data?.checkout_property) {
+      destination.searchParams.set('checkout_property', state.data.checkout_property);
+    }
     window.location.assign(featureCheckoutUrl(checkoutProductKey, lang, destination.href));
   };
   const [device, setDevice] = useState({ isMobile: false, isIOS: false });
@@ -441,6 +424,30 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
       : "")
     : "");
   const nearbyNumber = cadastralNumber || (!state.data?.locked_sections?.cadastral_number ? state.data?.cadastral_number : "") || "";
+  const pdfAccessToken = shareSlug ? undefined : session?.access_token;
+  const pdfAddress = state.data?.resolved_address || nearbyAddress;
+  const pdfIdentity = shareSlug ? { share_slug: shareSlug }
+    : { cadastral_number: nearbyNumber, address: pdfAddress };
+  const pdfCheckBody = !authLoading && !state.loading && state.data && !state.data.error && !isLockedPreview
+    && state.data.full_access !== false
+    && (shareSlug ? state.shareSlug === shareSlug : pdfAccessToken && (nearbyNumber || pdfAddress))
+    ? JSON.stringify({ ...pdfIdentity, check_only: true }) : "";
+  const [pdfAccess, setPdfAccess] = useState(null);
+
+  useEffect(() => {
+    if (!pdfCheckBody) return;
+    const controller = new AbortController();
+    const recordAccess = (allowed) => {
+      if (!controller.signal.aborted) {
+        setPdfAccess({ body: pdfCheckBody, token: pdfAccessToken, allowed });
+      }
+    };
+    requestCadastruPdf(pdfCheckBody, pdfAccessToken, controller.signal)
+      .then((response) => recordAccess(response.ok))
+      .catch(() => recordAccess(false));
+    return () => controller.abort();
+  }, [pdfAccessToken, pdfCheckBody]);
+
   const nearbyKey = `${shareSlug}|${nearbyAddress || nearbyNumber}|${isAuthenticated ? "authenticated" : "anonymous"}|${skipCache}|${state.fallbackAddress ? "address-fallback" : "result"}`;
   const nearbyData = nearbyState.key === nearbyKey ? nearbyState.data : null;
   const transportData = transportState.key === nearbyKey ? transportState.data : null;
@@ -1114,13 +1121,7 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
   />;
 
   const showShareAction = !isLockedPreview && Boolean(isAuthenticated || shareSlug);
-  const showPdfAction = Boolean(state.data && !state.data.error && (!isLockedPreview || canUnlock));
-  const pdfAddress = state.data?.resolved_address || nearbyAddress;
-  const pdfIdentity = shareSlug ? { share_slug: shareSlug }
-    : { cadastral_number: nearbyNumber, address: pdfAddress };
-  const pdfCheckoutPath = shareSlug ? getCadastruFavoritePath({
-    lang, cadastral: state.data, addressRequest: nearbyAddressFromCadastru(state.data),
-  }) : isAddressPreviewHandoff && !savedAddress ? favoritePath : undefined;
+  const showPdfAction = pdfAccess?.allowed && pdfAccess.body === pdfCheckBody && pdfAccess.token === pdfAccessToken;
   const hasSecondaryActions = showPdfAction || showShareAction;
   const reportReady = !authLoading && marketReady && marketState.key === marketKey;
   const managementEligible = reportReady && !state.data?.apartment_unavailable && hasApartmentNumber(state.data);
@@ -1169,8 +1170,7 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
                       )}
                       {showPdfAction && (
                         <CadastruPdfSaveButton key={`${session?.user?.id || ""}:${shareSlug || nearbyNumber || pdfAddress}`}
-                          ready={reportReady} locked={isLockedPreview} identity={pdfIdentity} accessToken={session?.access_token}
-                          checkoutPath={pdfCheckoutPath} purchaseOffer={purchaseOffer || { product_key: "cadastru_lookup_single" }} />
+                          ready={reportReady} identity={pdfIdentity} accessToken={pdfAccessToken} />
                       )}
                     </div>
                   )}
@@ -1311,12 +1311,10 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
                 onLockedClick={canUnlock ? startCheckout : undefined}
                 footer={managementAddress || managementNumber || managementShare ? (
                   <CadastruBuildingManagement
-                    key={JSON.stringify([marketKey, searchLookupId, session?.user?.id, isLockedPreview, managementAddress, managementNumber, managementShare])}
+                    key={JSON.stringify([marketKey, searchLookupId, managementAddress, managementNumber, managementShare])}
                     address={managementAddress}
                     cadastralNumber={managementNumber}
                     shareSlug={managementShare}
-                    accessToken={managementNumber && !isLockedPreview ? session?.access_token : undefined}
-                    onLockedClick={canUnlock ? startCheckout : undefined}
                   />
                 ) : null}
               >

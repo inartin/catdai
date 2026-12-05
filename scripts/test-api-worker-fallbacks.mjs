@@ -37,22 +37,16 @@ const redis = new Map();
 const refreshes = [];
 let database;
 let savedProperty;
-const unlockedNumber = "0100106.131.01.059";
+const savedNumber = "0100106.131.01.059";
 const publicShare = "a".repeat(48);
 const mocks = {
   "node:crypto": { default: crypto },
   "next/server": { NextResponse: Response },
   "@/lib/rate-limit": { rateLimit: () => ({ check: () => ({ allowed: true }) }) },
   "@/lib/validation": { validateCadastralNumber: (value) => ({ value: /^\d{7}\.\d{3}\.\d{2}\.\d{3}$/.test(value) ? value : null }) },
-  "@/lib/cadastru-records": { getCadastruRecordByNumber: async (number) => number === unlockedNumber && { payload: savedProperty } },
+  "@/lib/cadastru-records": { getCadastruRecordByNumber: async (number) => number === savedNumber && { payload: savedProperty } },
   "@/lib/cadastru-nearby": { nearbyAddressFromCadastru: (payload) => payload?.house },
   "@/lib/cadastru-share-metadata": { getCadastruSharedReport: async (slug) => slug === publicShare && { payload: savedProperty } },
-  "@/lib/access-tier": { resolveAccessTier: async (request) => ({ user_id: request.headers.get("authorization")?.slice(7) }) },
-  "@/lib/paid-feature-usage": {
-    makePaidFeatureUsageKey: (feature, fields) => `${feature}:${fields.cadastral_number}`,
-    checkFeatureAccess: async ({ userId, idempotencyKey }) => ({ allowed: true,
-      reason: userId === "buyer" && idempotencyKey === `cadastru_lookup:${unlockedNumber}` ? "already_consumed" : "has_credit" }),
-  },
   "@/lib/cache": {
     getSharedCache: async (key) => redis.has(key) ? { value: redis.get(key).value } : null,
     setSharedCache: async (key, value, ttl) => redis.set(key, { value, ttl }),
@@ -283,10 +277,10 @@ const buildingManagement = await load("@/app/api/cadastru/building-management/ro
 const address = { city: "Chișinău", road_type: "bulevard", street: "Decebal", house_number: "63" };
 const manager = { category: "building_management", scope: "building", name: "ÎMGFL nr. 1", phones: ["022550094"],
   office_address: "str. Nicolae Titulescu 6", assignment: { status: "historical", source_url: "https://example.test/source" } };
-const preview = { contacts: [{ name: manager.name, has_office_address: true, phone_count: 1, locked: true }] };
+const matchedContacts = { contacts: [manager] };
 const municipalContact = { category: "municipal_housing_enquiries", scope: "sector", name: "Pretura Botanica" };
-const lookupManagement = (fields = address, viewer) => buildingManagement.POST(new Request("https://app.test/api/cadastru/building-management", {
-  method: "POST", body: JSON.stringify(fields), headers: viewer ? { Authorization: `Bearer ${viewer}` } : {},
+const lookupManagement = (fields = address) => buildingManagement.POST(new Request("https://app.test/api/cadastru/building-management", {
+  method: "POST", body: JSON.stringify(fields),
 }));
 reply = (url, options) => {
   assert.equal(new URL(url).pathname, "/v1/building-management/address");
@@ -296,9 +290,9 @@ reply = (url, options) => {
   }
   return Response.json({ ok: true, data: { contacts: [manager, municipalContact] } });
 };
-const freshPreview = await lookupManagement({ ...address, apartment_number: "59", unlocked: true });
-assert.deepEqual(await freshPreview.json(), preview);
-assert.equal(freshPreview.headers.get("Cache-Control"), "private, no-store");
+const freshContacts = await lookupManagement({ ...address, apartment_number: "59" });
+assert.deepEqual(await freshContacts.json(), matchedContacts);
+assert.equal(freshContacts.headers.get("Cache-Control"), "private, no-store");
 assert.deepEqual(attempts.map(({ url }) => new URL(url).hostname), ["pi.test", "mac.test"]);
 assert.equal(healthChecks.length, 0, "a healthy old worker can lack the building-management route");
 redis.clear();
@@ -328,27 +322,25 @@ try {
   await database.exec("set role service_role");
   reply = () => Response.json({ ok: true, data: { contacts: [manager] } });
   const house = { ...address, house_number: "13 / 3a" };
-  assert.deepEqual(await (await lookupManagement({ ...house, apartment_number: "59" })).json(), preview);
+  assert.deepEqual(await (await lookupManagement({ ...house, apartment_number: "59" })).json(), matchedContacts);
   const [saved] = await dbRows();
   assert.deepEqual(saved.lookup_input, { ...address, house_number: "13/3A" });
-  assert.deepEqual(saved.raw_payload, { contacts: [manager] });
+  assert.deepEqual(saved.raw_payload, matchedContacts);
   assert.equal(saved.expires_at - saved.fetched_at, 30 * 24 * 60 * 60 * 1000);
   assert.equal(redis.values().next().value.ttl, 30 * 24 * 60 * 60);
 
   const sameBuilding = { ...house, street: "DECEBAL", house_number: "13/3A", apartment_number: "60" };
-  assert.deepEqual(await (await lookupManagement(sameBuilding)).json(), preview);
+  assert.deepEqual(await (await lookupManagement(sameBuilding)).json(), matchedContacts);
   assert.equal(attempts.length, 1, "a different apartment uses the same Redis entry");
   savedProperty = { house };
-  assert.deepEqual(await (await lookupManagement({ cadastral_number: unlockedNumber })).json(), preview);
-  assert.deepEqual(await (await lookupManagement({ cadastral_number: unlockedNumber }, "unused-credit")).json(), preview);
-  assert.deepEqual(await (await lookupManagement(house, "buyer")).json(), preview);
-  assert.deepEqual(await (await lookupManagement({ ...house, cadastral_number: "0100106.131.01.060" }, "buyer")).json(), preview);
-  assert.deepEqual(await (await lookupManagement({ ...address, cadastral_number: unlockedNumber }, "buyer")).json(), { contacts: [manager] });
-  assert.deepEqual(await (await lookupManagement({ ...address, share_slug: publicShare })).json(), { contacts: [manager] });
+  assert.deepEqual(await (await lookupManagement({ cadastral_number: savedNumber })).json(), matchedContacts);
+  assert.deepEqual(await (await lookupManagement({ ...house, cadastral_number: "0100106.131.01.060" })).json(), matchedContacts);
+  assert.deepEqual(await (await lookupManagement({ ...address, cadastral_number: savedNumber })).json(), matchedContacts);
+  assert.deepEqual(await (await lookupManagement({ ...address, share_slug: publicShare })).json(), matchedContacts);
   assert.equal((await lookupManagement({ ...address, share_slug: "invalid" })).status, 404);
-  assert.equal(attempts.length, 1, "authorized requests use the verified stored address, ignoring a substituted address");
+  assert.equal(attempts.length, 1, "number and share requests use the verified stored address");
   redis.clear();
-  assert.deepEqual(await (await lookupManagement(sameBuilding)).json(), preview);
+  assert.deepEqual(await (await lookupManagement(sameBuilding)).json(), matchedContacts);
   assert.equal(attempts.length, 1, "a Redis miss reads Supabase before the worker");
   assert.equal(redis.size, 1, "the DB hit repopulates Redis");
   assert.deepEqual(await dbRows(), [saved], "reads leave source dates intact");
@@ -356,12 +348,12 @@ try {
   redis.clear();
   await database.exec(`update ${table} set fetched_at = now() - interval '31 days', expires_at = now() - interval '1 day'`);
   const [expired] = await dbRows();
-  assert.deepEqual(await (await lookupManagement(house)).json(), preview);
+  assert.deepEqual(await (await lookupManagement(house)).json(), matchedContacts);
   assert.equal(attempts.length, 1, "expired contacts return before the background refresh");
   reply = () => Response.json({ ok: false, error: "not_found" }, { status: 404 });
   await refreshes.shift().refresh();
   assert.deepEqual(await dbRows(), [expired], "ambiguous 404s do not replace saved contacts");
-  assert.deepEqual(await (await lookupManagement(house)).json(), preview);
+  assert.deepEqual(await (await lookupManagement(house)).json(), matchedContacts);
   reply = () => Response.json({ ok: true, data: { contacts: [municipalContact] } });
   await refreshes.shift().refresh();
   assert.deepEqual(await (await lookupManagement(house)).json(), { contacts: [] });

@@ -41,31 +41,32 @@ export async function createUniqueNewsSlug(title) {
   return `${baseSlug}-${Date.now()}`;
 }
 
-export async function fetchPublishedNewsPosts() {
-  const { data, error } = await supabaseAdmin
+export async function fetchPublishedNewsPosts({ includeCounts = true } = {}) {
+  let { data, error } = await supabaseAdmin
     .from("news_posts")
     .select(NEWS_POST_LIST_SELECT)
     .not("slug", "is", null)
     .order("created_at", { ascending: false });
 
-  if (error) {
-    if (String(error.message || "").includes("slug")) {
-      const fallback = await supabaseAdmin
-        .from("news_posts")
-        .select(NEWS_POST_BASE_SELECT)
-        .order("created_at", { ascending: false });
+  if (error && String(error.message || "").includes("slug")) {
+    const fallback = await supabaseAdmin
+      .from("news_posts")
+      .select(NEWS_POST_BASE_SELECT)
+      .order("created_at", { ascending: false });
 
-      if (!fallback.error) {
-        const fallbackRows = (fallback.data || []).map((row) => ({ ...row, slug: slugifyNewsTitle(row.title) }));
-        return withNewsUpvoteCounts(fallbackRows);
-      }
+    if (!fallback.error) {
+      data = (fallback.data || []).map((row) => ({ ...row, slug: slugifyNewsTitle(row.title) }));
+      error = null;
     }
+  }
 
+  if (error) {
     console.error("[news-posts] list failed:", error.message);
     return [];
   }
 
-  return withNewsUpvoteCounts(data || []);
+  const posts = data || [];
+  return includeCounts ? withNewsUpvoteCounts(posts) : posts;
 }
 
 export async function fetchPublishedNewsPostBySlug(slug) {

@@ -238,7 +238,7 @@ else process.env.NEXT_PUBLIC_TELEGRAM_LOGIN_CLIENT_ID=originalTelegramClient;
 let guestSetups=0;
 const unavailableGuest=async()=>{guestSetups++;return {error:Error('Anonymous sign-ins disabled')};};
 let paymentAuth={session:null,user:null,loading:false,continueAsGuest:unavailableGuest}, status='pending', redirects=[], clearedRequests=[];
-async function paymentHarness(query,result=false,provider='maib') {
+async function paymentHarness(query,result=false,provider='maib',cadastruProperty=null) {
   const react=hooks(); const timers=[], fetches=[]; const requestStorage=new Map();
   const language={t:key=>key,lang:'ro',setLang:noop};
   const mod=await load(provider==='paddle'?'src/app/payment/paddle/checkout/page.js':'src/components/MaibPaymentPage.js',{
@@ -254,10 +254,15 @@ async function paymentHarness(query,result=false,provider='maib') {
     sessionStorage:{getItem:key=>requestStorage.get(key),setItem:(key,value)=>requestStorage.set(key,value),removeItem:key=>clearedRequests.push(key)},setTimeout:fn=>{timers.push(fn);return 1;},clearTimeout:noop,
     fetch:async(url,options)=>{fetches.push({url,options});return Response.json(options?.method==='POST'?{order_id:'order',checkout:{url:'https://checkout-sandbox.maib.md/test'}}:{order_id:'order',product_key:'sale_estimate_single',status,grants:{sale_estimate:1},return_to:'/evaluare?city=Chisinau'});},
   });
-  const render=()=>{react.begin();return mod.default({result});};
+  const render=()=>{react.begin();return mod.default({result,cadastruProperty});};
   render();await react.flush();const preparingTree=render();await react.flush();const tree=render();return {tree,preparingTree,timers,fetches,render};
 }
 const featureQuery='?product_key=sale_estimate_single&return_to=%2Fevaluare%3Fcity%3DChisinau';
+const cadastruQuery='?product_key=cadastru_lookup_single&return_to=%2Fen%2Fcadastru%2Frezultat%3Fcadastral_number%3D0100106.131.01.097';
+const cadastruProperty={ cadastralNumber:'0100106.131.01.097', address:'mun. Chișinău, str. Test 1, ap. 4/A' };
+const cadastruView=await paymentHarness(cadastruQuery,false,'maib',cadastruProperty);
+assert.deepEqual(find(cadastruView.tree,node=>node.type==='dd').map(node=>node.props.children), [cadastruProperty.cadastralNumber,cadastruProperty.address]);
+assert.equal(find((await paymentHarness(`${cadastruQuery}&checkout_source=pricing`,false,'maib',cadastruProperty)).tree,node=>node.type==='dd').length,0);
 await assert.rejects(
   paymentHarness('?product_key=yield_calculator_single&return_to=%2Fcalculator%3Frezultat%3D1', false, 'paddle'),
   /\/calculator\?rezultat=1/,
@@ -270,6 +275,7 @@ let view=await paymentHarness(featureQuery);
 assert.equal(find(view.tree,node=>node.type==='button'&&node.props.children==='payment.continueAsGuest').length,0);
 assert.equal(find(view.preparingTree,node=>node.type==='input'&&node.props.id==='receipt-email').length,1,'email appears before guest-session initialization finishes');
 assert.equal(find(view.preparingTree,node=>node.type==='button'&&node.props.type==='submit').length,1,'Pay is visible immediately');
+assert.equal(find(view.tree,node=>node.type==='button'&&node.props.type==='submit')[0].props.disabled,false,'Pay stays active with empty email and Terms');
 assert.equal(view.fetches.length,0,'opening checkout never starts a payment');
 assert.equal(find(view.tree,node=>node.props?.children==='payment.guestOrLogin').length,0,'feature checkout omits the alternative-login label');
 view=await paymentHarness(featureQuery+'&checkout_source=pricing');

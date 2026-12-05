@@ -4,8 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useTranslation } from '@/context/LanguageContext';
 import AuthOptions from '@/components/AuthOptions';
+import BackButton from '@/components/BackButton';
 import CheckoutPackagesCard from '@/components/CheckoutPackagesCard';
 import Footer from '@/components/Footer';
+import Navbar from '@/components/Navbar';
+import PaymentLogos from '@/components/PaymentLogos';
 import { maibProduct } from '@/lib/maib/products.mjs';
 import { MAIB_TERMS_VERSION, receiptEmail, maibProductTitle } from '@/lib/maib/purchase.mjs';
 import { MAIB_FINAL_STATUSES, maibResultContext } from '@/lib/maib/result.mjs';
@@ -18,7 +21,22 @@ import FeaturePurchaseBenefits from '@/components/FeaturePurchaseBenefits';
 import { FEATURE_PURCHASE_CONTENT } from '@/lib/feature-purchase-content';
 import { allowsGuestCheckout, featureResultPath, queueGuestAccountPrompt } from '@/lib/guest-checkout.mjs';
 
-export default function MaibPaymentPage({ result = false, sandbox = false }) {
+const cadastruRoadTypeLabels = {
+  strada: 'cadastru.roadTypeStreet',
+  'str-la': 'cadastru.roadTypeLane',
+  bulevard: 'cadastru.roadTypeBoulevard',
+  sos: 'cadastru.roadTypeHighway',
+};
+
+function formatSearchedAddress(address, t) {
+  if (!address) return null;
+  const roadLabel = Object.hasOwn(cadastruRoadTypeLabels, address.road_type) ? t(cadastruRoadTypeLabels[address.road_type]) : '';
+  const street = [roadLabel, address.street, address.house_number].filter(Boolean).join(' ');
+  const apartment = address.apartment_number && `${t('cadastru.apartmentNumber')} ${address.apartment_number}`;
+  return [address.city, street, apartment].filter(Boolean).join(', ');
+}
+
+export default function MaibPaymentPage({ result = false, sandbox = false, cadastruProperty = null }) {
   const { session, user, loading, isGuest, continueAsGuest, activeProvider } = useAuth();
   const { t, lang, setLang } = useTranslation();
   const [params, setParams] = useState(null);
@@ -29,6 +47,9 @@ export default function MaibPaymentPage({ result = false, sandbox = false }) {
   const [checking, setChecking] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [emailInput, setEmailInput] = useState(null);
+  const [invalidField, setInvalidField] = useState(null);
+  const emailField = useRef(null);
+  const termsField = useRef(null);
   const tracked = useRef(false);
   const analyticsTracked = useRef(false);
   const returnTracked = useRef(false);
@@ -114,7 +135,17 @@ export default function MaibPaymentPage({ result = false, sandbox = false }) {
   }, [result, params, session?.access_token, user?.id, isGuest, refresh, t, sandbox]);
   async function start(event) {
     event.preventDefault();
-    if (inFlight.current || !product || (!session?.access_token && !guestAllowed) || !accepted || !receiptEmail(email)) return;
+    if (inFlight.current || !product || (!session?.access_token && !guestAllowed)) return;
+    const paymentEmail = receiptEmail(email);
+    const firstInvalidField = !paymentEmail || emailField.current?.validity.typeMismatch ? 'email' : !accepted ? 'terms' : null;
+    if (firstInvalidField) {
+      setInvalidField(firstInvalidField);
+      const field = firstInvalidField === 'email' ? emailField.current : termsField.current;
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    setInvalidField(null);
     inFlight.current = true; setBusy(true); setError('');
     let guestSessionFailed = false;
     try {
@@ -132,7 +163,7 @@ export default function MaibPaymentPage({ result = false, sandbox = false }) {
       const key = `catdai:maib:request:${payer.id}:${product.key}${product.quantity > 1 ? `:${product.quantity}` : ''}`;
       const requestKey = sessionStorage.getItem(key) || crypto.randomUUID();
       sessionStorage.setItem(key, requestKey);
-      const response = await fetch('/api/payments/maib/create', { method: 'POST', headers: { Authorization: `Bearer ${paymentSession.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ product_key: product.key, quantity: product.quantity, lang, checkout_source: params.get('checkout_source'), return_to: params.get('return_to'), request_key: requestKey, terms_accepted: accepted, terms_version: MAIB_TERMS_VERSION, receipt_email: receiptEmail(email), ga4_context: ga4Context }) });
+      const response = await fetch('/api/payments/maib/create', { method: 'POST', headers: { Authorization: `Bearer ${paymentSession.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ product_key: product.key, quantity: product.quantity, lang, checkout_source: params.get('checkout_source'), return_to: params.get('return_to'), request_key: requestKey, terms_accepted: accepted, terms_version: MAIB_TERMS_VERSION, receipt_email: paymentEmail, ga4_context: ga4Context }) });
       const data = await response.json();
       if (!response.ok) throw new Error('checkout');
       trackPaymentCheckoutEvent('checkout_order_created', { accessToken: paymentSession.access_token, provider: 'maib', order_id: data.order_id, product_key: product.key });
@@ -159,24 +190,25 @@ export default function MaibPaymentPage({ result = false, sandbox = false }) {
   const featureContent = isFeatureCheckout ? FEATURE_PURCHASE_CONTENT[product.key] : null;
   const isContextualCheckout = Boolean(featureContent);
   const backToResultPath = isContextualCheckout ? featureResultPath(params?.get('return_to')) : null;
+  const property = isContextualCheckout && product.key === 'cadastru_lookup_single' ? cadastruProperty : null;
+  const propertyAddress = property?.address || formatSearchedAddress(property?.searchedAddress, t);
   return <div className={`flex min-h-screen flex-col text-gray-950 ${result || isContextualCheckout ? 'bg-gray-50' : 'bg-checkout-background'}`}>
-    <header className="border-b border-gray-100 bg-white">
+    {result ? <header className="border-b border-gray-100 bg-white">
       <div className="mx-auto flex h-16 max-w-3xl items-center px-6">
         <Link href={paymentAppLink('/')} aria-label={t('nav.homeAriaLabel')} className="flex items-center gap-3 whitespace-nowrap">
           <img src="/icon0.svg" alt="" className="h-11 w-auto object-contain" />
           <span className="text-lg font-semibold tracking-tight">Cât Dai?</span>
         </Link>
       </div>
-    </header>
+    </header> : <Navbar showControls={false} homeHref={paymentAppLink('/')} />}
     <main className={`mx-auto w-full max-w-3xl flex-1 px-6 ${result ? 'py-10' : 'pb-10 pt-4 sm:pt-10'}`}>
       {result ? loading || !params ? <p role="status">{t('payment.statusCheckingTitle')}</p> : !session ? <section className="rounded-2xl border border-gray-200 bg-white p-6">
         <h1 className="mb-5 text-xl font-semibold">{t('payment.statusLoginRequired')}</h1><AuthOptions />
       </section> : <MaibPaymentResultCard order={order} checking={checking} error={error} lang={lang} t={t} onRefresh={() => setRefresh(value => value + 1)} sandbox={sandbox} /> : <>
-      <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-x-2 sm:block">
-        {backToResultPath && <Link href={paymentAppLink(backToResultPath)} className="col-start-1 row-start-1 inline-flex items-center gap-2 rounded text-sm font-medium text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700 max-sm:h-11 max-sm:w-11 max-sm:justify-center max-sm:gap-0 max-sm:rounded-xl max-sm:text-gray-600 max-sm:hover:bg-gray-100 sm:mb-5 sm:hover:underline">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14" /></svg>
+      <div className="relative grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-x-2 sm:block">
+        {backToResultPath && <BackButton href={paymentAppLink(backToResultPath)} className="col-start-1 row-start-1 rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gray-500 max-sm:h-11 max-sm:w-11 max-sm:justify-center max-sm:gap-0 max-sm:rounded-xl max-sm:text-gray-600 max-sm:hover:bg-gray-100 sm:w-max sm:max-xl:mb-5 xl:absolute xl:top-0 xl:right-full xl:mr-8 xl:h-10">
           <span className="sr-only sm:not-sr-only">{t('payment.checkoutBackToResult')}</span>
-        </Link>}
+        </BackButton>}
         <div className="contents sm:flex sm:items-center sm:gap-3">
           {isContextualCheckout && <span className="col-start-3 row-start-1 inline-flex h-11 w-11 shrink-0 items-center justify-center text-emerald-700 sm:h-10 sm:w-10 sm:rounded-xl sm:border sm:border-emerald-200 sm:bg-emerald-50"><LockIcon size={20} /></span>}
           <h1 className="col-start-2 row-start-1 text-center text-xl font-bold leading-tight sm:text-left sm:text-3xl sm:leading-9">{t('payment.checkoutTitle')}</h1>
@@ -184,7 +216,7 @@ export default function MaibPaymentPage({ result = false, sandbox = false }) {
       </div>
       <section className={`mt-4 bg-white p-6 shadow-sm sm:mt-6 ${isContextualCheckout ? 'rounded-2xl border-2 border-emerald-200' : 'rounded-xl border border-gray-200'}`}>
         {product && <>
-          <div className="mb-4 flex justify-between gap-4">
+          <div className={`flex justify-between gap-4 ${property ? 'mb-3' : 'mb-4'}`}>
             <div className="min-w-0">
               <h2 className="text-xl font-bold">{isContextualCheckout ? t(featureContent.checkoutTitle) : order?.product_title || maibProductTitle(product.key, lang, product.quantity, result ? undefined : params?.get('checkout_source'))}</h2>
               <p className="mt-2 text-sm text-gray-600">
@@ -193,6 +225,16 @@ export default function MaibPaymentPage({ result = false, sandbox = false }) {
             </div>
             <strong className={`shrink-0 text-xl ${isContextualCheckout ? 'text-emerald-800' : ''}`}>{amount}</strong>
           </div>
+          {property && <dl className="mb-3 space-y-2 rounded-lg bg-gray-50 px-3 py-2 text-sm">
+            {property.cadastralNumber && <div className="flex items-baseline gap-x-2">
+              <dt className="text-gray-600">{t('form.cadastralNumber')}</dt>
+              <dd className="break-words font-semibold tabular-nums">{property.cadastralNumber}</dd>
+            </div>}
+            {propertyAddress && <div>
+              <dt className="text-gray-600">{t('form.cadastralAddress')}</dt>
+              <dd className="break-words font-semibold">{propertyAddress}</dd>
+            </div>}
+          </dl>}
           {isContextualCheckout && <>
             <p className="border-t border-emerald-100 pt-4 text-sm font-semibold text-gray-950">{t('payment.featureIncludes')}</p>
             <div className="mb-6 mt-3">
@@ -206,12 +248,22 @@ export default function MaibPaymentPage({ result = false, sandbox = false }) {
           {pricingCheckout && <><p className="mb-5">{t('payment.loginRequiredForCheckout')}</p><AuthOptions /></>}
           {!pricingCheckout && !guestAllowed && <p>{t('payment.checkoutContextRequired')}</p>}
         </> : product ? <>
-          <form onSubmit={start}>
+          <form noValidate onSubmit={start}>
             <label htmlFor="receipt-email" className="block text-sm font-semibold">{t('maib.receiptEmail')}</label>
-            <input id="receipt-email" type="email" autoComplete="email" placeholder={t('maib.receiptEmailPlaceholder')} required maxLength={254} value={email} onChange={event => setEmailInput(event.target.value)} disabled={busy} className="mt-2 mb-5 w-full rounded-lg border border-gray-300 px-3 py-3" />
-            <label className="mb-4 flex items-start gap-3 text-sm"><input type="checkbox" required checked={accepted} onChange={event => setAccepted(event.target.checked)} disabled={busy} className="mt-1 h-4 w-4 shrink-0 accent-emerald-700" /><span>{t('maib.acceptTerms')} <Link href={paymentAppLink('/terms')} target="_blank" rel="noopener noreferrer" className="underline">{t('footer.terms')}</Link></span></label>
-            <button type="submit" disabled={busy || loading || activeProvider === 'guest' || !accepted || !receiptEmail(email)} className={`w-full rounded-lg px-5 py-3 font-semibold text-white disabled:opacity-50 ${isContextualCheckout ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-primary'}`}>{busy ? t('payment.checkoutLoading') : t('maib.pay', { amount })}</button>
-            <p className="mt-4 flex items-center justify-center gap-2 text-xs text-gray-500"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></svg>{t('payment.secureLabel')}</p>
+            <input ref={emailField} id="receipt-email" type="email" autoComplete="email" placeholder={t('maib.receiptEmailPlaceholder')} required maxLength={254} value={email}
+              aria-invalid={invalidField === 'email'} onChange={event => { setEmailInput(event.target.value); if (invalidField === 'email') setInvalidField(null); }}
+              disabled={busy} className="mt-2 mb-5 w-full rounded-lg border border-gray-300 px-3 py-3 aria-invalid:border-red-400 aria-invalid:outline-2 aria-invalid:outline-red-400" />
+            <label className="mb-4 flex items-start gap-3 text-sm">
+              <input ref={termsField} type="checkbox" required checked={accepted} aria-invalid={invalidField === 'terms'}
+                onChange={event => { setAccepted(event.target.checked); if (invalidField === 'terms') setInvalidField(null); }}
+                disabled={busy} className="mt-1 h-4 w-4 shrink-0 accent-emerald-700 aria-invalid:outline-2 aria-invalid:outline-offset-2 aria-invalid:outline-red-400" />
+              <span>{t('maib.acceptTerms')} <Link href={paymentAppLink('/terms')} target="_blank" rel="noopener noreferrer" className="underline">{t('footer.terms')}</Link></span>
+            </label>
+            <button type="submit" disabled={busy || loading || activeProvider === 'guest'} className={`w-full cursor-pointer rounded-lg px-5 py-3 font-semibold text-white disabled:cursor-wait disabled:opacity-50 ${isContextualCheckout ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-primary'}`}>{busy ? t('payment.checkoutLoading') : t('maib.pay', { amount })}</button>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+              <p className="flex items-center gap-2 text-xs text-gray-500"><svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></svg>{t('payment.secureLabel')}</p>
+              <PaymentLogos provider="maib" checkout />
+            </div>
           </form>
         </> : <p>{t('maib.invalidProduct')}</p>}
         {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}

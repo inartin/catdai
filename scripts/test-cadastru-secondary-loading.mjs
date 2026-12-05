@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import vm from "node:vm";
 import crypto from "node:crypto";
+import * as apartmentNumber from "../src/lib/cadastru-apartment-number.js";
 import * as validation from "../src/lib/validation.js";
 import { createRequire } from "node:module";
 
@@ -93,6 +94,7 @@ const page = await loadJsx("src/app/cadastru/rezultat/CadastruResultPage.js", {
   "@/lib/payment-urls.mjs": { featureCheckoutUrl: () => "/payment/checkout" },
   "@/lib/ga4-payment-client": { trackPaymentAnalytics: noop },
   "@/lib/cadastru-map": { cadastruMapLocation: () => null },
+  "@/lib/cadastru-apartment-number": apartmentNumber,
   "@/lib/cadastru-nearby": { nearbyAddressFromCadastru: () => managementAddress },
   "@/lib/cadastru-property-details": { isCadastruNonResidential: (unit) => unit?.unit_kind === "non_residential" },
   "@/lib/cadastru-lookup-tracking": { ...lookupModule.namespace },
@@ -119,6 +121,7 @@ const page = await loadJsx("src/app/cadastru/rezultat/CadastruResultPage.js", {
   requestAnimationFrame: (callback) => { const id = ++nextFrame; frames.set(id, callback); return id; },
   cancelAnimationFrame: (id) => frames.delete(id),
   fetch: (url, options) => {
+    if (url === "/api/cadastru/pdf") return Promise.resolve({ ok: false });
     assert(!requests.has(url), `Duplicate request: ${url}`);
     return new Promise((resolve, reject) => requests.set(url, { resolve, reject, options }));
   },
@@ -329,6 +332,8 @@ console.log("Transport card passed: stale fallback notice in RO/RU, without warn
 const nearbyCard = await loadJsx("src/components/CadastruNearbyCard.js", {
   "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
   "@/context/LanguageContext": translation,
+  "@/lib/cadastru-nearby": { GIGA_SCHOOL_ATTRIBUTION: "Giga", GIGA_SCHOOL_SOURCE: "https://maps.giga.global/country/md",
+    NEARBY_CATEGORIES: ["schools"], nearbyPlaceName: (place) => place.name },
 });
 for (const locale of ["ro", "ru"]) {
   lang = locale;
@@ -650,7 +655,14 @@ slots[managementMainSlot] = { ...slots[managementMainSlot], data: {
 const lockedSection = getManagementSection(render());
 assert.equal(lockedSection.props.address, null);
 assert.equal(lockedSection.props.cadastralNumber, number);
-assert.equal(lockedSection.props.accessToken, undefined);
+assert(!Object.hasOwn(lockedSection.props, "accessToken"));
+assert(!Object.hasOwn(lockedSection.props, "onLockedClick"));
+slots[managementMainSlot] = { ...slots[managementMainSlot], data: {
+  ...apartmentResult, locked_sections: { cadastral_number: true, cadastru_details: true },
+} };
+const addressPreviewSection = getManagementSection(render());
+assert.deepEqual(addressPreviewSection.props.address, managementAddress);
+assert.equal(addressPreviewSection.props.cadastralNumber, "");
 for (const data of [
   { ...apartmentResult, apartment: { unit_kind: "non_residential" } },
   { ...apartmentResult, cadastral_number: "0100106.131.01" },
@@ -682,12 +694,13 @@ const management = await loadJsx("src/components/CadastruBuildingManagement.js",
 });
 const address = { city: "Chișinău", road_type: "bulevard", street: "Decebal", house_number: "63" };
 const contacts = [{ name: "ÎMGFL nr. 1", office_address: "str. Nicolae Titulescu 6", phones: ["022550094"],
-  assignment: { status: "historical", year: 2023, source_url: "https://storage.mtender.gov.md/example" } }];
+  phone_source_address: "str. Exemplu 4", assignment: { status: "unverified", source_url: "https://example.test/directory" } }];
 for (const response of [{ ok: true, contacts }, { ok: true, contacts: [] }, { ok: false }]) {
   contactSlots.length = 0;
   assert(findNode(management.default({ address }), (node) => node.type === loadingIcon && node.props.bold));
   const cleanup = contactEffect();
   assert.equal(contactRequest.url, "/api/cadastru/building-management");
+  assert(!Object.hasOwn(contactRequest.options.headers, "Authorization"));
   assert.deepEqual(JSON.parse(contactRequest.options.body), address);
   contactResponse({ ok: response.ok, json: async () => ({ contacts: response.contacts }) });
   await flush();
@@ -695,35 +708,18 @@ for (const response of [{ ok: true, contacts }, { ok: true, contacts: [] }, { ok
     for (lang of ["ro", "ru", "en"]) {
       const section = management.default({ address });
       assert(textOf(section).includes(t("cadastru.buildingManagementTitle")));
-      assert(!textOf(section).includes("2023"));
+      assert(textOf(section).includes(contacts[0].office_address));
+      assert(textOf(section).includes(t("cadastru.buildingManagementPhoneSource", { address: contacts[0].phone_source_address })));
       assert(findNode(section, (node) => node.type === tooltip && node.props.text === t("cadastru.buildingManagementFullName")));
       assert(findNode(section, (node) => node.props?.href === "tel:022550094"));
+      assert(findNode(section, (node) => node.props?.href === contacts[0].assignment.source_url));
+      assert(findNode(section, (node) => node.props?.className === "sr-only" && node.props.children === t("cadastru.buildingManagementPhones")));
+      assert(!findNode(section, (node) => node.props?.className?.includes("blur-sm")));
     }
   } else assert.equal(management.default({ address }), null);
   cleanup();
   assert(contactRequest.options.signal.aborted);
 }
-contactSlots[0] = [{ name: "ÎMGFL nr. 1", locked: true, has_office_address: true, phone_count: 2 }];
-let checkoutOpened = 0;
-const locked = management.default({ address, onLockedClick: () => { checkoutOpened++; } });
-assert(textOf(locked).includes("ÎMGFL nr. 1"));
-assert(!findNode(locked, (node) => node.props?.href));
-for (const key of ["cadastru.buildingManagementOfficeAddress", "cadastru.buildingManagementPhones"]) {
-  const label = findNode(locked, (node) => node.type === "dt" && textOf(node).trim() === t(key));
-  assert(label && !label.props.className.includes("blur-sm"));
-  const unlock = findNode(locked, (node) => node.type === "button" && node.props["aria-label"] === `${t(key)} · ${t("cadastru.payToUnlock")}`);
-  assert(findNode(unlock, (node) => node.props?.className?.includes("blur-sm")));
-  unlock.props.onClick();
-}
-assert.equal(checkoutOpened, 2);
-const phoneLabel = findNode(locked, (node) => node.props?.className === "sr-only" && node.props.children === t("cadastru.buildingManagementPhones"));
-assert(phoneLabel, "the phone icon has a screen-reader label only");
-const phoneRows = findNode(locked, (node) => node.type === "dd" && Array.isArray(node.props?.children));
-assert.equal(phoneRows.props.children.length, 2);
-for (const row of phoneRows.props.children) {
-  assert(findNode(row, (node) => node.type === "svg"));
-  assert(findNode(row, (node) => node.props?.className?.includes("blur-sm")));
-}
-contactSlots[0][0].phone_count = 0;
+contactSlots[0] = [{ name: "ÎMGFL nr. 1", phones: [] }];
 assert(!textOf(management.default({ address })).includes(t("cadastru.buildingManagementPhones")));
-console.log("Building management passed: market-last scheduling, apartment eligibility, shared loader and tooltip, localized contacts, and no section on empty/error responses.");
+console.log("Building management passed: market-last scheduling, apartment eligibility, free localized contacts on previews, and no section on empty/error responses.");

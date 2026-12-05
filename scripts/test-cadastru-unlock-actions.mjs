@@ -4,6 +4,7 @@ import { cadastruValueLabel } from "../src/lib/cadastru-value-labels.js";
 import { cadastruPropertyDetails, isCadastruNonResidential } from "../src/lib/cadastru-property-details.js";
 import { CONSTRUCTION_CADASTRAL_RE, validateCadastralNumber } from "../src/lib/validation.js";
 import { getCadastruFavoritePath } from "../src/lib/cadastru-favorites.js";
+import * as apartmentNumber from "../src/lib/cadastru-apartment-number.js";
 import { featureCheckoutUrl } from "../src/lib/payment-urls.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
@@ -23,7 +24,6 @@ const { transform, loadBindings } = require("next/dist/build/swc");
 await loadBindings();
 const jsx = (type, props) => ({ type, props });
 const noop = () => null;
-const AuthRequiredModal = () => null;
 const FeaturePricingAction = () => null;
 const locales = Object.fromEntries(await Promise.all(["ro", "ru"].map(async (lang) =>
   [lang, JSON.parse(await fs.readFile(`src/locales/${lang}.json`, "utf8"))])));
@@ -84,6 +84,7 @@ const parcelNumber = "0100201.999";
 const parcelPreview = {
   ...multiPropertyPreview,
   cadastral_number: parcelNumber,
+  checkout_property: "sealed-property-address",
   matched_address: "Stăuceni, str. Exemplu 10",
   address_locality: "Stăuceni",
   lands: [{ cadastral_number: "|||||||||||", area_m2: "||||", estimated_value_lei: "||||||" }],
@@ -92,9 +93,10 @@ const parcelPreview = {
   locked_sections: { cadastru_details: true, address: true },
 };
 
-async function checkPageAction(isAuthenticated, numberPreview) {
+async function checkPageAction(isAuthenticated, { numberPreview, fullAccess = false, shareSlug, pdfAllowed = false } = {}) {
   let checkoutUrl = "";
   let pdfChecks = 0;
+  let pdfExports = 0;
   const slots = [];
   let cursor = 0;
   let effects = [];
@@ -106,6 +108,8 @@ async function checkPageAction(isAuthenticated, numberPreview) {
     }];
   };
   const request = { city: "Stăuceni", road_type: "strada", street: "Luceafărul", house_number: "22" };
+  const result = fullAccess ? { ...multiPropertyPreview, full_access: true, locked_sections: {},
+    resolved_address: address, access_limit: undefined } : multiPropertyPreview;
   const lookupParams = new URLSearchParams(numberPreview
     ? { source: "number", cadastral_number: parcelNumber, lookup_id: crypto.randomUUID() }
     : { source: "address", preview: "1" });
@@ -126,6 +130,7 @@ async function checkPageAction(isAuthenticated, numberPreview) {
     "@/lib/visitor-browser": { getDeviceId: () => null },
     "@/lib/cadastru-share-tracking": { recordCadastruShareOpen: () => {} },
     "@/lib/cadastru-supported-cities": { CADASTRU_SUPPORTED_CITIES: ["Chișinău", "Durlești"] },
+    "@/lib/cadastru-apartment-number": apartmentNumber,
     react: { Suspense: noop, useState, useRef: (value) => useState(() => ({ current: value }))[0],
       useEffect: (effect) => effects.push(effect) },
     "next/navigation": { useRouter: () => ({ push: noop }),
@@ -140,11 +145,10 @@ async function checkPageAction(isAuthenticated, numberPreview) {
     "@/lib/cadastru-municipal-reports": { municipalReportsAvailableForCadastru: () => false,
       validMunicipalReportsResult: () => false },
     "@/components/CadastralDataCard": { default: CadastralDataCard },
-    "@/components/AuthRequiredModal": { default: AuthRequiredModal },
     "@/components/FeaturePricingAction": { default: FeaturePricingAction },
   }, {
     window: { location: { href: `https://catdai.md/${lang}/cadastru/rezultat?${lookupParams}`, assign: (url) => { checkoutUrl = url; } } },
-    requestAnimationFrame: noop, navigator: { userAgent: "" }, localStorage: { removeItem: noop },
+    AbortController, requestAnimationFrame: noop, navigator: { userAgent: "" }, localStorage: { removeItem: noop },
     sessionStorage: { getItem: (key) => storage.get(key) ?? null },
     fetch: async (url, options) => {
       if (numberPreview) {
@@ -155,29 +159,71 @@ async function checkPageAction(isAuthenticated, numberPreview) {
         return { ok: false, json: async () => ({}) };
       }
       if (url === "/api/cadastru/pdf") {
-        pdfChecks++;
-        assert.equal(options.headers.Authorization, "Bearer test-token");
-        assert.equal(JSON.parse(options.body).use_paid_credit, false);
-        return { status: 402, json: async () => ({ error: "purchase_required" }) };
+        const { check_only, ...body } = JSON.parse(options.body);
+        assert.equal(options.headers.Authorization, shareSlug ? undefined : "Bearer test-token");
+        if (check_only) {
+          pdfChecks++;
+          assert.deepEqual(body, shareSlug ? { share_slug: shareSlug } : { cadastral_number: "", address });
+          return { ok: pdfAllowed, status: pdfAllowed ? 200 : 402 };
+        }
+        pdfExports++;
+        assert.equal(body.lang, lang);
+        assert.equal(body.use_paid_credit, undefined);
+        return { ok: false, status: 503 };
       }
       assert(isAuthenticated, "anonymous result uses its saved preview");
       assert.equal(url, "/api/cadastru/address");
-      return { ok: true, json: async () => multiPropertyPreview };
+      return { ok: true, json: async () => result };
     },
   });
   const render = () => {
     cursor = 0;
     effects = [];
-    return page().props.children.type();
+    const content = page(shareSlug ? { shareSlug, initialSharedReport: { slug: shareSlug, payload: result } } : undefined).props.children;
+    return content.type(content.props);
   };
   render();
   effects.forEach((effect) => effect());
   await new Promise((resolve) => setTimeout(resolve, 0));
+  if (fullAccess && !shareSlug) {
+    const pending = render();
+    assert.equal(findNodes(pending, (node) => node.props?.identity).length, 0, "PDF stays hidden while access is checked");
+    effects.forEach((effect) => effect());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
   const tree = render();
   const [card] = findNodes(tree, (node) => node.type === CadastralDataCard);
   assert(card, "result renders its cadastral card");
   const [dock] = findNodes(tree, (node) => node.type === FeaturePricingAction && node.props.mobileDock);
-  const [pdfAction] = findNodes(tree, (node) => node.props?.identity && node.props?.purchaseOffer);
+  const [pdfAction] = findNodes(tree, (node) => node.props?.identity);
+  assert.equal(Boolean(pdfAction), pdfAllowed, "only paid results show the PDF action");
+  assert.equal(pdfChecks, fullAccess ? 1 : 0, "locked previews skip the PDF access check");
+  assert.equal(pdfExports, 0, "rendering does not start an export");
+  if (!isAuthenticated && !shareSlug) {
+    assert.equal(findNodes(tree, (node) => node.props?.className?.includes("col-span-3 row-start-2")).length, 0,
+      "a signed-out preview leaves no mobile header action row");
+  }
+
+  if (fullAccess) {
+    if (!pdfAction) return;
+    const pdfCursor = cursor;
+    const renderPdf = (ready) => {
+      cursor = pdfCursor;
+      effects = [];
+      const pdf = pdfAction.type({ ...pdfAction.props, ready });
+      effects.forEach((effect) => effect());
+      return pdf;
+    };
+    const [button] = findNodes(renderPdf(false), (node) => node.props?.["data-cadastru-save-pdf"] === true);
+    assert(button);
+    button.props.onClick();
+    renderPdf(false);
+    assert.equal(pdfExports, 0, "the export waits for the report to finish loading");
+    renderPdf(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(pdfExports, 1, "the paid button requests the export on click");
+    return;
+  }
 
   const assertCheckout = () => {
     const checkout = new URL(checkoutUrl);
@@ -188,6 +234,7 @@ async function checkPageAction(isAuthenticated, numberPreview) {
       const returnTo = new URL(checkout.searchParams.get("return_to"), checkout.origin);
       assert.equal(returnTo.pathname, `/${lang}/cadastru/rezultat`);
       for (const [key, value] of lookupParams) assert.equal(returnTo.searchParams.get(key), value);
+      assert.equal(returnTo.searchParams.get("checkout_property"), numberPreview.checkout_property);
     }
   };
 
@@ -195,12 +242,12 @@ async function checkPageAction(isAuthenticated, numberPreview) {
     const cardContent = CadastralDataCard(card.props);
     const [addressField, ...fields] = findNodes(cardContent, (node) => node.props?.role === "button");
     if (numberPreview.access_limit.purchase === null) {
-      assert(!addressField && !dock && !pdfAction, "bare recovery cannot start checkout");
+      assert(!addressField && !dock, "bare recovery cannot start checkout");
       assert(findNodes(cardContent, (node) => node.type === "button" && node.props.children === t("cadastru.retrySearch")).length,
         "bare recovery offers a retry");
       return;
     }
-    assert(dock && pdfAction, "verified number preview offers checkout on mobile and from Save PDF");
+    assert(dock, "verified number preview offers checkout on mobile");
     assert(addressField && fields.length > 0, "masked address and property values are interactive");
     addressField.props.onClick();
     assertCheckout();
@@ -216,38 +263,6 @@ async function checkPageAction(isAuthenticated, numberPreview) {
     return;
   }
 
-  assert(pdfAction, "locked previews show the PDF action");
-  const pdfCursor = cursor;
-  const renderPdf = () => {
-    cursor = pdfCursor;
-    effects = [];
-    const pdf = pdfAction.type(pdfAction.props);
-    effects.forEach((effect) => effect());
-    return pdf;
-  };
-  const [button] = findNodes(renderPdf(), (node) => node.props?.["data-cadastru-save-pdf"] === true);
-  assert(button);
-  assert.equal(pdfChecks, 0, "rendering does not start an export");
-  button.props.onClick();
-  renderPdf();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  const [popup] = findNodes(renderPdf(), (node) => node.type === AuthRequiredModal && node.props.open);
-  assert(popup, "the non-paid PDF action opens the purchase popup");
-  const [pdfOffer] = findNodes(popup, (node) => node.type === FeaturePricingAction);
-  assert.equal(pdfOffer.props.offer.product_key, purchase.product_key);
-  assert.equal(pdfChecks, 0, "locked previews open the popup without requesting an export");
-
-  if (isAuthenticated) {
-    slots.length = pdfCursor;
-    pdfAction.props.locked = false;
-    const [unlockedButton] = findNodes(renderPdf(), (node) => node.props?.["data-cadastru-save-pdf"] === true);
-    unlockedButton.props.onClick();
-    renderPdf();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    assert.equal(pdfChecks, 1, "a visible result still requires server authorization");
-    assert(findNodes(renderPdf(), (node) => node.type === AuthRequiredModal && node.props.open).length,
-      "a free unlock opens the purchase popup after the server declines the export");
-  }
   assert.equal(dock.props.offer.product_key, purchase.product_key);
   card.props.onLockedClick();
   assertCheckout();
@@ -256,9 +271,9 @@ async function checkPageAction(isAuthenticated, numberPreview) {
 for (lang of ["ro", "ru"]) {
   await checkPageAction(false);
   await checkPageAction(true);
-  await checkPageAction(false, parcelPreview);
-  await checkPageAction(true, parcelPreview);
-  await checkPageAction(false, { ...parcelPreview, access_limit: { purchase: null } });
+  await checkPageAction(false, { numberPreview: parcelPreview });
+  await checkPageAction(true, { numberPreview: parcelPreview });
+  await checkPageAction(false, { numberPreview: { ...parcelPreview, access_limit: { purchase: null } } });
   for (const cadastral of [multiPropertyPreview, singleNumberPreview]) {
     const props = { cadastral, onLockedClick: noop, showRevealButton: true };
     assert.equal(findNodes(CadastralDataCard(props), (node) => node.type === "button").length, 1,
@@ -269,4 +284,10 @@ for (lang of ["ro", "ru"]) {
       (node) => node.type === "button").length, 0, "a card without a reveal action does not show a button");
   }
 }
-console.log("Cadastru address and number unlock actions pass in RO/RU, including partial registry results.");
+lang = "ro";
+const shareSlug = "a".repeat(48);
+await checkPageAction(true, { fullAccess: true });
+await checkPageAction(true, { fullAccess: true, pdfAllowed: true });
+await checkPageAction(false, { fullAccess: true, shareSlug });
+await checkPageAction(false, { fullAccess: true, shareSlug, pdfAllowed: true });
+console.log("Cadastru unlock actions and paid PDF button visibility checks passed.");

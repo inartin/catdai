@@ -215,7 +215,7 @@ function NotificationSidebar({ open, notifications, onClear, onClose, loading, l
   );
 }
 
-export default function Navbar() {
+export default function Navbar({ showControls = true, homeHref = "/" }) {
   const pathname = usePathname();
   const router = useRouter();
   const { lang, setLang, t } = useTranslation();
@@ -225,7 +225,7 @@ export default function Navbar() {
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
-  const mobileMenuOpen = mobileMenuPath === pathname;
+  const mobileMenuOpen = showControls && mobileMenuPath === pathname;
   const notificationDisabled = loading || !isAuthenticated;
   const effectiveNotificationOpen = isAuthenticated && notificationOpen;
   const unreadNotificationCount = notifications.filter((notification) => !notification.read_at).length;
@@ -282,6 +282,7 @@ export default function Navbar() {
   }, [mobileMenuOpen]);
 
   useEffect(() => {
+    if (!showControls) return;
     const accessToken = session?.access_token;
 
     if (!isAuthenticated || !accessToken) {
@@ -315,7 +316,7 @@ export default function Navbar() {
       cancelled = true;
       window.clearInterval(intervalId);
     };
-  }, [isAuthenticated, session?.access_token]);
+  }, [showControls, isAuthenticated, session?.access_token]);
 
   const updateNotifications = useCallback(async (action, ids = []) => {
     const accessToken = session?.access_token;
@@ -358,7 +359,7 @@ export default function Navbar() {
   }, [markVisibleNotificationsRead]);
 
   useEffect(() => {
-    if (!notificationOpen) return;
+    if (!showControls || !notificationOpen) return;
 
     const onKeyDown = (event) => {
       if (event.key === "Escape") handleNotificationClose();
@@ -369,7 +370,7 @@ export default function Navbar() {
     return () => {
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [handleNotificationClose, notificationOpen]);
+  }, [showControls, handleNotificationClose, notificationOpen]);
 
   const handleNotificationToggle = () => {
     if (notificationDisabled) return;
@@ -393,9 +394,9 @@ export default function Navbar() {
     <header className="relative sticky top-0 z-50 border-b border-divider bg-surface">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
         <Link
-          href="/"
+          href={homeHref}
           aria-label={t("nav.homeAriaLabel")}
-          className="flex shrink-0 items-center gap-2 whitespace-nowrap sm:gap-3"
+          className="flex shrink-0 items-center gap-2 whitespace-nowrap text-foreground sm:gap-3"
           onClick={handleLogoClick}
           >
           <img
@@ -411,7 +412,7 @@ export default function Navbar() {
           </Tooltip> */}
         </Link>
 
-        <div className="hidden items-center gap-3 md:flex">
+        {showControls && <div className="hidden items-center gap-3 md:flex">
           <Link
             href="/estimeaza"
             className={`inline-flex h-9 items-center rounded-lg px-2.5 text-sm font-medium leading-none transition-colors ${
@@ -461,9 +462,9 @@ export default function Navbar() {
             t={t}
           />
           <LanguageSelector lang={lang} includeEnglish={isCadastruRoute || isBuyRentRoute} onChange={handleLangChange} label={t("nav.langAriaLabel")} />
-        </div>
+        </div>}
 
-        <div ref={mobileMenuRef} className="flex items-center gap-1.5 sm:gap-2 md:hidden">
+        {showControls && <div ref={mobileMenuRef} className="flex items-center gap-1.5 sm:gap-2 md:hidden">
           <Link
             href="/pricing"
             aria-current={isPricingPath ? "page" : undefined}
@@ -554,10 +555,10 @@ export default function Navbar() {
               </div>
             </div>
           )}
-        </div>
+        </div>}
       </div>
     </header>
-    {isAuthenticated && (
+    {showControls && isAuthenticated && (
       <NotificationSidebar
         open={effectiveNotificationOpen}
         notifications={notifications}

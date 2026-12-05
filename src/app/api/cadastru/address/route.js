@@ -358,6 +358,7 @@ async function handlePost(request, { learned } = {}) {
       {
         ...buildCadastruPreviewPayload(payload, creditUsage.reason || "no_credit", {
           maskCadastralNumber: true,
+          checkoutAddress: body,
         }),
         cadastru_evaluation_token: evaluationToken,
       }

@@ -2,6 +2,7 @@ import { buildFeatureCreditRequiredPayload } from "@/lib/paid-feature-usage";
 import { resolveCadastruCityFromAddress, resolveCadastruSupportedCity } from "@/lib/cadastru-supported-cities";
 import { cadastruMapLocation, redactCadastruMapData } from "@/lib/cadastru-map";
 import { cadastruDisplayAddress, cadastruReportBlockedByRegistry, hasDuplicateFootprintArea, isCadastruNonResidential } from "@/lib/cadastru-property-details";
+import { sealCadastruCheckoutAddress } from "@/lib/cadastru-checkout";
 
 const CADASTRU_LOOKUP_FEATURE_KEY = "cadastru_lookup";
 
@@ -133,6 +134,12 @@ export function buildCadastruPreviewPayload(payload, reason = "no_credit", optio
     access_limit: accessLimit,
   });
   preview.map_preview = { available: Boolean(cadastruMapLocation(payload)) };
+  const searchedAddress = options?.checkoutAddress;
+  const cadastralNumber = options?.checkoutNumber;
+  if (accessLimit.purchase && (searchedAddress || cadastralNumber)) {
+    const token = sealCadastruCheckoutAddress(displayAddress, { cadastralNumber, searchedAddress });
+    if (token) preview.checkout_property = token;
+  }
   if (options?.maskAddress !== true) return preview;
   const locality = addressLocality(payload);
   const placeholder = [locality, "str. Exemplu 10, ap. 1"].filter(Boolean).join(", ");

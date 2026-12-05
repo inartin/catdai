@@ -9,12 +9,18 @@ const source = await fs.readFile('src/components/MaibPaymentPage.js', 'utf8');
 const startSource = source.slice(source.indexOf('  async function start(event)'), source.indexOf('  // The result destination'));
 assert.ok(startSource.startsWith('  async function start(event)'));
 const events = [];
+const highlighted = [];
+const focused = [];
+const fieldRef = (name) => ({ current: {
+  validity: { typeMismatch: false }, focus: () => focused.push(name), scrollIntoView() {},
+} });
 let bankCalls = 0;
 let fail = true;
 const state = {
   inFlight: { current: false }, product: { key: 'cadastru_lookup_single', quantity: 1 },
   session: { access_token: 'token' }, user: { id: 'buyer' }, accepted: true, guestAllowed: false,
   email: 'buyer@example.com', lang: 'ro', params: new URLSearchParams({ checkout_source: 'pricing' }),
+  emailField: fieldRef('email'), termsField: fieldRef('terms'), setInvalidField: field => highlighted.push(field),
   receiptEmail, MAIB_TERMS_VERSION, crypto: { randomUUID: () => 'request' },
   trackPaymentAnalytics() {}, capturePaymentAnalytics: async () => null, isGuest: false, sandbox: false,
   sessionStorage: { getItem: () => 'request', setItem() {} },
@@ -24,6 +30,7 @@ const state = {
   fetch: async (_url, options) => {
     bankCalls++;
     assert.equal(JSON.parse(options.body).checkout_source, 'pricing', 'Checkout forwards its naming context');
+    assert.equal(JSON.parse(options.body).receipt_email, 'buyer@example.com');
     assert.equal(events.at(-1).event, 'maib_continue_clicked', 'Track before the bank request');
     return { ok: !fail, json: async () => ({ order_id: 'order', checkout: { url: 'https://checkout.maib.md/test' } }) };
   },
@@ -31,7 +38,18 @@ const state = {
 vm.createContext(state);
 vm.runInContext(`${startSource}\nthis.submit = start;`, state);
 const submit = () => state.submit({ preventDefault() {} });
-for (const [key, blocked] of [['accepted', false], ['email', 'invalid'], ['session', null], ['product', null]]) {
+state.accepted = false;
+for (const email of ['', 'invalid', 'buyer@auth.catdai.md']) {
+  state.email = email;
+  await submit();
+  assert.equal(focused.at(-1), 'email', 'Email is checked before Terms');
+}
+state.email = 'buyer@example.com';
+await submit();
+assert.deepEqual(focused, ['email', 'email', 'email', 'terms']);
+assert.deepEqual(highlighted, focused);
+state.accepted = true;
+for (const [key, blocked] of [['session', null], ['product', null]]) {
   const original = state[key]; state[key] = blocked;
   await submit();
   state[key] = original;

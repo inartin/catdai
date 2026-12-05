@@ -523,7 +523,7 @@
       "yield-chart-tooltip-text": "#ffffff",
       "primary-action": "var(--theme-primary)",
       "primary-action-hover": "var(--theme-primary-hover)",
-      "brand-mark-background": "transparent",
+      "brand-mark-background": "var(--theme-surface)",
       "map-control-background": "#ffffff",
       "map-control-filter": "none",
       "map-attribution-background": "rgba(255, 255, 255, 0.5)",

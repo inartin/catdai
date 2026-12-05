@@ -45,7 +45,7 @@ Admin storage, CRUD UI, public listing, and public detail pages are prepared.
 - The article upvote action refreshes the Supabase session once and retries if production rejects the first bearer token. The same-origin request also includes the access token in the JSON body so production proxy/header handling cannot drop auth only for this action.
 - Article body images on `/noutati/[slug]` open in a full-size lightbox when clicked.
 - News detail pages use narrower mobile padding and mobile article type, and sanitized article HTML normalizes non-breaking spaces so admin-authored paragraphs can wrap within the viewport.
-- `sitemap.xml` includes every news detail URL with `created_at` as `lastModified`.
+- `sitemap.xml` uses the same published article URLs as `/noutati`, including title-derived slugs on databases without a `slug` column. It uses `created_at` as `lastModified` and revalidates hourly.
 - Static page chrome and list-page metadata on `/noutati` and `/noutati/[slug]` use the active UI language from the URL prefix or `catdai-lang` cookie, while database news title/body content stays exactly as stored in `news_posts`.
 
 ## Related Files

@@ -1,12 +1,12 @@
 "use client";
 
 import usePaymentProvider from "@/components/usePaymentProvider";
-import Image from "next/image";
 import Link from "next/link";
 import { useTranslation } from "@/context/LanguageContext";
 import TelegramIcon from "@/components/icons/TelegramIcon";
 import { COOKIE_SETTINGS_EVENT } from "@/lib/google-consent.mjs";
 import FooterAppearance from "@/components/FooterAppearance";
+import PaymentLogos from "@/components/PaymentLogos";
 
 function FacebookIcon() {
   return (
@@ -59,30 +59,6 @@ const socialLinks = [
   // { icon: <InstagramIcon />, label: "Instagram" },
 ];
 
-const paymentLogos = [
-  {
-    src: "/brands/mastercard.svg",
-    alt: "Mastercard",
-    width: 152,
-    height: 108,
-    className: "h-6 sm:h-7 max-w-[42px]",
-  },
-  {
-    src: "/brands/visa_blue.svg",
-    alt: "Visa",
-    width: 3385,
-    height: 2078,
-    className: "h-8 sm:h-11 max-w-[90px]",
-  },
-  {
-    src: "/brands/paddle.svg",
-    alt: "Paddle",
-    width: 240,
-    height: 80,
-    className: "h-6 sm:h-7 max-w-[72px]",
-  },
-];
-
 export default function Footer({ checkout = false }) {
   const { lang, t } = useTranslation();
   const provider = usePaymentProvider();
@@ -94,34 +70,10 @@ export default function Footer({ checkout = false }) {
     </button>
   );
 
-  const paymentSystems = (
-    <div className={`${checkout ? "" : "mt-4"} footer-payment-systems flex items-center justify-center gap-4`} aria-label="Payment systems">
-      {paymentLogos.filter(logo => provider === "paddle" || logo.alt !== "Paddle").map((logo) => (
-        <Image
-          key={logo.alt}
-          src={logo.src}
-          alt={logo.alt}
-          width={logo.width}
-          height={logo.height}
-          className={`${logo.className} w-auto object-contain opacity-90`}
-          loading="lazy"
-          unoptimized
-        />
-      ))}
-      {provider === "maib" && (
-        <>
-          <Image src="/brands/maib.png" alt="maib" width={156} height={44} className="mr-2 h-4 w-auto object-contain sm:h-5" unoptimized />
-          <Image src="/brands/mia_clean.svg" alt="MIA" width={245} height={59} className="h-3.5 w-auto object-contain sm:h-4" unoptimized />
-        </>
-      )}
-    </div>
-  );
-
   if (checkout) return (
     <footer className="mt-8 border-t border-divider bg-footer-background">
       <div className="mx-auto max-w-3xl px-6 py-6">
-        {paymentSystems}
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm text-muted">
+        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm text-muted">
           <Link href="/terms" className="transition-colors hover:text-foreground">{t("footer.terms")}</Link>
           <Link href="/privacy" className="transition-colors hover:text-foreground">{t("footer.privacy")}</Link>
           <Link href="/refund" className="transition-colors hover:text-foreground">{t("footer.refund")}</Link>
@@ -185,7 +137,7 @@ export default function Footer({ checkout = false }) {
           {t("footer.copyright")}
         </p>
 
-        {paymentSystems}
+        <PaymentLogos provider={provider} className="mt-4 footer-payment-systems" />
       </div>
     </footer>
   );

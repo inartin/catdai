@@ -1,6 +1,9 @@
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { getCanonicalSiteUrl } from "@/lib/seo";
 import { cadastruLanguageAlternates } from "@/lib/language";
+import { fetchPublishedNewsPosts } from "@/lib/news-posts";
+
+export const revalidate = 3600;
 
 const INDEXABLE_STATIC_PATHS = [
   "/",
@@ -59,28 +62,20 @@ export default async function sitemap() {
 
       entries.push(...dynamicEntries);
     }
-  } catch {
-    return entries;
+  } catch (error) {
+    console.error("[sitemap] shared links failed:", error);
   }
 
   try {
-    const { data, error } = await supabaseAdmin
-      .from("news_posts")
-      .select("slug, created_at")
-      .not("slug", "is", null);
+    const posts = await fetchPublishedNewsPosts({ includeCounts: false });
+    const newsEntries = posts.map((post) => ({
+      url: `${siteUrl}/noutati/${post.slug}`,
+      lastModified: new Date(post.created_at),
+    }));
 
-    if (!error && data?.length) {
-      const newsEntries = data
-        .filter((entry) => entry.slug)
-        .map((entry) => ({
-          url: `${siteUrl}/noutati/${entry.slug}`,
-          lastModified: entry.created_at ? new Date(entry.created_at) : new Date(),
-        }));
-
-      entries.push(...newsEntries);
-    }
-  } catch {
-    return entries;
+    entries.push(...newsEntries);
+  } catch (error) {
+    console.error("[sitemap] news failed:", error);
   }
 
   return entries;

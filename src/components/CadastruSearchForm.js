@@ -19,6 +19,7 @@ const roadTypes = [
   { value: "sos", label: "cadastru.roadTypeHighwayFull" },
 ];
 const emptyAddressFields = { roadType: "strada", street: "", houseNumber: "", apartmentNumber: "" };
+const searchButtonClass = "inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-primary px-6 text-base font-semibold text-white shadow-sm transition-colors enabled:hover:bg-primary-dark disabled:cursor-wait disabled:opacity-60 sm:w-auto";
 const DRAFT_STORAGE_KEY = "catdai:cadastru-search-draft:v1";
 const ADDRESS_PREVIEW_STORAGE_KEY = "catdai:cadastru-address-result-preview:v1";
 const ADDRESS_LOOKUP_REQUEST_STORAGE_KEY = "catdai:cadastru-address-lookup-request:v1";
@@ -129,6 +130,8 @@ export default function CadastruSearchForm({
   const [draftReady, setDraftReady] = useState(false);
   const [loadingSearch, setLoadingSearch] = useState(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [highlightedField, setHighlightedField] = useState(null);
+  const formRef = useRef(null);
   const pendingSearch=useRef(null);
   useEffect(() => () => pendingSearch.current?.abort(), []);
 
@@ -193,6 +196,7 @@ export default function CadastruSearchForm({
 
   const changeLocality = (city) => {
     if (city === addressForm.city) return;
+    if (highlightedField === "lookup-locality-query") setHighlightedField(null);
     setAddressReady(false);
     setAddressFromMap(false);
     setAddressForm((current) => ({ ...(resetDependentAddressFields ? emptyAddressFields : current), city }));
@@ -200,13 +204,27 @@ export default function CadastruSearchForm({
 
   const updateAddressForm = (next) => {
     const streetChanged = next.city !== city || next.street !== street || next.roadType !== roadType;
+    if ((highlightedField === "lookup-road-query" && next.street !== street)
+      || (highlightedField === "lookup-building-query" && next.houseNumber !== houseNumber)) setHighlightedField(null);
     if (streetChanged) setAddressReady(false);
     if (streetChanged || next.houseNumber !== houseNumber) setAddressFromMap(false);
     setAddressForm(next);
   };
 
+  const focusRequiredField = (name) => {
+    const input = formRef.current?.elements.namedItem(name);
+    if (!input) return;
+    setHighlightedField(name);
+    input.focus({ preventScroll: true });
+    input.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
   const submitAddressSearch = async () => {
-    if (authLoading || !addressForm.city || !addressForm.street.trim() || !addressForm.houseNumber || requireAuth()) return;
+    if (authLoading) return;
+    if (!city) return focusRequiredField("lookup-locality-query");
+    if (!street.trim()) return focusRequiredField("lookup-road-query");
+    if (!houseNumber.trim()) return focusRequiredField("lookup-building-query");
+    if (requireAuth()) return;
     clearAddressResultPreview();
     const requestBody = {
       city: addressForm.city,
@@ -242,15 +260,17 @@ export default function CadastruSearchForm({
   };
 
   const submitNumberSearch = () => {
-    if (authLoading || !cadastralNumber.trim()) return;
+    if (authLoading) return;
+    const number = cadastralNumber.trim();
+    if (!number) return focusRequiredField("cadastral-number-query");
     if (requireAuth()) return;
 
-    setLoadingSearch({ cadastralNumber: cadastralNumber.trim() });
-    onSearchStart?.({ cadastralNumber: cadastralNumber.trim() });
+    setLoadingSearch({ cadastralNumber: number });
+    onSearchStart?.({ cadastralNumber: number });
     clearAddressResultPreview();
     clearAddressLookupRequest();
     const params = new URLSearchParams({
-      cadastral_number: cadastralNumber.trim(),
+      cadastral_number: number,
       source: "number",
       lookup_id: crypto.randomUUID(),
       ...(skipCache ? { skipcache: "true" } : {}),
@@ -299,19 +319,25 @@ export default function CadastruSearchForm({
           </span>
           <input
             type="text"
+            name="cadastral-number-query"
             inputMode="text"
+            aria-required="true"
+            aria-invalid={highlightedField === "cadastral-number-query"}
             value={cadastralNumber}
-            onChange={(event) => setCadastralNumber(event.target.value)}
+            onChange={(event) => {
+              if (highlightedField === "cadastral-number-query") setHighlightedField(null);
+              setCadastralNumber(event.target.value);
+            }}
             placeholder={t("form.cadastralPlaceholder")}
-            className={`${fieldSpacing} h-12 w-full rounded-xl border border-gray-200 bg-white px-4 text-base text-gray-900 outline-none transition-colors placeholder:text-gray-400 focus:border-primary focus:ring-2 focus:ring-primary-light`}
+            className={`${fieldSpacing} h-12 w-full rounded-xl border border-gray-200 bg-white px-4 text-base text-gray-900 outline-none transition-colors placeholder:text-gray-400 focus:border-primary focus:ring-2 focus:ring-primary-light aria-invalid:border-red-400 aria-invalid:focus:border-red-400 aria-invalid:focus:ring-red-400/30`}
           />
         </label>
 
         <button
           type="button"
           onClick={submitNumberSearch}
-          disabled={authLoading || !cadastralNumber.trim()}
-          className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-gray-200 bg-white px-6 text-base font-semibold text-gray-800 shadow-sm transition-colors hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-700 sm:w-auto"
+          disabled={authLoading}
+          className={searchButtonClass}
         >
           {t("cadastru.numberSearchButton")}
         </button>
@@ -328,7 +354,7 @@ export default function CadastruSearchForm({
       />
 
       <div className={`rounded-2xl border border-gray-200 bg-white shadow-sm ${cardPadding}`}>
-        <form autoComplete="off" className={compactOnMobile ? "space-y-5 sm:space-y-6" : "space-y-6"} onSubmit={(event) => event.preventDefault()}>
+        <form ref={formRef} autoComplete="off" className={compactOnMobile ? "space-y-5 sm:space-y-6" : "space-y-6"} onSubmit={(event) => event.preventDefault()}>
           {quickSearchPlacement === "top" && quickSearchBlock}
 
           <div>
@@ -346,17 +372,20 @@ export default function CadastruSearchForm({
 
           <label className="block">
             <span className="text-sm font-semibold text-gray-700">{lang === "en" ? "Locality" : lang === "ru" ? "Населённый пункт" : "Localitate"}</span>
-            <CadastruLocalityInput key={appliedMapSelection.pickerKey} value={addressForm.city} lang={lang} onChange={changeLocality} compactOnMobile={compactOnMobile} />
+            <CadastruLocalityInput key={appliedMapSelection.pickerKey} value={city} lang={lang} onChange={changeLocality} compactOnMobile={compactOnMobile}
+              invalid={highlightedField === "lookup-locality-query" && !city} />
           </label>
           <CadastruAddressPicker key={appliedMapSelection.pickerKey} value={addressForm} onChange={updateAddressForm} onReady={setAddressReady} lang={lang} t={t}
-            compactOnMobile={compactOnMobile} resetNumbersOnStreetChange={resetDependentAddressFields} />
+            compactOnMobile={compactOnMobile} resetNumbersOnStreetChange={resetDependentAddressFields}
+            streetInvalid={highlightedField === "lookup-road-query" && !street.trim()}
+            houseNumberInvalid={highlightedField === "lookup-building-query" && !houseNumber.trim()} />
 
           <div className={compactOnMobile ? "pt-[6.5px] sm:pt-2" : "pt-2"}>
             <button
               type="button"
-              onClick={() => submitAddressSearch()}
-              disabled={authLoading || !addressForm.city || !addressForm.street.trim() || !addressForm.houseNumber}
-              className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-primary px-6 text-base font-semibold text-white shadow-sm transition-colors enabled:hover:bg-primary-dark disabled:cursor-not-allowed disabled:border disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-700 disabled:hover:border-gray-300 sm:w-auto"
+              onClick={submitAddressSearch}
+              disabled={authLoading}
+              className={searchButtonClass}
             >
               {t("cadastru.searchButton")}
             </button>

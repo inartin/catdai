@@ -7,8 +7,8 @@ const text = {
   ru: { manual:'Ввести вручную', numbers:'Известные номера домов', loading:'Загрузка…' },
   en: { manual:'Enter manually', numbers:'Known house numbers', loading:'Loading…' },
 };
-export default function CadastruAddressPicker({ value, onChange, onReady, lang, t, compactOnMobile = false, resetNumbersOnStreetChange = false }) {
-  const inputClass = `h-12 w-full rounded-xl border border-gray-200 bg-white px-4 text-base outline-none focus:border-primary focus:ring-2 focus:ring-primary-light ${compactOnMobile ? 'mt-[6.5px] sm:mt-2' : 'mt-2'}`;
+export default function CadastruAddressPicker({ value, onChange, onReady, lang, t, compactOnMobile = false, resetNumbersOnStreetChange = false, streetInvalid = false, houseNumberInvalid = false }) {
+  const inputClass = `h-12 w-full rounded-xl border border-gray-200 bg-white px-4 text-base outline-none focus:border-primary focus:ring-2 focus:ring-primary-light aria-invalid:border-red-400 aria-invalid:focus:border-red-400 aria-invalid:focus:ring-red-400/30 ${compactOnMobile ? 'mt-[6.5px] sm:mt-2' : 'mt-2'}`;
   const copy = text[lang] || text.ro;
   const [savedOptions,setOptions] = useState([]);
   const [selected,setSelected] = useState(null);
@@ -93,6 +93,7 @@ export default function CadastruAddressPicker({ value, onChange, onReady, lang, 
     <div className="relative">
       <label htmlFor="address-street" className="text-sm font-semibold text-gray-700">{t('cadastru.street')}</label>
       <input ref={inputRef} type="text" autoComplete="off" name="lookup-road-query" spellCheck={false} id="address-street" className={inputClass} value={value.street} maxLength={80} placeholder="Dacia, Eminescu…"
+        aria-required="true" aria-invalid={streetInvalid}
         role="combobox" aria-autocomplete="list" aria-expanded={open && !manual && options.length>0} aria-controls="street-options" aria-activedescendant={open && options[active] && active>=0 ? `street-option-${active}` : undefined}
         onFocus={e => {setOpen(true);setActive(0);e.target.select();}}
         onClick={() => setOpen(true)}
@@ -129,6 +130,7 @@ export default function CadastruAddressPicker({ value, onChange, onReady, lang, 
     </div>
     <div className={`grid grid-cols-2 ${compactOnMobile ? 'gap-[13px] sm:gap-4' : 'gap-4'}`}>
       <label className="text-sm font-semibold text-gray-700">{t('cadastru.houseNumber')}<input type="text" autoComplete="off" name="lookup-building-query" spellCheck={false} className={inputClass} value={value.houseNumber} maxLength={10} placeholder="18/2, 45A"
+        aria-required="true" aria-invalid={houseNumberInvalid}
         onFocus={() => setNumbersOpen(true)} onClick={() => setNumbersOpen(true)}
         onBlur={e => {if (!e.relatedTarget?.closest('[data-house-suggestions]')) setNumbersOpen(false);}}
         onKeyDown={e => {if (e.key === 'Escape') setNumbersOpen(false);}}

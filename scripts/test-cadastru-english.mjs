@@ -9,6 +9,7 @@ import * as jsxRuntime from 'react/jsx-runtime';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as language from '../src/lib/language.js';
 import { cadastruValueLabel } from '../src/lib/cadastru-value-labels.js';
+import { getCadastruCheckoutProperty, sealCadastruCheckoutAddress } from '../src/lib/cadastru-checkout.js';
 import { cadastruDisplayAddress, cadastruPropertyDetails, cadastruReportBlockedByRegistry, hasDuplicateFootprintArea, isCadastruNonResidential } from "../src/lib/cadastru-property-details.js";
 import { featureResultPath, allowsGuestCheckout } from '../src/lib/guest-checkout.mjs';
 import { maibProductTitle, purchaseMessages } from '../src/lib/maib/purchase.mjs';
@@ -62,9 +63,10 @@ const mocks={react:React,'react/jsx-runtime':jsxRuntime,
   '@/lib/language':language,
   '@/lib/cadastru-value-labels':{cadastruValueLabel},
   '@/lib/cadastru-property-details': { cadastruDisplayAddress, cadastruPropertyDetails, cadastruReportBlockedByRegistry, hasDuplicateFootprintArea, isCadastruNonResidential },
-  '@/lib/paid-feature-usage': { buildFeatureCreditRequiredPayload: () => ({}) },
+  '@/lib/paid-feature-usage': { buildFeatureCreditRequiredPayload: () => ({ purchase: { product_key: 'cadastru_lookup_single' } }) },
   '@/lib/cadastru-supported-cities': { resolveCadastruCityFromAddress: () => null, resolveCadastruSupportedCity: () => null },
   '@/lib/cadastru-map': { cadastruMapLocation: () => null, redactCadastruMapData: (value) => value },
+  '@/lib/cadastru-checkout': { sealCadastruCheckoutAddress },
   '@/lib/maib/purchase.mjs':{maibProductTitle,MAIB_FEATURE_LABELS:{cadastru_lookup:'pricing.featureCadastru'}},
   '@/lib/maib/result.mjs':resultHelpers,'@/lib/payment-urls.mjs':{paymentAppLink},
   ...Object.fromEntries(Object.entries(copy).map(([lang,values])=>[`@/locales/${lang}.json`,{default:values}]))};
@@ -108,6 +110,38 @@ assert.equal(preview.apartment.unit_kind, "non_residential");
 assert.equal(preview.apartment.room_usage, "||".repeat(shop.apartment.room_usage.length));
 assert.match(preview.apartment.heating, /^\|+$/);
 assert.match(preview.apartment.located_in_basement, /^\|+$/);
+
+const originalCheckoutSecret = process.env.CADASTRU_EXTERNAL_API_SECRET;
+process.env.CADASTRU_EXTERNAL_API_SECRET = 'checkout-test-secret';
+try {
+  const product_key = 'cadastru_lookup_single';
+  const numberPreview = buildCadastruPreviewPayload(property, 'no_credit', { maskAddress: true, checkoutNumber: property.cadastral_number });
+  assert(numberPreview.checkout_property);
+  assert(!JSON.stringify(numberPreview).includes(property.apartment.address), 'The number preview keeps its address masked');
+  const numberedReturn = `${destination.split('#')[0]}&checkout_property=${numberPreview.checkout_property}`;
+  const numberedCheckout = { product_key, return_to: numberedReturn };
+  const expected = { cadastralNumber: property.cadastral_number, address: property.apartment.address, searchedAddress: null };
+  assert.deepEqual(getCadastruCheckoutProperty(numberedCheckout), expected);
+  assert.equal(getCadastruCheckoutProperty({ ...numberedCheckout, checkout_source: 'pricing' }), null);
+  assert.equal(getCadastruCheckoutProperty({ ...numberedCheckout, return_to: numberedReturn.replace('0100106', '0100107') }).address, null);
+  const retry = new URL(resultHelpers.maibRetryUrl({ ...numberedCheckout, status: 'failed' }, 'en'), 'https://catdai.test');
+  assert.deepEqual(getCadastruCheckoutProperty(Object.fromEntries(retry.searchParams)), expected);
+  const badToken = `${numberPreview.checkout_property[0] === 'A' ? 'B' : 'A'}${numberPreview.checkout_property.slice(1)}`;
+  assert.equal(getCadastruCheckoutProperty({ product_key, return_to: numberedReturn.replace(numberPreview.checkout_property, badToken) }).address, null);
+  assert.equal(getCadastruCheckoutProperty({ product_key, return_to: destination }).cadastralNumber, property.cadastral_number);
+
+  const searchedAddress = { city: 'Chișinău', road_type: 'strada', street: 'Test', house_number: '1', apartment_number: '4/A' };
+  const official = { ...property, apartment: { ...property.apartment, address: 'mun. Chișinău, str. Test 1, ap. 4/A' } };
+  const addressPreview = buildCadastruPreviewPayload(official, 'no_credit', { maskCadastralNumber: true, checkoutAddress: searchedAddress });
+  const addressReturn = `/en/cadastru/rezultat?${new URLSearchParams({ source: 'address', ...searchedAddress })}`;
+  assert.deepEqual(getCadastruCheckoutProperty({ product_key, return_to: `${addressReturn}&checkout_property=${addressPreview.checkout_property}` }),
+    { cadastralNumber: null, address: official.apartment.address, searchedAddress: null });
+  assert.deepEqual(getCadastruCheckoutProperty({ product_key, return_to: addressReturn }).searchedAddress, searchedAddress);
+} finally {
+  if (originalCheckoutSecret === undefined) delete process.env.CADASTRU_EXTERNAL_API_SECRET;
+  else process.env.CADASTRU_EXTERNAL_API_SECRET = originalCheckoutSecret;
+}
+
 assert.equal(isCadastruNonResidential({ destination: "Nelocativă" }), true);
 const lockedShop = cadastruPropertyDetails(preview, { lang: "en", t, locked: true });
 assert.equal(lockedShop.unitTitle, "Non-residential unit");

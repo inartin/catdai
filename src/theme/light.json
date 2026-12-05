@@ -431,6 +431,7 @@
       "color-primary-dark": "var(--theme-primary-hover)",
       "color-primary-light": "var(--theme-primary-subtle)",
       "color-section-bg": "var(--theme-section-background)",
+      "color-footer-background": "var(--theme-footer-background)",
       "color-checkout-background": "var(--theme-checkout-background)",
       "color-link-analyzer-tape": "var(--theme-link-analyzer-tape)",
       "color-brand-telegram": "var(--brand-telegram)",
@@ -481,6 +482,10 @@
       "checkout-background": "#f7f8f5",
       "control-border": "var(--color-gray-200)",
       "control-border-hover": "var(--color-gray-300)",
+      "field-background": "var(--theme-surface)",
+      "field-border": "var(--theme-control-border)",
+      "field-border-hover": "var(--theme-control-border-hover)",
+      "field-error": "var(--color-red-600)",
       "divider": "var(--color-gray-100)",
       "emphasis": "var(--color-gray-950)",
       "foreground": "#1a1a1a",
@@ -501,6 +506,7 @@
       "primary-subtle": "#e8f5e9",
       "secondary": "var(--color-gray-600)",
       "section-background": "#f5f7fa",
+      "footer-background": "var(--theme-section-background)",
       "subtle": "var(--color-gray-400)",
       "surface": "#ffffff",
       "surface-hover": "var(--color-gray-100)",
@@ -514,7 +520,15 @@
       "yield-chart-tooltip-negative": "#fca5a5",
       "yield-chart-tooltip-positive": "#bbf7d0",
       "yield-chart-tooltip-surface": "#111827",
-      "yield-chart-tooltip-text": "#ffffff"
+      "yield-chart-tooltip-text": "#ffffff",
+      "primary-action": "var(--theme-primary)",
+      "primary-action-hover": "var(--theme-primary-hover)",
+      "brand-mark-background": "transparent",
+      "map-control-background": "#ffffff",
+      "map-control-filter": "none",
+      "map-attribution-background": "rgba(255, 255, 255, 0.5)",
+      "map-attribution-compact-text": "#000000",
+      "map-attribution-text": "rgba(0, 0, 0, 0.75)"
     },
     "font": {
       "transport-number": "ui-monospace, \"SFMono-Regular\", Menlo, Monaco, Consolas, monospace"

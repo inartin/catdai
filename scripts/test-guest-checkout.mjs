@@ -247,6 +247,7 @@ async function paymentHarness(query,result=false,provider='maib') {
     '@/lib/guest-checkout.mjs':guestCheckout,'@/lib/maib/products.mjs':maibProducts,'@/lib/maib/purchase.mjs':purchase,
     '@/lib/maib/result.mjs':paymentResult,
     '@/lib/feature-purchase-content':{FEATURE_PURCHASE_CONTENT},'@/lib/tracking':{trackPaymentCheckoutEvent:noop},
+    '@/theme/appearance.mjs':{getAppearance:()=> 'light'},
     '@/lib/ga4-payment-client':{trackPaymentAnalytics:noop,capturePaymentAnalytics:async()=>null},
     '@/lib/payment-urls.mjs':{freeFeatureCheckoutRedirect,paymentAppLink:path=>path,paymentSiteOrigin:()=> 'https://catdai.test'},
   },{window:{addEventListener:noop,removeEventListener:noop,location:{search:query,replace:url=>redirects.push(url),assign:url=>redirects.push(url)}},crypto,

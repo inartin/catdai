@@ -9,6 +9,7 @@ import FeedbackWidget from "@/components/FeedbackWidget";
 import GuestAccountPrompt from "@/components/GuestAccountPrompt";
 import { getCanonicalSiteUrl, serializeJsonLd } from "@/lib/seo";
 import { COOKIE_CONSENT_KEY, googleConsentByChoice } from "@/lib/google-consent.mjs";
+import { appearanceBootstrap } from "@/theme/appearance.mjs";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -22,6 +23,10 @@ export const metadata = {
   title: "Catdai - Înțelege piața imobiliară. Decide corect.",
   description:
     "Pentru vânzători, cumpărători și chirie: vezi prețuri realiste, potențial de chirie lunară și analiza pieței pe criteriile tale.",
+};
+
+export const viewport = {
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }) {
@@ -58,8 +63,9 @@ export default function RootLayout({ children }) {
   };
 
   return (
-    <html lang="ro" data-theme="light">
+    <html lang="ro" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: appearanceBootstrap }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd) }}

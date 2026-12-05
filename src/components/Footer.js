@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useTranslation } from "@/context/LanguageContext";
 import TelegramIcon from "@/components/icons/TelegramIcon";
 import { COOKIE_SETTINGS_EVENT } from "@/lib/google-consent.mjs";
+import FooterAppearance from "@/components/FooterAppearance";
 
 function FacebookIcon() {
   return (
@@ -94,7 +95,7 @@ export default function Footer({ checkout = false }) {
   );
 
   const paymentSystems = (
-    <div className={`${checkout ? "" : "mt-4"} flex items-center justify-center gap-4`} aria-label="Payment systems">
+    <div className={`${checkout ? "" : "mt-4"} footer-payment-systems flex items-center justify-center gap-4`} aria-label="Payment systems">
       {paymentLogos.filter(logo => provider === "paddle" || logo.alt !== "Paddle").map((logo) => (
         <Image
           key={logo.alt}
@@ -117,7 +118,7 @@ export default function Footer({ checkout = false }) {
   );
 
   if (checkout) return (
-    <footer className="mt-8 border-t border-divider bg-section-bg">
+    <footer className="mt-8 border-t border-divider bg-footer-background">
       <div className="mx-auto max-w-3xl px-6 py-6">
         {paymentSystems}
         <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm text-muted">
@@ -125,6 +126,7 @@ export default function Footer({ checkout = false }) {
           <Link href="/privacy" className="transition-colors hover:text-foreground">{t("footer.privacy")}</Link>
           <Link href="/refund" className="transition-colors hover:text-foreground">{t("footer.refund")}</Link>
           {cookieSettings}
+          <FooterAppearance />
         </div>
         <p className="mt-4 text-center text-xs text-subtle">{t("footer.copyright")}</p>
       </div>
@@ -132,7 +134,7 @@ export default function Footer({ checkout = false }) {
   );
 
   return (
-    <footer className="bg-section-bg border-t border-divider mt-8">
+    <footer className="bg-footer-background border-t border-divider mt-8">
       <div className="max-w-7xl mx-auto px-6 py-8">
         <div className="grid grid-cols-1 min-[360px]:grid-cols-2 items-start gap-x-6 gap-y-4 text-left text-sm text-muted sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-y-2">
           <div className="flex flex-col sm:contents [&>a]:flex [&>a]:min-h-11 [&>a]:items-center">
@@ -175,6 +177,7 @@ export default function Footer({ checkout = false }) {
                 {s.icon}
               </Link>
             ))}
+            <FooterAppearance />
           </div>
         </div>
 

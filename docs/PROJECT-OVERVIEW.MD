@@ -75,11 +75,15 @@ db/                   # SQL schemas for Supabase tables
 
 ### Styling and theme tokens
 
-`src/theme/light.json` holds the light-theme values and Tailwind scales used by the app, including color, spacing, typography, breakpoints, radii, shadows and motion. PostCSS loads it through `@catdai-theme` in `src/app/globals.css`. The root layout selects `data-theme="light"`.
+`src/theme/light.json` holds the light-theme values, Tailwind scales and fixed renderer values. `src/theme/dark.json` supplies dark values for semantic tokens, component styles and Tailwind colors by role. PostCSS compiles both files through `@catdai-theme` in `src/app/globals.css`.
 
 Use semantic utilities such as `bg-surface`, `text-muted` and `border-divider` for new interface styles. CSS modules and inline SVG can read `--theme-*` variables directly. Keep selectors, individual layout dimensions and keyframes with the component styles. The JSON also holds the admin palette and fixed values for logos, map rendering, printed reports and the install manifest.
 
 The CSS build resolves `light.component` tokens in the declarations that use them. Tailwind scans app source for utilities. The admin layout loads its stylesheet and palette. The runtime build imports only the fixed renderer values from the token file.
+
+The footer Appearance control defaults to Light. A small inline script restores the saved Light or Dark choice from local storage before first paint and syncs changes across tabs. The setting uses the same static HTML and stylesheet for every visitor.
+
+Dark-mode text fields, selects and textareas share a recessed fill, a brighter field border and a keyboard focus outline. Use `data-field-shell` on a wrapper that draws the boundary around a field and its unit or adornment.
 
 Development Workflow
 Scripts:

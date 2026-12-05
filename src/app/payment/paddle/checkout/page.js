@@ -11,6 +11,7 @@ import CheckoutPackagesCard from "@/components/CheckoutPackagesCard";
 import LockIcon from "@/components/icons/LockIcon";
 import { freeFeatureCheckoutRedirect, paymentSiteOrigin, paymentAppLink } from "@/lib/payment-urls.mjs";
 import { allowsGuestCheckout } from '@/lib/guest-checkout.mjs';
+import { getAppearance } from "@/theme/appearance.mjs";
 
 const PADDLE_SCRIPT_SRC = "https://cdn.paddle.com/paddle/v2/paddle.js";
 const PADDLE_INLINE_FRAME_TARGET = "paddle-inline-checkout";
@@ -373,7 +374,7 @@ export default function PaddleCheckoutPage() {
               frameTarget: PADDLE_INLINE_FRAME_TARGET,
               frameInitialHeight: "520",
               frameStyle: "width: 100%; min-width: 312px; background-color: transparent; border: none;",
-              theme: "light",
+              theme: getAppearance(),
               locale: lang === "ru" ? "ru" : "en",
               allowLogout: false,
             },

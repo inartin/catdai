@@ -18,7 +18,7 @@ function Field({ name, values, onChange, c, unit = '€', source, mode }) {
     || (['term', 'repairTerm', 'moveMonths'].includes(name) && !Number.isInteger(Number(value)));
   return <div className={styles.field}>
     <label htmlFor={`br-${name}`}>{c[name]}</label>
-    <div className={styles.inputWrap}>
+    <div className={styles.inputWrap} data-field-shell="">
       <input id={`br-${name}`} type="number" inputMode="decimal" min={min} max={name === 'repairCash' ? Math.min(max, Number(values.repairCost)) : max} step={['term', 'repairTerm', 'moveMonths'].includes(name) ? 1 : 'any'} value={value} onChange={(e) => onChange(name, e.target.value)} aria-invalid={invalid} aria-describedby={invalid ? 'br-validation' : undefined} />
       <span>{unit}</span>
     </div>

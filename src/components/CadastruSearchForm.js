@@ -400,7 +400,7 @@ export default function CadastruSearchForm({
                 <span>{t("cadastru.addressSectionTitle")}</span>
               </h2>
               <p className={`${mobileSearchTabs ? "sm:mt-1" : "mt-1"} text-sm ${compactOnMobile ? "text-gray-600" : "text-gray-500"}`}>
-                {t("cadastru.addressSectionSubtitle")}
+                {t("cadastru.enterExactAddress")}
               </p>
             </div>
 

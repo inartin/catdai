@@ -104,6 +104,7 @@ export default function CadastruPage() {
               <CadastruSearchForm
                 allowAnonymousSearch
                 compactOnMobile
+                mobileSearchTabs
                 cardPadding="px-4 py-3.5 sm:px-5"
                 resetDependentAddressFields
                 mapSelection={mapSelection}

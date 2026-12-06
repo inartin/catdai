@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import BackButton from "@/components/BackButton";
 import AuthRequiredModal from "@/components/AuthRequiredModal";
 import InfoCallout from "@/components/InfoCallout";
+import FormModeTabs from "@/components/FormModeTabs";
 import CadastralQuickSearchCard from "@/components/CadastralQuickSearchCard";
 import { usePaymentConfig } from "@/components/usePaymentProvider";
 import { CONSTRUCTION_CADASTRAL_RE, validateCadastralNumber } from "@/lib/validation";
@@ -702,26 +703,13 @@ export default function PropertyForm({ onBack, initialValues, onSubmit, onValidS
         </BackButton>
 
         {!isCalculatorMode && (
-          <div className="mb-5 rounded-2xl border border-gray-200 bg-white p-1 shadow-sm">
-            <div className="grid grid-cols-2 gap-1">
-              {estimateModes.map((mode) => {
-                const active = estimateMode === mode.key;
-                return (
-                  <button
-                    key={mode.key}
-                    type="button"
-                    onClick={() => setEstimateMode(mode.key)}
-                    className={`min-h-11 rounded-xl px-3 py-2 text-sm font-semibold transition-all duration-150 ${active
-                      ? "bg-primary text-white shadow-sm"
-                      : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                      }`}
-                  >
-                    {mode.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <FormModeTabs
+            modes={estimateModes}
+            value={estimateMode}
+            onChange={setEstimateMode}
+            label={t("estimeaza.pageTitle")}
+            className="mb-5"
+          />
         )}
 
         {/* ── Header ── */}

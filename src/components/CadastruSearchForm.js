@@ -8,6 +8,7 @@ import CadastruLocalityInput from "@/components/CadastruLocalityInput";
 import AuthRequiredModal from "@/components/AuthRequiredModal";
 import CadastralQuickSearchCard from "@/components/CadastralQuickSearchCard";
 import CadastruResultLoading from "@/components/CadastruResultLoading";
+import FormModeTabs from "@/components/FormModeTabs";
 import { useTranslation } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { CADASTRU_SUPPORTED_CITIES } from "@/lib/cadastru-supported-cities";
@@ -104,6 +105,7 @@ export default function CadastruSearchForm({
   locationStepNumber = 2,
   allowAnonymousSearch = false,
   compactOnMobile = false,
+  mobileSearchTabs = false,
   cardPadding = compactOnMobile ? "px-6 py-5 sm:p-8 lg:p-10" : "p-6 sm:p-8 lg:p-10",
   resetDependentAddressFields = false,
   mapSelection = null,
@@ -115,6 +117,7 @@ export default function CadastruSearchForm({
 }) {
   const { lang, t } = useTranslation();
   const fieldSpacing = compactOnMobile ? "mt-[6.5px] sm:mt-2" : "mt-2";
+  const formSpacing = compactOnMobile ? "space-y-5 sm:space-y-6" : "space-y-6";
   const { isAuthenticated, loading: authLoading, clearAuthError } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -127,6 +130,7 @@ export default function CadastruSearchForm({
   const [addressFromMap, setAddressFromMap] = useState(false);
   const [appliedMapSelection, setAppliedMapSelection] = useState({ selection: null, pickerKey: 0 });
   const [cadastralNumber, setCadastralNumber] = useState("");
+  const [searchMode, setSearchMode] = useState("address");
   const [draftReady, setDraftReady] = useState(false);
   const [loadingSearch, setLoadingSearch] = useState(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -152,14 +156,15 @@ export default function CadastruSearchForm({
       if (typeof savedDraft?.cadastralNumber === "string") {
         setCadastralNumber(savedDraft.cadastralNumber);
       }
+      if (savedDraft.searchMode === "number") setSearchMode("number");
     }
     setDraftReady(true);
   }, []);
 
   useEffect(() => {
     if (!draftReady) return;
-    writeSavedDraft({ addressForm, cadastralNumber });
-  }, [addressForm, cadastralNumber, draftReady]);
+    writeSavedDraft({ addressForm, cadastralNumber, searchMode });
+  }, [addressForm, cadastralNumber, searchMode, draftReady]);
 
   const { city, street, roadType, houseNumber, apartmentNumber } = addressForm;
   if (mapSelection && mapSelection !== appliedMapSelection.selection) {
@@ -175,6 +180,7 @@ export default function CadastruSearchForm({
     if (streetChanged) setAddressReady(false);
     setAddressForm(next);
     setAddressFromMap(true);
+    setSearchMode("address");
   }
 
   useEffect(() => {
@@ -187,7 +193,7 @@ export default function CadastruSearchForm({
 
   const requireAuth = () => {
     if (allowAnonymousSearch || isAuthenticated) return false;
-    writeSavedDraft({ addressForm, cadastralNumber });
+    writeSavedDraft({ addressForm, cadastralNumber, searchMode });
     clearAuthError();
     setLoadingSearch(null);
     setIsAuthModalOpen(true);
@@ -280,6 +286,16 @@ export default function CadastruSearchForm({
 
   if (loadingSearch) return <CadastruResultLoading {...loadingSearch} />;
 
+  const showAddressOnMobile = !mobileSearchTabs || searchMode === "address";
+  const showNumberOnMobile = !mobileSearchTabs || searchMode === "number";
+  const sectionHeading = mobileSearchTabs ? "hidden sm:flex" : "flex";
+  const numberSectionSpacing = mobileSearchTabs
+    ? "sm:border-t sm:pt-8"
+    : `border-t ${compactOnMobile ? "pt-[26px] sm:pt-8" : "pt-8"}`;
+  const numberFieldSpacing = mobileSearchTabs
+    ? "gap-4 sm:mt-5 sm:gap-5"
+    : compactOnMobile ? "mt-4 gap-4 sm:mt-5 sm:gap-5" : "mt-5 gap-5";
+
   const quickSearchBlock = quickSearchPlacement === "top" ? (
     <div className={quickSearchPlacement === "bottom" ? "border-t border-gray-200 pt-8" : ""}>
       {showLocationHeader && (
@@ -300,8 +316,8 @@ export default function CadastruSearchForm({
       />
     </div>
   ) : (
-    <div className={`border-t border-gray-200 ${compactOnMobile ? "pt-[26px] sm:pt-8" : "pt-8"}`}>
-      <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-gray-950">
+    <div className={`${showNumberOnMobile ? "" : "hidden sm:block"} border-gray-200 ${numberSectionSpacing}`}>
+      <h2 className={`${sectionHeading} items-center gap-2 text-lg font-semibold tracking-tight text-gray-950`}>
         <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-green-600" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <line x1="4" x2="20" y1="9" y2="9" />
           <line x1="4" x2="20" y1="15" y2="15" />
@@ -310,9 +326,8 @@ export default function CadastruSearchForm({
         </svg>
         <span>{t("cadastru.numberSectionTitle")}</span>
       </h2>
-  
 
-      <div className={`grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end ${compactOnMobile ? "mt-4 gap-4 sm:mt-5 sm:gap-5" : "mt-5 gap-5"}`}>
+      <div className={`grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end ${numberFieldSpacing}`}>
         <label className="block">
           <span className="text-sm font-semibold text-gray-700">
             {t("cadastru.numberLabel")}
@@ -353,42 +368,62 @@ export default function CadastruSearchForm({
         onClose={() => setIsAuthModalOpen(false)}
       />
 
+      {mobileSearchTabs && (
+        <FormModeTabs
+          modes={[
+            { key: "address", label: t("cadastru.addressTab") },
+            { key: "number", label: t("cadastru.numberTab") },
+          ]}
+          value={searchMode}
+          onChange={setSearchMode}
+          label={t("cadastru.searchMethod")}
+          className="mb-5 sm:hidden"
+        />
+      )}
+
       <div className={`rounded-2xl border border-gray-200 bg-white shadow-sm ${cardPadding}`}>
-        <form ref={formRef} autoComplete="off" className={compactOnMobile ? "space-y-5 sm:space-y-6" : "space-y-6"} onSubmit={(event) => event.preventDefault()}>
+        <form
+          ref={formRef}
+          autoComplete="off"
+          className={mobileSearchTabs ? "flex flex-col gap-5 sm:block sm:space-y-6" : formSpacing}
+          onSubmit={(event) => event.preventDefault()}
+        >
           {quickSearchPlacement === "top" && quickSearchBlock}
 
-          <div>
-            <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-gray-950">
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-green-600" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z" />
-                <circle cx="12" cy="10" r="2.5" />
-              </svg>
-              <span>{t("cadastru.addressSectionTitle")}</span>
-            </h2>
-            <p className={`mt-1 text-sm ${compactOnMobile ? "text-gray-600" : "text-gray-500"}`}>
-              {t("cadastru.addressSectionSubtitle")}
-            </p>
-          </div>
+          <div className={`${formSpacing} ${showAddressOnMobile ? "" : "hidden sm:block"}`}>
+            <div>
+              <h2 className={`${sectionHeading} items-center gap-2 text-lg font-semibold tracking-tight text-gray-950`}>
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-green-600" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z" />
+                  <circle cx="12" cy="10" r="2.5" />
+                </svg>
+                <span>{t("cadastru.addressSectionTitle")}</span>
+              </h2>
+              <p className={`${mobileSearchTabs ? "sm:mt-1" : "mt-1"} text-sm ${compactOnMobile ? "text-gray-600" : "text-gray-500"}`}>
+                {t("cadastru.addressSectionSubtitle")}
+              </p>
+            </div>
 
-          <label className="block">
-            <span className="text-sm font-semibold text-gray-700">{lang === "en" ? "Locality" : lang === "ru" ? "Населённый пункт" : "Localitate"}</span>
-            <CadastruLocalityInput key={appliedMapSelection.pickerKey} value={city} lang={lang} onChange={changeLocality} compactOnMobile={compactOnMobile}
-              invalid={highlightedField === "lookup-locality-query" && !city} />
-          </label>
-          <CadastruAddressPicker key={appliedMapSelection.pickerKey} value={addressForm} onChange={updateAddressForm} onReady={setAddressReady} lang={lang} t={t}
-            compactOnMobile={compactOnMobile} resetNumbersOnStreetChange={resetDependentAddressFields}
-            streetInvalid={highlightedField === "lookup-road-query" && !street.trim()}
-            houseNumberInvalid={highlightedField === "lookup-building-query" && !houseNumber.trim()} />
+            <label className="block">
+              <span className="text-sm font-semibold text-gray-700">{lang === "en" ? "Locality" : lang === "ru" ? "Населённый пункт" : "Localitate"}</span>
+              <CadastruLocalityInput key={appliedMapSelection.pickerKey} value={city} lang={lang} onChange={changeLocality} compactOnMobile={compactOnMobile}
+                invalid={highlightedField === "lookup-locality-query" && !city} />
+            </label>
+            <CadastruAddressPicker key={appliedMapSelection.pickerKey} value={addressForm} onChange={updateAddressForm} onReady={setAddressReady} lang={lang} t={t}
+              compactOnMobile={compactOnMobile} resetNumbersOnStreetChange={resetDependentAddressFields}
+              streetInvalid={highlightedField === "lookup-road-query" && !street.trim()}
+              houseNumberInvalid={highlightedField === "lookup-building-query" && !houseNumber.trim()} />
 
-          <div className={compactOnMobile ? "pt-[6.5px] sm:pt-2" : "pt-2"}>
-            <button
-              type="button"
-              onClick={submitAddressSearch}
-              disabled={authLoading}
-              className={searchButtonClass}
-            >
-              {t("cadastru.searchButton")}
-            </button>
+            <div className={compactOnMobile ? "pt-[6.5px] sm:pt-2" : "pt-2"}>
+              <button
+                type="button"
+                onClick={submitAddressSearch}
+                disabled={authLoading}
+                className={searchButtonClass}
+              >
+                {t("cadastru.searchButton")}
+              </button>
+            </div>
           </div>
 
           {quickSearchPlacement === "bottom" && quickSearchBlock}

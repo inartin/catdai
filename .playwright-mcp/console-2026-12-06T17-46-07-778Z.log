@@ -1,0 +1,68 @@
+[    2210ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://www.googletagmanager.com/gtag/js?id=AW-18184166002:1
+[    2275ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[    2394ms] [LOG] [HMR] connected @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[    2642ms] [LOG] [Fast Refresh] rebuilding @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[    3487ms] [LOG] [Fast Refresh] done in 951ms @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[    3612ms] [LOG] [Fast Refresh] rebuilding @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[    3719ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://www.googletagmanager.com/gtag/js?id=AW-18184166002:1
+[    3836ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[    3850ms] [LOG] [HMR] connected @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[    4211ms] [LOG] [Fast Refresh] rebuilding @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[    4270ms] [LOG] [Fast Refresh] done in 159ms @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[    4330ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://www.googletagmanager.com/gtag/js?id=AW-18184166002:1
+[    4381ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[    4393ms] [LOG] [HMR] connected @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[   76970ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://www.googletagmanager.com/gtag/js?id=AW-18184166002:1
+[   77017ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[   77036ms] [LOG] [HMR] connected @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[   77220ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://www.googletagmanager.com/gtag/js?id=AW-18184166002:1
+[   77255ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[   77271ms] [LOG] [HMR] connected @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[   77672ms] [WARNING] Image "oneway" could not be loaded. Please make sure you have added the image before it is needed with map.addImage(), resolved it with map.setMissingStyleImageResolver(), or included it in a "sprite" property in your style. @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[   77673ms] [WARNING] Image "school" could not be loaded. Please make sure you have added the image before it is needed with map.addImage(), resolved it with map.setMissingStyleImageResolver(), or included it in a "sprite" property in your style. @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[   77673ms] [WARNING] Image "spital" could not be loaded. Please make sure you have added the image before it is needed with map.addImage(), resolved it with map.setMissingStyleImageResolver(), or included it in a "sprite" property in your style. @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[   77673ms] [WARNING] Image "ostanovka" could not be loaded. Please make sure you have added the image before it is needed with map.addImage(), resolved it with map.setMissingStyleImageResolver(), or included it in a "sprite" property in your style. @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[   77867ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://www.googletagmanager.com/gtag/js?id=AW-18184166002:1
+[   77909ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[   77924ms] [LOG] [HMR] connected @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[   78188ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://www.googletagmanager.com/gtag/js?id=AW-18184166002:1
+[   78244ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[   78259ms] [LOG] [HMR] connected @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[   88446ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://www.googletagmanager.com/gtag/js?id=AW-18184166002:1
+[   88492ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[   88506ms] [LOG] [HMR] connected @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[   88840ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://www.googletagmanager.com/gtag/js?id=AW-18184166002:1
+[   88889ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[   88904ms] [LOG] [HMR] connected @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  124737ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://www.googletagmanager.com/gtag/js?id=AW-18184166002:1
+[  124776ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  124791ms] [LOG] [HMR] connected @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  125153ms] [WARNING] Image "oneway" could not be loaded. Please make sure you have added the image before it is needed with map.addImage(), resolved it with map.setMissingStyleImageResolver(), or included it in a "sprite" property in your style. @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  125153ms] [WARNING] Image "school" could not be loaded. Please make sure you have added the image before it is needed with map.addImage(), resolved it with map.setMissingStyleImageResolver(), or included it in a "sprite" property in your style. @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  125153ms] [WARNING] Image "spital" could not be loaded. Please make sure you have added the image before it is needed with map.addImage(), resolved it with map.setMissingStyleImageResolver(), or included it in a "sprite" property in your style. @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  125153ms] [WARNING] Image "ostanovka" could not be loaded. Please make sure you have added the image before it is needed with map.addImage(), resolved it with map.setMissingStyleImageResolver(), or included it in a "sprite" property in your style. @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  125347ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://www.googletagmanager.com/gtag/js?id=AW-18184166002:1
+[  125380ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  125394ms] [LOG] [HMR] connected @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  125662ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://www.googletagmanager.com/gtag/js?id=AW-18184166002:1
+[  125706ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  125719ms] [LOG] [HMR] connected @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  125931ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://www.googletagmanager.com/gtag/js?id=AW-18184166002:1
+[  125967ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  125978ms] [LOG] [HMR] connected @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  126236ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://www.googletagmanager.com/gtag/js?id=AW-18184166002:1
+[  126288ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  126298ms] [LOG] [HMR] connected @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  126822ms] [WARNING] Image "oneway" could not be loaded. Please make sure you have added the image before it is needed with map.addImage(), resolved it with map.setMissingStyleImageResolver(), or included it in a "sprite" property in your style. @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  126822ms] [WARNING] Image "school" could not be loaded. Please make sure you have added the image before it is needed with map.addImage(), resolved it with map.setMissingStyleImageResolver(), or included it in a "sprite" property in your style. @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  126822ms] [WARNING] Image "spital" could not be loaded. Please make sure you have added the image before it is needed with map.addImage(), resolved it with map.setMissingStyleImageResolver(), or included it in a "sprite" property in your style. @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  126822ms] [WARNING] Image "ostanovka" could not be loaded. Please make sure you have added the image before it is needed with map.addImage(), resolved it with map.setMissingStyleImageResolver(), or included it in a "sprite" property in your style. @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  127248ms] [WARNING] Image "capital" could not be loaded. Please make sure you have added the image before it is needed with map.addImage(), resolved it with map.setMissingStyleImageResolver(), or included it in a "sprite" property in your style. @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  146006ms] [LOG] [Fast Refresh] rebuilding @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  146079ms] [LOG] [Fast Refresh] done in 143ms @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_77a734fe._.js:2298
+[  153954ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:3216/_next/webpack-hmr?id=EGoAKNUm1VWdmI7c0APCM' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_client_121ab40e._.js:10879
+[  154958ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:3216/_next/webpack-hmr?id=EGoAKNUm1VWdmI7c0APCM' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_client_121ab40e._.js:10879
+[  155961ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:3216/_next/webpack-hmr?id=EGoAKNUm1VWdmI7c0APCM' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_client_121ab40e._.js:10879
+[  156963ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:3216/_next/webpack-hmr?id=EGoAKNUm1VWdmI7c0APCM' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_client_121ab40e._.js:10879
+[  157966ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:3216/_next/webpack-hmr?id=EGoAKNUm1VWdmI7c0APCM' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_client_121ab40e._.js:10879
+[  162968ms] [ERROR] WebSocket connection to 'ws://127.0.0.1:3216/_next/webpack-hmr?id=EGoAKNUm1VWdmI7c0APCM' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:3216/_next/static/chunks/b2b3e_next_dist_client_121ab40e._.js:10879

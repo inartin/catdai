@@ -650,7 +650,7 @@ await flush();
 assert.deepEqual(getManagementSection(render()).props.address, managementAddress);
 const managementMainSlot = slots.findIndex((slot) => slot?.data === apartmentResult);
 slots[managementMainSlot] = { ...slots[managementMainSlot], data: {
-  ...apartmentResult, locked_sections: { address: true, cadastru_details: true },
+  ...apartmentResult, apartment: { address: "Chișinău, bd. Decebal 63" }, locked_sections: { cadastru_details: true },
 } };
 const lockedSection = getManagementSection(render());
 assert.equal(lockedSection.props.address, null);

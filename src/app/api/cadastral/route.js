@@ -483,7 +483,7 @@ async function handlePost(request) {
   const maskPreviewCadastralNumber = cadastruSearchType === "address" || body?.preview_origin === "address";
   const previewOptions = {
     maskCadastralNumber: maskPreviewCadastralNumber,
-    maskAddress: !maskPreviewCadastralNumber,
+    numberLookup: !maskPreviewCadastralNumber,
     checkoutNumber: maskPreviewCadastralNumber ? null : trimmed,
   };
   const creditIdempotencyKey = makeCadastruLookupUsageKey(trimmed);
@@ -491,7 +491,7 @@ async function handlePost(request) {
     checkFeatureAccess({ userId: access.user_id, featureKey: CADASTRU_LOOKUP_FEATURE_KEY,
       idempotencyKey: creditIdempotencyKey }),
     skipCache ? null : getCadastruRecordByNumber(trimmed, { requireDetailPayload: true, allowExpired: true,
-      includeSavedCity: previewOptions.maskAddress }),
+      includeSavedCity: previewOptions.numberLookup }),
   ]);
 
   let lookupSource = null;
@@ -520,7 +520,7 @@ async function handlePost(request) {
       });
       if (saved) {
         const entry = await getCadastruRecordByNumber(trimmed, { allowExpired: true,
-          includeSavedCity: previewOptions.maskAddress });
+          includeSavedCity: previewOptions.numberLookup });
         savedCity = entry?.city ?? savedCity;
         payload = normalizeCadastralPayload(entry ? withCadastruFreshness(entry) : saved, trimmed, access.tier);
       }

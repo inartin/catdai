@@ -370,6 +370,8 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
   const originalStreet = originalStreetParam || String(state.data?.street_resolution?.original || "").slice(0, 80);
   const resolvedStreet = resolvedStreetParam || String(state.data?.street_resolution?.resolved || "").slice(0, 80);
   const isLockedPreview = state.data?.locked_sections?.cadastru_details === true;
+  const isLockedNumberPreview = isLockedPreview && Boolean(cadastralNumber) && source !== "address"
+    && !shareSlug && state.data?.locked_sections?.cadastral_number !== true;
   const purchaseOffer = state.data?.access_limit?.purchase ?? (
     isLockedPreview && !state.data.registry_unavailable ? { product_key: "cadastru_lookup_single" } : null
   );
@@ -414,8 +416,7 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
     addressRequest: (isAddressPreviewHandoff || isPendingAddressLookup) ? readAddressLookupRequest() : null,
   }) : null;
   const favoriteNumber = cadastralNumber || (!isLockedPreview ? state.data?.cadastral_number : "");
-  const favoriteAddress = state.data?.locked_sections?.address ? state.data?.address_locality
-    : state.data?.resolved_address || state.data?.request_address ||
+  const favoriteAddress = state.data?.resolved_address || state.data?.request_address ||
       state.data?.matched_address || state.data?.apartment?.address || state.data?.building?.address;
   const favoriteLabel = [t("nav.cadastru"), favoriteNumber, favoriteAddress].filter(Boolean).join(" · ");
   const nearbyAddress = state.fallbackAddress || (source === "address" || shareSlug
@@ -986,7 +987,7 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
     };
   }, [nearbyAddress, nearbyKey, nearbyNumber, nearbySearchAvailable, reportsAvailable, secondaryAvailable, session?.access_token]);
 
-  const marketAddress = state.data?.locked_sections?.address ? ""
+  const marketAddress = isLockedNumberPreview ? ""
     : nearbyAddress || state.data?.resolved_address || state.data?.apartment?.address || state.data?.building?.address || state.data?.matched_address || "";
   const marketCity = resolveValuationCity(state.data);
   const marketDistrict = resolveValuationDistrict(state.data, marketCity, source === "address" ? searchParams.get("district") : null);
@@ -1125,7 +1126,7 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
   const hasSecondaryActions = showPdfAction || showShareAction;
   const reportReady = !authLoading && marketReady && marketState.key === marketKey;
   const managementEligible = reportReady && !state.data?.apartment_unavailable && hasApartmentNumber(state.data);
-  const managementAddress = managementEligible && !state.data?.locked_sections?.address
+  const managementAddress = managementEligible && !isLockedNumberPreview
     ? nearbyAddressFromCadastru(state.data) : null;
   const managementNumber = managementEligible && !shareSlug && !state.data?.locked_sections?.cadastral_number && validateCadastralNumber(nearbyNumber).valid
     ? nearbyNumber : "";

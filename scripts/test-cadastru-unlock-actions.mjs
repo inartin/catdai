@@ -85,12 +85,11 @@ const parcelPreview = {
   ...multiPropertyPreview,
   cadastral_number: parcelNumber,
   checkout_property: "sealed-property-address",
-  matched_address: "Stăuceni, str. Exemplu 10",
-  address_locality: "Stăuceni",
+  matched_address: address,
   lands: [{ cadastral_number: "|||||||||||", area_m2: "||||", estimated_value_lei: "||||||" }],
   buildings: [],
   registry_unavailable: true,
-  locked_sections: { cadastru_details: true, address: true },
+  locked_sections: { cadastru_details: true },
 };
 
 async function checkPageAction(isAuthenticated, { numberPreview, fullAccess = false, shareSlug, pdfAllowed = false } = {}) {
@@ -240,20 +239,22 @@ async function checkPageAction(isAuthenticated, { numberPreview, fullAccess = fa
 
   if (numberPreview) {
     const cardContent = CadastralDataCard(card.props);
-    const [addressField, ...fields] = findNodes(cardContent, (node) => node.props?.role === "button");
+    const [areaField, valueField] = findNodes(cardContent, (node) => node.props?.role === "button");
+    assert(findNodes(cardContent, (node) => node.type === "p" && node.props.children === address).length,
+      "the exact address displays as plain text");
     if (numberPreview.access_limit.purchase === null) {
-      assert(!addressField && !dock, "bare recovery cannot start checkout");
+      assert(!areaField && !dock, "bare recovery cannot start checkout");
       assert(findNodes(cardContent, (node) => node.type === "button" && node.props.children === t("cadastru.retrySearch")).length,
         "bare recovery offers a retry");
       return;
     }
     assert(dock, "verified number preview offers checkout on mobile");
-    assert(addressField && fields.length > 0, "masked address and property values are interactive");
-    addressField.props.onClick();
+    assert(areaField && valueField, "masked property values are interactive");
+    areaField.props.onClick();
     assertCheckout();
     checkoutUrl = "";
     let prevented = false;
-    fields[0].props.onKeyDown({ key: "Enter", preventDefault: () => { prevented = true; } });
+    valueField.props.onKeyDown({ key: "Enter", preventDefault: () => { prevented = true; } });
     assert(prevented);
     assertCheckout();
     checkoutUrl = "";

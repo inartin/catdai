@@ -1,5 +1,5 @@
 import { buildFeatureCreditRequiredPayload } from "@/lib/paid-feature-usage";
-import { resolveCadastruCityFromAddress, resolveCadastruSupportedCity } from "@/lib/cadastru-supported-cities";
+import { resolveCadastruSupportedCity } from "@/lib/cadastru-supported-cities";
 import { cadastruMapLocation, redactCadastruMapData } from "@/lib/cadastru-map";
 import { cadastruDisplayAddress, cadastruReportBlockedByRegistry, hasDuplicateFootprintArea, isCadastruNonResidential } from "@/lib/cadastru-property-details";
 import { sealCadastruCheckoutAddress } from "@/lib/cadastru-checkout";
@@ -34,11 +34,11 @@ function maskObjectFields(source, visibleFields = [], options = {}) {
   );
 }
 
-function maskPropertyCollection(items, displayAddress, construction = false) {
+function maskPropertyCollection(items, displayAddress, { construction = false, numberLookup = false } = {}) {
   if (!Array.isArray(items)) return [];
   return items.map((item) => {
     const visibleFields = ["map_location", "map_geometry"];
-    if (item?.address === displayAddress) visibleFields.push("address");
+    if (numberLookup || item?.address === displayAddress) visibleFields.push("address");
     const masked = maskObjectFields(item, visibleFields, { preserveAreaUnits: true });
     if (construction && hasDuplicateFootprintArea(item)) delete masked.area_m2;
     const utilities = item?.utilities;
@@ -48,36 +48,13 @@ function maskPropertyCollection(items, displayAddress, construction = false) {
 }
 
 function addressLocality(payload, savedCity) {
-  const addresses = [payload?.apartment?.address, payload?.building?.address,
-    payload?.matched_address, payload?.building_address, payload?.geocoded_address,
-    payload?.resolved_address, payload?.request_address, payload?.location?.display_name,
-    ...(Array.isArray(payload?.lands) ? payload.lands : []).map((item) => item?.address),
-    ...(Array.isArray(payload?.buildings) ? payload.buildings : []).map((item) => item?.address)];
-  return addresses.map(resolveCadastruCityFromAddress).find(Boolean)
-    || [payload?.location?.village, payload?.location?.town, payload?.location?.city,
-      payload?.form_fields?.city, payload?.parsed_input?.city, savedCity].map(resolveCadastruSupportedCity).find(Boolean)
-    || null;
-}
-
-const ADDRESS_FIELDS = new Set(["address", "display_name", "matched_address", "building_address",
-  "geocoded_address", "request_address", "resolved_address", "full_address", "formatted_address"]);
-const ADDRESS_PARTS = new Set(["road", "street", "street_name", "house_number", "building_number",
-  "apartment_number", "postcode"]);
-
-function maskAddresses(value, placeholder) {
-  if (Array.isArray(value)) return value.map((item) => maskAddresses(item, placeholder));
-  if (!value || typeof value !== "object") return value;
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key,
-    ADDRESS_FIELDS.has(key) && typeof item === "string" && item
-      ? /^\|+$/.test(item) ? item : placeholder
-      : ADDRESS_PARTS.has(key) && (typeof item === "string" || typeof item === "number")
-        ? maskValue(item)
-        : maskAddresses(item, placeholder),
-  ]));
+  return [payload?.location?.village, payload?.location?.town, payload?.location?.city,
+    payload?.form_fields?.city, payload?.parsed_input?.city, savedCity].map(resolveCadastruSupportedCity).find(Boolean);
 }
 
 export function buildCadastruPreviewPayload(payload, reason = "no_credit", options = {}) {
   const maskCadastralNumber = options?.maskCadastralNumber === true;
+  const numberLookup = options?.numberLookup === true;
   const apartment = {
     ...(payload?.apartment || {}),
     address: payload?.apartment?.address || payload?.matched_address || null,
@@ -115,13 +92,13 @@ export function buildCadastruPreviewPayload(payload, reason = "no_credit", optio
       ...(isCadastruNonResidential(apartment) ? { unit_kind: "non_residential" } : {}),
     },
     building: maskObjectFields(building, ["address", "classifier", "map_location", "map_geometry"], { preserveAreaUnits: true }),
-    lands: maskPropertyCollection(payload?.lands, displayAddress),
-    buildings: maskPropertyCollection(payload?.buildings, displayAddress, true),
+    lands: maskPropertyCollection(payload?.lands, displayAddress, { numberLookup }),
+    buildings: maskPropertyCollection(payload?.buildings, displayAddress, { construction: true, numberLookup }),
     location: maskObjectFields(payload?.location || {}, ["display_name", "road", "house_number", "suburb", "city", "postcode"]),
     matched_address: payload?.matched_address || payload?.building_address || payload?.geocoded_address || null,
     request_address: payload?.request_address || null,
     resolved_address: payload?.resolved_address || null,
-    street_resolution: payload?.street_resolution || null,
+    street_resolution: numberLookup ? null : payload?.street_resolution || null,
     form_fields: maskObjectFields(payload?.form_fields || {}, ["city", "district", "floor"]),
     full_access: false,
     access_tier: "free",
@@ -133,20 +110,18 @@ export function buildCadastruPreviewPayload(payload, reason = "no_credit", optio
     },
     access_limit: accessLimit,
   });
+  let checkoutAddress = displayAddress;
+  if (numberLookup) {
+    const previewAddress = cadastruDisplayAddress(preview);
+    checkoutAddress = previewAddress || preview.resolved_address || preview.request_address;
+    if (!previewAddress) preview.matched_address = checkoutAddress || addressLocality(payload, options.savedCity) || null;
+  }
   preview.map_preview = { available: Boolean(cadastruMapLocation(payload)) };
   const searchedAddress = options?.checkoutAddress;
   const cadastralNumber = options?.checkoutNumber;
   if (accessLimit.purchase && (searchedAddress || cadastralNumber)) {
-    const token = sealCadastruCheckoutAddress(displayAddress, { cadastralNumber, searchedAddress });
+    const token = sealCadastruCheckoutAddress(checkoutAddress, { cadastralNumber, searchedAddress });
     if (token) preview.checkout_property = token;
   }
-  if (options?.maskAddress !== true) return preview;
-  const locality = addressLocality(payload, options.savedCity);
-  const placeholder = [locality, "str. Exemplu 10, ap. 1"].filter(Boolean).join(", ");
-  return {
-    ...maskAddresses(preview, placeholder),
-    address_locality: locality,
-    street_resolution: null,
-    locked_sections: { ...preview.locked_sections, address: true },
-  };
+  return preview;
 }

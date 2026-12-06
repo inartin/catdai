@@ -68,10 +68,6 @@ export default function CadastralDataCard({
     : "grid gap-6";
   const detailValueClass = "min-w-0 break-words text-right font-medium text-gray-900";
   const hasLockedDetails = locked || cadastral.locked_sections?.cadastru_details === true;
-  const isAddressLocked = hasLockedDetails && cadastral.locked_sections?.address === true;
-  const locality = isAddressLocked ? cadastral.address_locality : null;
-  const addressDetail = locality && displayAddress?.startsWith(`${locality}, `)
-    ? displayAddress.slice(locality.length + 2) : displayAddress;
   const showLockedRevealButton = Boolean(showRevealButton && hasLockedDetails && onLockedClick);
   const registryRetryAvailable = cadastral.registry_unavailable && (
     !hasPropertyResult || (onRegistryRetry && hasLockedDetails && cadastral.access_limit?.purchase === null)
@@ -92,7 +88,6 @@ export default function CadastralDataCard({
     (section === "apartment" && field === "floor") ||
     (section === "building" && field === "classifier")
   );
-  const isFieldLocked = (section, field) => hasLockedDetails && !isVisibleLockedField(section, field);
   const lockedValueClass = `select-none blur-sm${onLockedClick ? " cursor-pointer" : ""}`;
   const lockedActionProps = onLockedClick ? {
     role: "button",
@@ -107,7 +102,7 @@ export default function CadastralDataCard({
   } : {};
   const detailRow = (section, field, label, value) => {
     if (value === null || value === undefined || value === "") return null;
-    const fieldLocked = isFieldLocked(section, field);
+    const fieldLocked = hasLockedDetails && (field === "address" ? /^\|+$/.test(value) : !isVisibleLockedField(section, field));
     const displayValue = String(cadastruValueLabel(value, field, lang));
     const valueUnit = displayValue.match(/^(.*?)(\s+(?:m²|m2|m\^2|ha|MDL|lei))$/iu);
     const renderedValue = valueUnit ? (
@@ -168,19 +163,7 @@ export default function CadastralDataCard({
           </div>
         )}
 
-        {(displayAddress || locality) && (
-          <p className="text-base text-gray-600">
-            {isAddressLocked ? <>
-              {locality && addressDetail ? `${locality}, ` : locality}
-              {addressDetail && (
-                <span className={lockedValueClass} {...lockedActionProps}
-                  aria-label={onLockedClick ? t("cadastru.payToUnlock") : undefined}>
-                  {addressDetail}
-                </span>
-              )}
-            </> : displayAddress}
-          </p>
-        )}
+        {displayAddress && <p className="text-base text-gray-600">{displayAddress}</p>}
 
         {!cadastral.cadastral_number && showCompactRevealButton && (
           <div className={`flex justify-center ${desktopRevealButtonLabel ? "lg:hidden" : ""}`}>

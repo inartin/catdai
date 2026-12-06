@@ -210,7 +210,7 @@ data = await (await lookup({ skip_cache: true })).json();
 assert.equal(data.registry_unavailable, true, "a usable report retains its early refresh flag");
 assert.equal(data.access_limit.purchase.product_key, "cadastru_lookup_single");
 assert.match(data.lands[0].estimated_value_lei, /^\|+$/, "assessed value remains masked");
-assert(!JSON.stringify(data).includes("Orhei, str. Test 1"), "number preview still masks the sourced address");
+assert.equal(data.lands[0].address, "Orhei, str. Test 1", "number preview shows the sourced address");
 assert.equal(credits, 0);
 allowed = true;
 data = await (await lookup()).json();
@@ -265,11 +265,11 @@ await caching.writeCadastruCache("number", parcel, legacyParcelEntry);
 const beforeParcelLookups = fetches;
 for (const cacheState of ["legacy cache", "warmed cache"]) {
   data = await (await lookup({ cadastral_number: parcel })).json();
-  assert.equal(data.address_locality, "Stăuceni", cacheState);
-  assert.match(data.lands[0].address, /^Stăuceni, str\. Exemplu/);
-  assert(!JSON.stringify(data).includes("Luceafărul"), "only the locality is public");
+  assert.equal(data.lands[0].address, savedAddress, cacheState);
+  assert.equal(data.matched_address, savedAddress, cacheState);
+  assert.match(data.lands[0].area_m2, /^\|+$/, cacheState);
 }
-assert.equal(fetches, beforeParcelLookups, "saved locality needs no provider lookup");
+assert.equal(fetches, beforeParcelLookups, "the saved address needs no provider lookup");
 assert.equal((await caching.readCadastruCache("number", parcel)).city, "Stăuceni");
-console.log("Parcel-number preview shows the saved Stăuceni locality with the rest of the address masked.");
+console.log("Parcel-number preview shows the full saved Stăuceni address.");
 console.log("Outage checks passed: masking, purchase eligibility, early refresh, registry recovery and construction parcel upgrades.");

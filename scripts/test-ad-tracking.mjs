@@ -111,6 +111,10 @@ tracking.trackAdSourceEvent("source_landing_visit");
 const facebookEntry = requests.at(-1).body;
 assert.equal(facebookEntry.source, "facebook");
 assert.equal(facebookEntry.metadata.landing_path, facebookPath);
+window.location = { pathname: "/payment/maib/checkout", search: "" };
+assert.deepEqual({ ...tracking.getCheckoutAdAttribution() }, {
+  source: "facebook", session_id: facebookEntry.session_id, device_id: device,
+});
 window.location = { pathname: "/ro/cadastru", search: "?src=zdg2" };
 
 // Tracker effects: strict-mode replay, same-path query changes, admin suppression.
@@ -251,6 +255,7 @@ assert.equal(guestStats.identifiedUsers, 0);
 assert.equal(guestStats.purchasedUsers, 1);
 assert.equal(guestStats.journeys[0].user.isGuest, true);
 adEvents[1].user_id = account;
+payments.pop();
 
 const { GET } = await loadServer("src/app/api/admin/ad-tracking/route.js");
 const get = (params) => GET({ nextUrl: new URL(`https://catdai.md/api/admin/ad-tracking?${params}`) });
@@ -273,6 +278,46 @@ const { ad: facebookStats } = await facebookResponse.json();
 assert.equal(facebookStats.sourceLabel, "Facebook");
 assert.equal(facebookStats.countsByEvent.source_landing_visit, 1);
 assert.equal(facebookStats.recentEvents[0].path, facebookPath);
+
+// A verified order link counts even if the browser never reports sign-in or returns from the bank.
+const { recordAdCheckout } = await loadServer("@/lib/ad-checkout");
+const orderId = crypto.randomUUID();
+const checkout = {
+  request: new Request("https://catdai.md/api/payments/maib/create"),
+  attribution: { source: "facebook", session_id: facebookEntry.session_id, device_id: device, user_id: other },
+  user: { id: guest, is_anonymous: true }, provider: "maib", orderId,
+};
+assert.equal((await postAdEvent({ ...facebookEntry, event_name: "checkout_order_created" })).status, 400);
+const priorInserts = inserted.length;
+await recordAdCheckout({ ...checkout, attribution: { source: "constructor" } });
+await recordAdCheckout({ ...checkout, user: { id: account, app_metadata: { catdai_is_admin: true } } });
+assert.equal(inserted.length, priorInserts, "Unknown sources and marked admins are excluded");
+await recordAdCheckout(checkout);
+const savedCheckout = inserted.at(-1);
+assert.equal(savedCheckout.user_id, guest);
+assert.equal(savedCheckout.session_id, facebookEntry.session_id);
+assert.equal(savedCheckout.device_id, device);
+assert.deepEqual({ ...savedCheckout.metadata }, { order_id: orderId, provider: "maib", is_guest: true });
+adEvents.push({ ...savedCheckout, id: 5, created_at: "2026-11-04T10:04:00Z" });
+const directOrder = { id: orderId, user_id: guest, status: "pending", provider: "maib", paid_at: "2026-11-04T10:06:00Z" };
+payments.push(directOrder);
+assert.equal((await report.fetchAdSourceStats({ source: "facebook" })).paidOrders, 0, "A created order does not count as a purchase");
+directOrder.status = "paid";
+assert.equal((await report.fetchAdSourceStats({ source: "facebook" })).paidOrders, 1, "A guest order matching both the account and checkout is counted once");
+directOrder.user_id = other;
+const transferred = await report.fetchAdSourceStats({ source: "facebook" });
+assert.equal(transferred.paidOrders, 1, "The verified checkout link survives the guest order changing owners");
+assert.equal(transferred.purchasedUsers, 1);
+assert.equal(transferred.journeys[0].purchases.some((order) => order.id === orderId), true);
+
+const registeredOrderId = crypto.randomUUID();
+const registeredSession = crypto.randomUUID();
+await recordAdCheckout({ ...checkout, attribution: { source: "facebook", session_id: registeredSession }, user: { id: other }, orderId: registeredOrderId, provider: "paddle" });
+adEvents.push({ ...inserted.at(-1), id: 6, created_at: "2026-11-04T10:08:00Z" });
+payments.push({ id: registeredOrderId, user_id: other, status: "paid", provider: "paddle", paid_at: "2026-11-04T10:12:00Z" });
+const summary = await report.fetchAdPurchaseSummary();
+assert.equal(summary.bySource.facebook.paidOrders, 2);
+assert.equal(summary.bySource.facebook.purchasedUsers, 1, "Multiple confirmed orders from one buyer count once in Paid Users");
 failSource = "cadastru_search_events";
 assert.equal((await get(`source=zdg2&sessionId=${session}`)).status, 500, "Failed activity reads never masquerade as a complete empty history");
 failSource = "reporting_payment_orders";

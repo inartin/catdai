@@ -14,6 +14,7 @@ import { FEATURE_PURCHASE_CONTENT } from "@/lib/feature-purchase-content";
 import { trackPaymentAnalytics } from "@/lib/ga4-payment-client";
 import PaymentOfferTracker from "@/components/PaymentOfferTracker";
 import LockIcon from "@/components/icons/LockIcon";
+import MobileActionDock, { MobileActionDockSpacer, mobileDockActionClass } from "@/components/MobileActionDock";
 
 function formatMdl(value, lang, currencyLabel = lang === "en" ? "MDL" : "lei") {
   const amount = Number(value);
@@ -47,14 +48,13 @@ function MobilePurchaseDrawer({ title, price, children, onCheckout, disabled, pe
 
   return (
     <>
-      <div aria-hidden="true" className="h-[calc(6rem+env(safe-area-inset-bottom))] lg:hidden" />
+      <MobileActionDockSpacer />
       {createPortal(
-        <section
-          aria-label={price ? `${title}, ${price}` : title}
+        <MobileActionDock
+          label={price ? `${title}, ${price}` : title}
           onKeyDown={(event) => {
             if (event.key === "Escape") setExpanded(false);
           }}
-          className="fixed inset-x-0 bottom-0 z-40 rounded-t-2xl border border-primary bg-surface px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-4 shadow-(--theme-shadow-feature-drawer) ring-1 ring-primary/10 lg:hidden"
         >
           <PaymentOfferTracker {...analytics} />
           <div className="flex items-center gap-3">
@@ -82,7 +82,7 @@ function MobilePurchaseDrawer({ title, price, children, onCheckout, disabled, pe
               onClick={onCheckout}
               disabled={disabled}
               aria-busy={pending}
-              className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-on-accent transition-colors disabled:cursor-not-allowed disabled:bg-gray-300 ${isCadastruProduct ? "bg-emerald-700 hover:bg-emerald-800" : "bg-primary hover:bg-primary-dark"}`}
+              className={`${mobileDockActionClass} disabled:cursor-not-allowed disabled:bg-gray-300 ${isCadastruProduct ? "bg-emerald-700 hover:bg-emerald-800" : "bg-primary hover:bg-primary-dark"}`}
             >
               {isCadastruProduct && <LockIcon size={16} strokeWidth={2.2} className="shrink-0" />}
               {t("payment.unlock")}
@@ -92,7 +92,7 @@ function MobilePurchaseDrawer({ title, price, children, onCheckout, disabled, pe
           <div id={detailsId} hidden={!expanded} className="max-h-[55dvh] overflow-y-auto overscroll-contain pb-2">
             {children}
           </div>
-        </section>,
+        </MobileActionDock>,
         portalTarget
       )}
     </>

@@ -6,6 +6,7 @@ import vm from "node:vm";
 import crypto from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { normalizeLanguage } from "../src/lib/language.js";
+import { cadastruExamples, findCadastruExample } from "../src/lib/cadastru-example.js";
 import { validateCadastralNumber } from "../src/lib/validation.js";
 
 globalThis.AsyncLocalStorage ??= AsyncLocalStorage;
@@ -17,6 +18,7 @@ const imports = {
   "next/server": { NextResponse },
   "@/lib/validation": { validateCadastralNumber },
   "@/lib/language": { normalizeLanguage },
+  "@/lib/cadastru-example": { findCadastruExample },
 };
 await proxyModule.link((name) => {
   assert(imports[name], `Unexpected import: ${name}`);
@@ -82,6 +84,13 @@ for (const prefix of ["", "/ro", "/ru", "/en"]) {
     assert.equal(response.headers.get("location"), null, `${prefix}${path} keeps its existing routing`);
     assert.equal(response.headers.get("x-middleware-rewrite") !== null, Boolean(prefix), "Localized routing is preserved");
   }
+}
+for (const path of Object.values(cadastruExamples).flatMap(({ paths }) => Object.values(paths))) {
+  assert(matches(path), `${path} must reach the proxy`);
+  const response = await proxy(request(path, "catdai-lang=ru"));
+  assert.equal(response.headers.get("x-middleware-next"), "1");
+  assert.equal(response.headers.get("x-middleware-rewrite"), null, `${path} uses its own static page`);
+  assert.equal(response.headers.get("location"), null);
 }
 assert(!matches("/api/cadastral"), "Lookup API routing stays unchanged");
 assert(!matches("/api/cadastru/address"));

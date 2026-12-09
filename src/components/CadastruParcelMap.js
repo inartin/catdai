@@ -15,7 +15,7 @@ const BuildingSketch = dynamic(() => import("./CadastruBuildingSketch").catch(()
     return <p className="text-sm text-gray-600">{unavailableLabel}</p>;
   }), { ssr: false });
 
-export default function CadastruParcelMap({ location, cadastral, fallbackUrl }) {
+export default function CadastruParcelMap({ location, cadastral, fallbackUrl, fallback, footprintSketchLabel }) {
   const { t, lang } = useTranslation();
   const container = useRef(null);
   const modelInteractionRef = useRef(null);
@@ -24,7 +24,8 @@ export default function CadastruParcelMap({ location, cadastral, fallbackUrl }) 
   const [style, setStyle] = useState("satelite");
   const [show3D, setShow3D] = useState(false);
   const [selectedFloor, setSelectedFloor] = useState(null);
-  const sketch = useMemo(() => cadastruMapBuildingSketch(cadastral), [cadastral]);
+  const allowFootprintSketch = Boolean(footprintSketchLabel);
+  const sketch = useMemo(() => cadastruMapBuildingSketch(cadastral, { allowFootprintSketch }), [cadastral, allowFootprintSketch]);
   const formatFloorLabel = useCallback((number) => t("cadastru.explorer.floor", { number }), [t]);
   const mode = show3D && sketch ? "3d" : style;
   const modes = [["satelite", t("cadastru.mapSatellite")], ["map", t("cadastru.mapStreet")]];
@@ -112,6 +113,8 @@ export default function CadastruParcelMap({ location, cadastral, fallbackUrl }) 
     readyMap.setStyle(`/api/cadastru/map/styles/${nextMode}/style.json`);
   };
 
+  if (failed && fallback) return fallback;
+
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 px-4 py-2 text-xs sm:px-6">
@@ -146,6 +149,9 @@ export default function CadastruParcelMap({ location, cadastral, fallbackUrl }) 
               mapTarget={sketch.mapTarget} floorNumbers={sketch.floorNumbers} selectedFloor={selectedFloor}
               onSelectFloor={setSelectedFloor} formatFloorLabel={formatFloorLabel}
               unavailableLabel={t("cadastru.map3DUnavailable")} />
+            {sketch.floorNumbers.length === 0 && (
+              <p className="text-sm text-gray-600">{footprintSketchLabel}</p>
+            )}
           </div>
         )}
       </div>

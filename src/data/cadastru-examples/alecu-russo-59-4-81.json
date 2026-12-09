@@ -1,0 +1,1455 @@
+{
+  "cadastral": {
+    "cadastral_number": "0100312.122.01.081",
+    "map_geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [28.88423179,47.03993239],
+          [28.88432273,47.03992923],
+          [28.88432297,47.03991733],
+          [28.88441112,47.03991414],
+          [28.88441142,47.03992438],
+          [28.88445044,47.03992333],
+          [28.88445011,47.03993904],
+          [28.88459019,47.03993346],
+          [28.88458849,47.03991843],
+          [28.88467694,47.03991364],
+          [28.88467714,47.03990388],
+          [28.88476515,47.03989903],
+          [28.88476564,47.03990903],
+          [28.88480606,47.03990728],
+          [28.8848071,47.03992371],
+          [28.88498814,47.039915],
+          [28.8849871,47.03989833],
+          [28.88502771,47.03989682],
+          [28.88502722,47.03988635],
+          [28.88505949,47.03988483],
+          [28.88505646,47.03981532],
+          [28.88529414,47.03980335],
+          [28.88529607,47.03987373],
+          [28.88529689,47.03990087],
+          [28.88533521,47.03989958],
+          [28.88533422,47.03988053],
+          [28.88537238,47.039879],
+          [28.88537226,47.03986829],
+          [28.88546101,47.03986495],
+          [28.88546253,47.0398752],
+          [28.88550218,47.03987288],
+          [28.88550377,47.03988908],
+          [28.88559524,47.03988473],
+          [28.88559457,47.03986688],
+          [28.88572765,47.03986246],
+          [28.88572758,47.03984866],
+          [28.88594051,47.03983859],
+          [28.88594233,47.0398686],
+          [28.88598625,47.03986617],
+          [28.88598428,47.03984283],
+          [28.88603588,47.03984],
+          [28.88603578,47.03984404],
+          [28.88607376,47.03984274],
+          [28.88607297,47.0398306],
+          [28.88616009,47.03982645],
+          [28.88616262,47.03983909],
+          [28.88625708,47.03983334],
+          [28.88626421,47.03988635],
+          [28.88626947,47.03988612],
+          [28.88627171,47.03991036],
+          [28.88626645,47.03991058],
+          [28.88627086,47.03995747],
+          [28.88620534,47.03996088],
+          [28.8862016,47.0399399],
+          [28.88617198,47.03994104],
+          [28.88617466,47.03996273],
+          [28.88608655,47.03996425],
+          [28.88608485,47.03994543],
+          [28.88605419,47.0399468],
+          [28.88605653,47.039968],
+          [28.88585581,47.03997747],
+          [28.88585416,47.03995651],
+          [28.88582662,47.03995791],
+          [28.88582895,47.03998007],
+          [28.88573838,47.03998252],
+          [28.88573846,47.03996181],
+          [28.88570675,47.03996341],
+          [28.88571049,47.03998463],
+          [28.88538743,47.04000005],
+          [28.88538766,47.04000467],
+          [28.88536664,47.04000553],
+          [28.88536539,47.03999116],
+          [28.88538641,47.0399903],
+          [28.88538542,47.03997908],
+          [28.88535408,47.03998021],
+          [28.88535674,47.04000261],
+          [28.88516142,47.0400123],
+          [28.88516158,47.040015],
+          [28.88512806,47.04001589],
+          [28.8851279,47.04001319],
+          [28.88504967,47.04001763],
+          [28.88505042,47.04002426],
+          [28.88501238,47.04002626],
+          [28.88501171,47.04002043],
+          [28.88481798,47.04002938],
+          [28.88481869,47.04003807],
+          [28.88477798,47.04003964],
+          [28.88477723,47.04003066],
+          [28.88469177,47.04003396],
+          [28.884693,47.04004858],
+          [28.88465361,47.04005012],
+          [28.88465255,47.04003755],
+          [28.88445539,47.04004524],
+          [28.88445236,47.04002331],
+          [28.8844245,47.04002375],
+          [28.88442569,47.04004994],
+          [28.88433528,47.04005335],
+          [28.88433532,47.0400556],
+          [28.8843169,47.04005572],
+          [28.88431667,47.04002915],
+          [28.88430619,47.04002974],
+          [28.8843057,47.04005282],
+          [28.88424212,47.04005482],
+          [28.88408164,47.03999994],
+          [28.88404599,47.03996485],
+          [28.88407131,47.03995272],
+          [28.88405292,47.03993303],
+          [28.88402198,47.03994795],
+          [28.88397168,47.03989677],
+          [28.88400158,47.03988231],
+          [28.88398557,47.03986525],
+          [28.88395886,47.03987713],
+          [28.88389845,47.03981942],
+          [28.88402432,47.03976044],
+          [28.88410385,47.03983666],
+          [28.88413549,47.03982173],
+          [28.88419072,47.03987344],
+          [28.88417585,47.03988067],
+          [28.88422776,47.03993354],
+          [28.88423179,47.03993239]
+        ]
+      ]
+    },
+    "apartment": {
+      "address": "mun. Chișinău, str. Alecu Russo 59/4, ap. 81",
+      "area_m2": "54",
+      "type": "Apartament",
+      "floor": "3",
+      "toilet": "Da",
+      "bathroom": "Da",
+      "is_last_floor": "Nu",
+      "estimated_value_lei": "629 305"
+    },
+    "building": {
+      "address": "mun. Chișinău, str. Alecu Russo 59/4",
+      "map_geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [28.88423172,47.03993224],
+            [28.88432273,47.03992923],
+            [28.88432297,47.03991733],
+            [28.88441112,47.03991414],
+            [28.88441144,47.03992438],
+            [28.88445044,47.03992333],
+            [28.88445011,47.03993904],
+            [28.88459019,47.03993346],
+            [28.88458849,47.03991843],
+            [28.88467694,47.03991364],
+            [28.88467714,47.03990388],
+            [28.88476515,47.03989902],
+            [28.88476564,47.03990902],
+            [28.88480606,47.03990728],
+            [28.8848071,47.03992371],
+            [28.88498816,47.03991501],
+            [28.8849871,47.03989833],
+            [28.88502771,47.03989682],
+            [28.88502722,47.03988634],
+            [28.88505949,47.03988484],
+            [28.88529607,47.03987373],
+            [28.88529689,47.03990087],
+            [28.88533521,47.03989958],
+            [28.88533421,47.03988053],
+            [28.88537238,47.039879],
+            [28.88537226,47.03986829],
+            [28.885461,47.03986495],
+            [28.88546253,47.03987521],
+            [28.88550218,47.03987288],
+            [28.88550376,47.03988908],
+            [28.88559524,47.03988474],
+            [28.88559457,47.03986688],
+            [28.88572765,47.03986246],
+            [28.88572758,47.03984865],
+            [28.88580199,47.03984484],
+            [28.88594051,47.03983859],
+            [28.88594348,47.03986947],
+            [28.88598623,47.03986617],
+            [28.88598428,47.03984282],
+            [28.88603588,47.03983999],
+            [28.8860358,47.03984404],
+            [28.88607376,47.03984274],
+            [28.88607297,47.0398306],
+            [28.88616009,47.03982644],
+            [28.88616262,47.03983909],
+            [28.88625708,47.03983334],
+            [28.88626421,47.03988635],
+            [28.88626947,47.03988612],
+            [28.88627171,47.03991036],
+            [28.88626645,47.03991058],
+            [28.88627086,47.03995748],
+            [28.88620533,47.03996088],
+            [28.8862016,47.0399399],
+            [28.88617199,47.03994104],
+            [28.88617466,47.03996273],
+            [28.88608655,47.03996424],
+            [28.88608485,47.03994543],
+            [28.88605419,47.03994679],
+            [28.88605653,47.039968],
+            [28.8858553,47.03997775],
+            [28.88585581,47.03997747],
+            [28.88573838,47.03998252],
+            [28.88573845,47.03996182],
+            [28.88570675,47.03996341],
+            [28.88571047,47.03998462],
+            [28.88538744,47.04000004],
+            [28.88538766,47.04000467],
+            [28.88536664,47.04000553],
+            [28.88536539,47.03999116],
+            [28.88538641,47.0399903],
+            [28.88538542,47.03997908],
+            [28.88535408,47.03998021],
+            [28.88535674,47.04000261],
+            [28.88516142,47.0400123],
+            [28.88516158,47.040015],
+            [28.88512806,47.04001589],
+            [28.8851279,47.0400132],
+            [28.88504967,47.04001763],
+            [28.88505042,47.04002427],
+            [28.88501238,47.04002626],
+            [28.88501171,47.04002043],
+            [28.88481798,47.04002938],
+            [28.88481871,47.04003807],
+            [28.88477798,47.04003964],
+            [28.88477724,47.04003066],
+            [28.88469175,47.04003397],
+            [28.884693,47.04004857],
+            [28.88465361,47.04005012],
+            [28.88465255,47.04003755],
+            [28.88445539,47.04004523],
+            [28.88445236,47.04002331],
+            [28.8844245,47.04002376],
+            [28.88442569,47.04004994],
+            [28.88433528,47.04005335],
+            [28.88433532,47.0400556],
+            [28.8843169,47.04005572],
+            [28.88431667,47.04002915],
+            [28.88430619,47.04002975],
+            [28.8843057,47.04005282],
+            [28.88424212,47.04005482],
+            [28.88423179,47.03993239],
+            [28.8842278,47.03993373],
+            [28.88408164,47.03999994],
+            [28.88404599,47.03996485],
+            [28.88407131,47.03995272],
+            [28.88405292,47.03993303],
+            [28.88402198,47.03994795],
+            [28.88397168,47.03989677],
+            [28.88400158,47.03988231],
+            [28.88398557,47.03986525],
+            [28.88395887,47.03987713],
+            [28.88389845,47.03981942],
+            [28.88380522,47.03972645],
+            [28.88395674,47.03965545],
+            [28.88395674,47.03965545],
+            [28.88404997,47.03974842],
+            [28.88404997,47.03974842],
+            [28.88404997,47.03974842],
+            [28.88404997,47.03974842],
+            [28.88402432,47.03976044],
+            [28.88410385,47.03983666],
+            [28.88413549,47.03982173],
+            [28.88419072,47.03987344],
+            [28.88417587,47.03988067],
+            [28.88422776,47.03993354],
+            [28.88423172,47.03993224]
+          ]
+        ]
+      },
+      "classifier": "Bloc cu apartamente",
+      "construction_year": "1980",
+      "total_floors": "9",
+      "condition": "Satisfacatoare",
+      "gas": "Da",
+      "wall_material": "panouri din beton mari",
+      "water": "Centrala functioneaza",
+      "sewage": "Centrala functioneaza",
+      "electricity": "Nu"
+    }
+  },
+  "location": {
+    "latitude": 47.039933245,
+    "longitude": 28.885429373661523
+  },
+  "nearby": {
+    "attribution": "Powered by Geoapify | © OpenStreetMap contributors | Moldova Ministry of Education and Research / UNICEF–ITU Giga",
+    "categories": {
+      "schools": {
+        "places": [
+          {
+            "name": "Instituția Publică Liceul cu Profil Sportiv \"AVANTE\"",
+            "source": "giga",
+            "osm_id": null,
+            "osm_type": null,
+            "place_id": "5278041",
+            "walking_duration_min": 7,
+            "walking_distance_m": 490
+          },
+          {
+            "name": "Liceul Teoretic cu Profil Sportiv nr. 2",
+            "source": "geoapify",
+            "osm_id": 49041499,
+            "osm_type": "way",
+            "place_id": "513402734cfae23c40590135828f48854740f00102f9015b50ec02000000009203274c696365756c2054656f72657469632063752050726f66696c2053706f72746976206e722e2032",
+            "walking_duration_min": 7,
+            "walking_distance_m": 490
+          },
+          {
+            "name": "Școala Primară nr. 12 „Anatol Popovici”",
+            "source": "geoapify",
+            "osm_id": 49041494,
+            "osm_type": "way",
+            "place_id": "51b87b716828e23c4059fbcd5e155a854740f00102f9015650ec020000000092032dc898636f616c61205072696d6172c483206e722e20313220e2809e416e61746f6c20506f706f76696369e2809d",
+            "walking_duration_min": 8,
+            "walking_distance_m": 559
+          }
+        ]
+      },
+      "supermarkets": {
+        "places": [
+          {
+            "name": "Linella",
+            "source": "geoapify",
+            "osm_id": 10208498014,
+            "osm_type": "node",
+            "place_id": "5175ea2521ece13c40592507ec6af2844740f00103f9015e517960020000009203074c696e656c6c61",
+            "walking_duration_min": 7,
+            "walking_distance_m": 499
+          },
+          {
+            "name": "Local",
+            "source": "geoapify",
+            "osm_id": 13096050802,
+            "osm_type": "node",
+            "place_id": "51b07e220505e43c40595e48878730854740f00103f90172e0950c030000009203054c6f63616c",
+            "walking_duration_min": 8,
+            "walking_distance_m": 535
+          },
+          {
+            "name": "Salamer",
+            "source": "geoapify",
+            "osm_id": 10717913916,
+            "osm_type": "node",
+            "place_id": "512a1087b6ade33c40590833124658854740f00103f9013c63d67e0200000092030753616c616d6572",
+            "walking_duration_min": 8,
+            "walking_distance_m": 539
+          }
+        ]
+      },
+      "pharmacies": {
+        "places": [
+          {
+            "name": "Hippocrates",
+            "source": "geoapify",
+            "osm_id": 8451335466,
+            "osm_type": "node",
+            "place_id": "51bfe0890fa2e33c4059186b6e3b23854740f00103f9012a25bdf70100000092030b486970706f637261746573",
+            "walking_duration_min": 6,
+            "walking_distance_m": 396
+          },
+          {
+            "name": "Orient",
+            "source": "geoapify",
+            "osm_id": 4699322480,
+            "osm_type": "node",
+            "place_id": "515f84df3c8be23c40599da7959dd9844740f00103f90170f81918010000009203064f7269656e74",
+            "walking_duration_min": 7,
+            "walking_distance_m": 507
+          },
+          {
+            "name": "Farmacia Familiei",
+            "source": "geoapify",
+            "osm_id": 2450406943,
+            "osm_type": "node",
+            "place_id": "5121729fc14be33c405986263f98ca844740f00103f9011f3e0e92000000009203114661726d616369612046616d696c696569",
+            "walking_duration_min": 7,
+            "walking_distance_m": 515
+          }
+        ]
+      },
+      "food": {
+        "places": [
+          {
+            "name": "Sablee",
+            "source": "geoapify",
+            "osm_id": 11560243970,
+            "osm_type": "node",
+            "place_id": "519d4e0d8f58e23c405956b8e52329854740f00103f90102530bb102000000",
+            "walking_duration_min": 4,
+            "walking_distance_m": 247
+          },
+          {
+            "name": "Wurst",
+            "source": "geoapify",
+            "osm_id": 7921528965,
+            "osm_type": "node",
+            "place_id": "5154162aa4a1e33c4059e16e5a3a30854740f00103f90185f028d8010000009203055775727374",
+            "walking_duration_min": 6,
+            "walking_distance_m": 403
+          },
+          {
+            "name": "MML Kebab",
+            "source": "geoapify",
+            "osm_id": 11265777732,
+            "osm_type": "node",
+            "place_id": "510c923eada2e33c4059c0e0e4c814854740f00103f90144207e9f020000009203094d4d4c204b65626162",
+            "walking_duration_min": 6,
+            "walking_distance_m": 445
+          }
+        ]
+      },
+      "parks": {
+        "places": [
+          {
+            "name": "Sculpturi deosebite",
+            "source": "geoapify",
+            "osm_id": 582551766,
+            "osm_type": "way",
+            "place_id": "5109d73988b7e33c4059f3033c8935854740f00102f901d608b922000000009203135363756c70747572692064656f736562697465",
+            "walking_duration_min": 6,
+            "walking_distance_m": 431
+          },
+          {
+            "name": null,
+            "source": "geoapify",
+            "osm_id": 740028538,
+            "osm_type": "way",
+            "place_id": "5171cafebddce33c405917f7edbc2d854740f00102f9017af01b2c00000000",
+            "walking_duration_min": 6,
+            "walking_distance_m": 438
+          },
+          {
+            "name": null,
+            "source": "geoapify",
+            "osm_id": 740028537,
+            "osm_type": "way",
+            "place_id": "513a68c5bfcde33c40596e5abc352e854740f00102f90179f01b2c00000000",
+            "walking_duration_min": 6,
+            "walking_distance_m": 439
+          }
+        ]
+      },
+      "public_transport": {
+        "places": [
+          {
+            "name": "Strada Mihail Sadoveanu",
+            "source": "geoapify",
+            "osm_id": 3856161595,
+            "osm_type": "node",
+            "place_id": "51acdbea8376e23c4059822186dbeb844740f00103f9013b5bd8e500000000920317537472616461204d696861696c205361646f7665616e75",
+            "walking_duration_min": 6,
+            "walking_distance_m": 423
+          },
+          {
+            "name": "Pretura sectorului Ciocana",
+            "source": "geoapify",
+            "osm_id": 1216583454,
+            "osm_type": "node",
+            "place_id": "518429caa5f1e33c40598daeb16433854740f00103f9011e9783480000000092031a5072657475726120736563746f72756c75692043696f63616e61",
+            "walking_duration_min": 7,
+            "walking_distance_m": 505
+          },
+          {
+            "name": "Strada Ginta Latină",
+            "source": "geoapify",
+            "osm_id": 633630323,
+            "osm_type": "node",
+            "place_id": "5156675a07ace33c40590a3975a3d9844740f00103f901736ec425000000009203145374726164612047696e7461204c6174696ec483",
+            "walking_duration_min": 7,
+            "walking_distance_m": 519
+          }
+        ]
+      },
+      "landmarks": {
+        "places": []
+      }
+    }
+  },
+  "transport": {
+    "route_groups": [
+      {
+        "mode": "trolleybus",
+        "routes": [
+          {
+            "ref": "12",
+            "name": "bd. Mircea cel Bătrân - str. A.Mateevici"
+          },
+          {
+            "ref": "13",
+            "name": "bd. Mircea cel Bătrân - str. V.Dokuceaev"
+          },
+          {
+            "ref": "16",
+            "name": "str. Uzinelor - str. A. Mateevici"
+          },
+          {
+            "ref": "21",
+            "name": "str. Meșterul Manole - str. Alba-Iulia"
+          },
+          {
+            "ref": "23",
+            "name": "bd. Mircea cel Bătrân - Parcul ”La izvor”"
+          },
+          {
+            "ref": "24",
+            "name": "bd. Mircea cel Bătrân - str. Miorița"
+          },
+          {
+            "ref": "26",
+            "name": "str. Ceucari - bd. Mircea cel Bătrân"
+          }
+        ]
+      },
+      {
+        "mode": "bus",
+        "routes": [
+          {
+            "ref": "5",
+            "name": "bd. Cuza - Vodă - str. Bucovinei"
+          },
+          {
+            "ref": "21",
+            "name": "sat. Bubuieci (str. Ștefan cel Mare) - str. Meșterul Manole"
+          },
+          {
+            "ref": "23",
+            "name": "str. Ismail - bd. Mircea cel Bătrân"
+          }
+        ]
+      }
+    ]
+  },
+  "reports": {
+    "period": {
+      "to": "2026-12-07",
+      "from": "2024-12-07",
+      "years": 2
+    },
+    "source": {
+      "url": "https://eu.chisinau.md",
+      "name": "eu.chisinau.md",
+      "reports_url": "https://eu.chisinau.md/reports"
+    },
+    "summary": {
+      "total": 66,
+      "nearby": 62,
+      "solved": 35,
+      "at_address": 4
+    },
+    "search_radius_m": 300,
+    "address_match_available": true,
+    "cache": {
+      "fetched_at": "2026-12-06T16:49:59.258Z"
+    },
+    "at_address": {
+      "count": 4,
+      "has_more": false,
+      "reports": [
+        {
+          "id": "678901acc677bb04f4619d83",
+          "title": "Drumuri, gropi și semne rutiere",
+          "status": "INTHEWORK",
+          "address": "str. Alecu Russo, 59/4",
+          "is_public": false,
+          "distance_m": 132,
+          "reported_at": "2025-01-16T14:55:08",
+          "status_label": "În lucru",
+          "category": {
+            "ro": "Drumuri, gropi și semne rutiere",
+            "ru": "Дороги, ямы и дорожные знаки",
+            "en": "Roads, potholes and traffic signs"
+          }
+        },
+        {
+          "id": "6788e1efb747a909d04dafc5",
+          "title": "Drumuri, gropi și semne rutiere",
+          "status": "INTHEWORK",
+          "address": "str. Alecu Russo, 59/4",
+          "is_public": false,
+          "distance_m": 125,
+          "reported_at": "2025-01-16T12:39:43",
+          "status_label": "În lucru",
+          "category": {
+            "ro": "Drumuri, gropi și semne rutiere",
+            "ru": "Дороги, ямы и дорожные знаки",
+            "en": "Roads, potholes and traffic signs"
+          }
+        },
+        {
+          "id": "6a8436ceb747a903fd482675",
+          "title": "Parcuri, scuaruri și spații verzi",
+          "status": "SOLVED",
+          "address": "str. Alecu Russo, 59/4",
+          "is_public": false,
+          "distance_m": 120,
+          "reported_at": "2026-08-18T13:41:18",
+          "status_label": "Soluționată",
+          "category": {
+            "ro": "Parcuri, scuaruri și spații verzi",
+            "ru": "Парки, скверы и зеленые зоны",
+            "en": "Parks, squares and green spaces"
+          }
+        },
+        {
+          "id": "67ae163fc677bb04f461a206",
+          "title": "Parcuri, scuaruri și spații verzi",
+          "status": "SOLVED",
+          "address": "str. Alecu Russo, 59/4",
+          "is_public": false,
+          "distance_m": 94,
+          "reported_at": "2025-02-13T17:56:47",
+          "status_label": "Soluționată",
+          "category": {
+            "ro": "Parcuri, scuaruri și spații verzi",
+            "ru": "Парки, скверы и зеленые зоны",
+            "en": "Parks, squares and green spaces"
+          }
+        }
+      ]
+    },
+    "nearby": {
+      "count": 62,
+      "has_more": true,
+      "reports": [
+        {
+          "id": "6788dfdac677bb04f4619d7a",
+          "title": "Mașini abandonate",
+          "status": "INTHEWORK",
+          "address": "str. Alecu Russo, 59/3",
+          "is_public": false,
+          "distance_m": 58,
+          "reported_at": "2025-01-16T12:30:50",
+          "status_label": "În lucru",
+          "category": {
+            "ro": "Mașini abandonate",
+            "ru": "Брошенные автомобили",
+            "en": "Abandoned vehicles"
+          }
+        },
+        {
+          "id": "6939827cc677bb000b814d1b",
+          "title": "Construcții neautorizate / Locuințe",
+          "status": "INTHEWORK",
+          "address": "str. Alecu Russo, 57/2",
+          "is_public": false,
+          "distance_m": 98,
+          "reported_at": "2025-12-10T16:23:56",
+          "status_label": "În lucru",
+          "category": {
+            "ro": "Construcții neautorizate / Locuințe",
+            "ru": "Несанкционированное строительство",
+            "en": "Unauthorized construction and housing"
+          }
+        },
+        {
+          "id": "6a9bc86db747a9045eb65315",
+          "title": "Cimitire orășănești",
+          "status": "POSTPONED",
+          "address": "str. Alecu Russo, 55",
+          "is_public": false,
+          "distance_m": 136,
+          "reported_at": "2026-09-05T10:44:45",
+          "status_label": "Amânată",
+          "category": {
+            "ro": "Cimitire orășănești",
+            "ru": "Городские кладбища",
+            "en": "Municipal cemeteries"
+          }
+        },
+        {
+          "id": "6981e981b747a902b50caf71",
+          "title": "Construcții neautorizate / Locuințe",
+          "status": "INTHEWORK",
+          "address": "str. Alecu Russo, 55",
+          "is_public": false,
+          "distance_m": 136,
+          "reported_at": "2026-02-03T14:26:41",
+          "status_label": "În lucru",
+          "category": {
+            "ro": "Construcții neautorizate / Locuințe",
+            "ru": "Несанкционированное строительство",
+            "en": "Unauthorized construction and housing"
+          }
+        },
+        {
+          "id": "692741a4c677bb077fbe6a9c",
+          "title": "Construcții neautorizate / Locuințe",
+          "status": "INTHEWORK",
+          "address": "str. Alecu Russo, 55",
+          "is_public": true,
+          "distance_m": 136,
+          "reported_at": "2025-11-26T20:06:28",
+          "status_label": "În lucru",
+          "description": "Вместо тротуара сделали парковку. С коляской вынуждена идти по проезжей части.\nАлеку руссо 55 и 55/1.\nОтобрали тротуара под парковку.типа есть документы. Жильцы собрали деньги и сделали парковку имея подписанный проект. Для пешеходов нет условий. \n\n",
+          "photo_count": 3,
+          "source_url": "https://eu.chisinau.md/raport/692741a4c677bb077fbe6a9c",
+          "category": {
+            "ro": "Construcții neautorizate / Locuințe",
+            "ru": "Несанкционированное строительство",
+            "en": "Unauthorized construction and housing"
+          }
+        },
+        {
+          "id": "691b5fb6b747a90bf1140a24",
+          "title": "Construcții neautorizate / Locuințe",
+          "status": "INTHEWORK",
+          "address": "str. Alecu Russo, 55",
+          "is_public": true,
+          "distance_m": 136,
+          "reported_at": "2025-11-17T19:47:34",
+          "status_label": "În lucru",
+          "description": "Незаконная парковка",
+          "photo_count": 0,
+          "source_url": "https://eu.chisinau.md/raport/691b5fb6b747a90bf1140a24",
+          "category": {
+            "ro": "Construcții neautorizate / Locuințe",
+            "ru": "Несанкционированное строительство",
+            "en": "Unauthorized construction and housing"
+          }
+        },
+        {
+          "id": "691302d6b747a90bf11408ea",
+          "title": "Construcții neautorizate / Locuințe",
+          "status": "INTHEWORK",
+          "address": "str. Alecu Russo, 55",
+          "is_public": false,
+          "distance_m": 136,
+          "reported_at": "2025-11-11T11:33:10",
+          "status_label": "În lucru",
+          "category": {
+            "ro": "Construcții neautorizate / Locuințe",
+            "ru": "Несанкционированное строительство",
+            "en": "Unauthorized construction and housing"
+          }
+        },
+        {
+          "id": "68c03ccec677bb062655b7a0",
+          "title": "Drumuri, gropi și semne rutiere",
+          "status": "INTHEWORK",
+          "address": "str. Petru Zadnipru, 4/5",
+          "is_public": false,
+          "distance_m": 136,
+          "reported_at": "2025-09-09T17:42:22",
+          "status_label": "În lucru",
+          "category": {
+            "ro": "Drumuri, gropi și semne rutiere",
+            "ru": "Дороги, ямы и дорожные знаки",
+            "en": "Roads, potholes and traffic signs"
+          }
+        },
+        {
+          "id": "6756c643b747a906e06541ba",
+          "title": "Construcții neautorizate / Locuințe",
+          "status": "INTHEWORK",
+          "address": "str. Alecu Russo, 55",
+          "is_public": false,
+          "distance_m": 136,
+          "reported_at": "2024-12-09T12:28:19",
+          "status_label": "În lucru",
+          "category": {
+            "ro": "Construcții neautorizate / Locuințe",
+            "ru": "Несанкционированное строительство",
+            "en": "Unauthorized construction and housing"
+          }
+        },
+        {
+          "id": "695193a4b90a7a00efa180d8",
+          "title": "Drumuri, gropi și semne rutiere",
+          "status": "INTHEWORK",
+          "address": "str. Alecu Russo, 61/4",
+          "is_public": false,
+          "distance_m": 150,
+          "reported_at": "2025-12-28T22:31:32",
+          "status_label": "În lucru",
+          "category": {
+            "ro": "Drumuri, gropi și semne rutiere",
+            "ru": "Дороги, ямы и дорожные знаки",
+            "en": "Roads, potholes and traffic signs"
+          }
+        }
+      ]
+    }
+  },
+  "buildingContacts": [
+    {
+      "name": "APLP 54/39",
+      "office_address": "str. Alecu Russo 59/4, sc.II",
+      "phones": [
+        "022346074",
+        "022344665"
+      ],
+      "assignment": {
+        "status": "unverified",
+        "source_url": "https://ciocana.md/fondul-locativ"
+      }
+    }
+  ],
+  "market": {
+    "collectedCount": 13,
+    "collectedSince": "2026-07-04T00:01:23.835827+00:00",
+    "houses": [
+      {
+        "id": "current",
+        "address": "str. Alecu Russo 59/4",
+        "distance": null
+      },
+      {
+        "id": "59",
+        "address": "str. Alecu Russo 59",
+        "distance": null
+      },
+      {
+        "id": "59/1",
+        "address": "str. Alecu Russo 59/1",
+        "distance": null
+      },
+      {
+        "id": "59/2",
+        "address": "str. Alecu Russo 59/2",
+        "distance": null
+      }
+    ],
+    "listings": [
+      {
+        "id": "105574835",
+        "house": "current",
+        "active": true,
+        "rooms": 1,
+        "area": 35,
+        "floor": "8/9",
+        "renovationLabel": "Reparație cosmetică",
+        "firstSeenAt": "2026-10-08T00:01:23.386206+00:00",
+        "lastSeenAt": "2026-12-07T12:07:34.332+00:00",
+        "price": 74000,
+        "pricePerM2": 2114,
+        "sourceUrl": "https://999.md/ro/105574835",
+        "history": [
+          [
+            "2026-11-10T00:00:50.609+00:00",
+            79990
+          ],
+          [
+            "2026-11-24T12:06:23.666+00:00",
+            74000
+          ]
+        ]
+      },
+      {
+        "id": "105496947",
+        "house": "59/2",
+        "active": true,
+        "rooms": 2,
+        "area": 61,
+        "floor": "5/9",
+        "renovationLabel": "Reparație cosmetică",
+        "firstSeenAt": "2026-09-29T00:01:43.757423+00:00",
+        "lastSeenAt": "2026-12-07T12:06:11.14+00:00",
+        "price": 125900,
+        "pricePerM2": 2063,
+        "sourceUrl": "https://999.md/ro/105496947",
+        "history": [
+          [
+            "2026-09-29T00:01:43.199+00:00",
+            127500
+          ],
+          [
+            "2026-09-30T12:04:12.004+00:00",
+            127400
+          ],
+          [
+            "2026-10-03T00:01:13.52+00:00",
+            127300
+          ],
+          [
+            "2026-10-03T12:02:15.954+00:00",
+            127200
+          ],
+          [
+            "2026-10-05T12:02:46.311+00:00",
+            127100
+          ],
+          [
+            "2026-10-08T00:04:55.133+00:00",
+            127000
+          ],
+          [
+            "2026-10-11T00:02:52.236+00:00",
+            126900
+          ],
+          [
+            "2026-10-12T12:02:57.066+00:00",
+            126800
+          ],
+          [
+            "2026-10-13T00:03:29.172+00:00",
+            126700
+          ],
+          [
+            "2026-10-20T00:04:36.218+00:00",
+            126500
+          ],
+          [
+            "2026-10-21T00:06:26.335+00:00",
+            126000
+          ],
+          [
+            "2026-11-01T12:06:03.986+00:00",
+            125900
+          ]
+        ]
+      },
+      {
+        "id": "105857902",
+        "house": "current",
+        "active": true,
+        "rooms": 1,
+        "area": 35,
+        "floor": "8/9",
+        "renovationLabel": "Reparație cosmetică",
+        "firstSeenAt": "2026-11-11T00:01:04.476504+00:00",
+        "lastSeenAt": "2026-12-07T12:02:25.004+00:00",
+        "price": 79990,
+        "pricePerM2": 2285,
+        "sourceUrl": "https://999.md/ro/105857902",
+        "history": [
+          [
+            "2026-11-11T00:01:04.004+00:00",
+            79990
+          ]
+        ]
+      },
+      {
+        "id": "106097565",
+        "house": "59/1",
+        "active": true,
+        "rooms": 2,
+        "area": 55,
+        "floor": "3/9",
+        "renovationLabel": "Euroreparație",
+        "firstSeenAt": "2026-12-05T00:00:41.538183+00:00",
+        "lastSeenAt": "2026-12-07T12:02:22.48+00:00",
+        "price": 116900,
+        "pricePerM2": 2125,
+        "sourceUrl": "https://999.md/ro/106097565",
+        "history": [
+          [
+            "2026-12-05T00:00:40.962+00:00",
+            116900
+          ]
+        ]
+      },
+      {
+        "id": "106097740",
+        "house": "59/1",
+        "active": true,
+        "rooms": 2,
+        "area": 55,
+        "floor": "3/9",
+        "renovationLabel": "Euroreparație",
+        "firstSeenAt": "2026-12-05T00:00:41.538183+00:00",
+        "lastSeenAt": "2026-12-07T12:02:22.48+00:00",
+        "price": 116900,
+        "pricePerM2": 2125,
+        "sourceUrl": "https://999.md/ro/106097740",
+        "history": [
+          [
+            "2026-12-05T00:00:40.962+00:00",
+            116900
+          ]
+        ]
+      },
+      {
+        "id": "105916890",
+        "house": "59/1",
+        "active": true,
+        "rooms": 2,
+        "area": 54,
+        "floor": "3/9",
+        "renovationLabel": "Euroreparație",
+        "firstSeenAt": "2026-11-16T12:00:39.943788+00:00",
+        "lastSeenAt": "2026-12-07T12:00:37.675+00:00",
+        "price": 116900,
+        "pricePerM2": 2164,
+        "sourceUrl": "https://999.md/ro/105916890",
+        "history": [
+          [
+            "2026-11-16T12:00:39.279+00:00",
+            119500
+          ],
+          [
+            "2026-11-29T12:00:34.352+00:00",
+            116900
+          ]
+        ]
+      },
+      {
+        "id": "105856536",
+        "house": "current",
+        "active": true,
+        "rooms": 1,
+        "area": 35,
+        "floor": "8/9",
+        "renovationLabel": "Reparație cosmetică",
+        "firstSeenAt": "2026-11-11T00:01:30.175253+00:00",
+        "lastSeenAt": "2026-12-07T12:00:29.569+00:00",
+        "price": 74000,
+        "pricePerM2": 2114,
+        "sourceUrl": "https://999.md/ro/105856536",
+        "history": [
+          [
+            "2026-11-11T00:01:29.772+00:00",
+            79990
+          ],
+          [
+            "2026-11-24T12:06:00.159+00:00",
+            74000
+          ]
+        ]
+      },
+      {
+        "id": "104399088",
+        "house": "59",
+        "active": false,
+        "rooms": 1,
+        "area": 46,
+        "floor": "1/9",
+        "renovationLabel": "Dat în exploatare",
+        "firstSeenAt": "2026-05-20T12:01:54.814563+00:00",
+        "lastSeenAt": "2026-12-07T00:07:51.756+00:00",
+        "price": 102989,
+        "pricePerM2": 2238,
+        "sourceUrl": "https://999.md/ro/104399088",
+        "history": []
+      },
+      {
+        "id": "105811975",
+        "house": "current",
+        "active": false,
+        "rooms": 4,
+        "area": 95,
+        "floor": "2/9",
+        "renovationLabel": "Reparație cosmetică",
+        "firstSeenAt": "2026-11-05T00:00:26.380613+00:00",
+        "lastSeenAt": "2026-11-16T12:05:22.45+00:00",
+        "price": 117900,
+        "pricePerM2": 1241,
+        "sourceUrl": "https://999.md/ro/105811975",
+        "history": []
+      },
+      {
+        "id": "105811698",
+        "house": "current",
+        "active": false,
+        "rooms": 4,
+        "area": 91,
+        "floor": "2/9",
+        "renovationLabel": "Fără reparație",
+        "firstSeenAt": "2026-11-05T00:00:50.676746+00:00",
+        "lastSeenAt": "2026-11-12T12:05:21.568+00:00",
+        "price": 117900,
+        "pricePerM2": 1295,
+        "sourceUrl": "https://999.md/ro/105811698",
+        "history": []
+      },
+      {
+        "id": "104771532",
+        "house": "current",
+        "active": false,
+        "rooms": 3,
+        "area": 73,
+        "floor": "1/9",
+        "renovationLabel": "Are nevoie de reparație",
+        "firstSeenAt": "2026-07-04T00:01:23.835827+00:00",
+        "lastSeenAt": "2026-11-11T00:07:57.908+00:00",
+        "price": 115000,
+        "pricePerM2": 1575,
+        "sourceUrl": "https://999.md/ro/104771532",
+        "history": []
+      },
+      {
+        "id": "105810636",
+        "house": "current",
+        "active": false,
+        "rooms": 4,
+        "area": 90,
+        "floor": "2/9",
+        "renovationLabel": "Reparație cosmetică",
+        "firstSeenAt": "2026-11-05T00:01:05.038738+00:00",
+        "lastSeenAt": "2026-11-10T12:01:23.874+00:00",
+        "price": 117900,
+        "pricePerM2": 1310,
+        "sourceUrl": "https://999.md/ro/105810636",
+        "history": []
+      },
+      {
+        "id": "105806863",
+        "house": "current",
+        "active": false,
+        "rooms": 4,
+        "area": 95,
+        "floor": "2/9",
+        "renovationLabel": null,
+        "firstSeenAt": "2026-11-04T12:00:56.799233+00:00",
+        "lastSeenAt": "2026-11-09T12:05:04.402+00:00",
+        "price": 117900,
+        "pricePerM2": 1241,
+        "sourceUrl": "https://999.md/ro/105806863",
+        "history": []
+      },
+      {
+        "id": "105806882",
+        "house": "current",
+        "active": false,
+        "rooms": 4,
+        "area": 98,
+        "floor": "2/9",
+        "renovationLabel": null,
+        "firstSeenAt": "2026-11-04T12:00:56.799233+00:00",
+        "lastSeenAt": "2026-11-09T12:04:28.787+00:00",
+        "price": 117900,
+        "pricePerM2": 1203,
+        "sourceUrl": "https://999.md/ro/105806882",
+        "history": []
+      },
+      {
+        "id": "105806919",
+        "house": "current",
+        "active": false,
+        "rooms": 4,
+        "area": 96,
+        "floor": "2/9",
+        "renovationLabel": "Reparație cosmetică",
+        "firstSeenAt": "2026-11-04T12:00:56.799233+00:00",
+        "lastSeenAt": "2026-11-09T12:04:25.348+00:00",
+        "price": 117900,
+        "pricePerM2": 1228,
+        "sourceUrl": "https://999.md/ro/105806919",
+        "history": []
+      },
+      {
+        "id": "105809607",
+        "house": "current",
+        "active": false,
+        "rooms": 4,
+        "area": 91,
+        "floor": "2/9",
+        "renovationLabel": null,
+        "firstSeenAt": "2026-11-05T00:01:19.554853+00:00",
+        "lastSeenAt": "2026-11-09T12:03:24.666+00:00",
+        "price": 117900,
+        "pricePerM2": 1295,
+        "sourceUrl": "https://999.md/ro/105809607",
+        "history": []
+      },
+      {
+        "id": "105809675",
+        "house": "current",
+        "active": false,
+        "rooms": 4,
+        "area": 91,
+        "floor": "2/9",
+        "renovationLabel": null,
+        "firstSeenAt": "2026-11-05T00:00:18.446412+00:00",
+        "lastSeenAt": "2026-11-09T12:03:01.423+00:00",
+        "price": 117900,
+        "pricePerM2": 1295,
+        "sourceUrl": "https://999.md/ro/105809675",
+        "history": []
+      },
+      {
+        "id": "105836964",
+        "house": "current",
+        "active": false,
+        "rooms": 1,
+        "area": 35,
+        "floor": "8/9",
+        "renovationLabel": "Reparație cosmetică",
+        "firstSeenAt": "2026-11-08T00:00:02.564923+00:00",
+        "lastSeenAt": "2026-11-08T12:00:54.916+00:00",
+        "price": 79990,
+        "pricePerM2": 2285,
+        "sourceUrl": "https://999.md/ro/105836964",
+        "history": []
+      },
+      {
+        "id": "105798081",
+        "house": "59/1",
+        "active": false,
+        "rooms": 1,
+        "area": 46,
+        "floor": "1/9",
+        "renovationLabel": "Euroreparație",
+        "firstSeenAt": "2026-11-03T12:01:18.545574+00:00",
+        "lastSeenAt": "2026-11-04T12:02:10.942+00:00",
+        "price": 86900,
+        "pricePerM2": 1889,
+        "sourceUrl": "https://999.md/ro/105798081",
+        "history": []
+      }
+    ],
+    "areaTrend": {
+      "scope": "district",
+      "name": "Ciocana",
+      "series": [
+        {
+          "key": "constructii_noi",
+          "points": [
+            { "date": "2026-07-01", "value": 1990 },
+            { "date": "2026-07-02", "value": 1985 },
+            { "date": "2026-07-03", "value": 1981 },
+            { "date": "2026-07-06", "value": 1978 },
+            { "date": "2026-07-07", "value": 1982 },
+            { "date": "2026-07-08", "value": 1968 },
+            { "date": "2026-07-09", "value": 1968 },
+            { "date": "2026-07-10", "value": 1968 },
+            { "date": "2026-07-13", "value": 1980 },
+            { "date": "2026-07-14", "value": 1983 },
+            { "date": "2026-07-15", "value": 1982 },
+            { "date": "2026-07-16", "value": 1983 },
+            { "date": "2026-07-17", "value": 1979 },
+            { "date": "2026-07-20", "value": 1979 },
+            { "date": "2026-07-21", "value": 1981 },
+            { "date": "2026-07-22", "value": 1986 },
+            { "date": "2026-07-23", "value": 1990 },
+            { "date": "2026-07-24", "value": 1997 },
+            { "date": "2026-07-27", "value": 1998 },
+            { "date": "2026-07-28", "value": 2004 },
+            { "date": "2026-07-29", "value": 2005 },
+            { "date": "2026-07-30", "value": 2006 },
+            { "date": "2026-07-31", "value": 2006 },
+            { "date": "2026-08-03", "value": 2006 },
+            { "date": "2026-08-04", "value": 2006 },
+            { "date": "2026-08-05", "value": 2000 },
+            { "date": "2026-08-06", "value": 2000 },
+            { "date": "2026-08-07", "value": 2006 },
+            { "date": "2026-08-10", "value": 2004 },
+            { "date": "2026-08-11", "value": 2000 },
+            { "date": "2026-08-12", "value": 2000 },
+            { "date": "2026-08-13", "value": 1998 },
+            { "date": "2026-08-14", "value": 2000 },
+            { "date": "2026-08-17", "value": 1990 },
+            { "date": "2026-08-18", "value": 1998 },
+            { "date": "2026-08-19", "value": 1999 },
+            { "date": "2026-08-20", "value": 1999 },
+            { "date": "2026-08-21", "value": 2000 },
+            { "date": "2026-08-24", "value": 1999 },
+            { "date": "2026-08-25", "value": 1999 },
+            { "date": "2026-08-26", "value": 2000 },
+            { "date": "2026-08-27", "value": 2006 },
+            { "date": "2026-08-28", "value": 2006 },
+            { "date": "2026-08-31", "value": 2014 },
+            { "date": "2026-09-01", "value": 2019 },
+            { "date": "2026-09-02", "value": 2029 },
+            { "date": "2026-09-03", "value": 2033 },
+            { "date": "2026-09-04", "value": 2029 },
+            { "date": "2026-09-07", "value": 2017 },
+            { "date": "2026-09-08", "value": 2020 },
+            { "date": "2026-09-09", "value": 2032 },
+            { "date": "2026-09-10", "value": 2032 },
+            { "date": "2026-09-11", "value": 2054 },
+            { "date": "2026-09-14", "value": 2053 },
+            { "date": "2026-09-15", "value": 2086 },
+            { "date": "2026-09-16", "value": 2094 },
+            { "date": "2026-09-17", "value": 2100 },
+            { "date": "2026-09-18", "value": 2077 },
+            { "date": "2026-09-21", "value": 2100 },
+            { "date": "2026-09-22", "value": 2100 },
+            { "date": "2026-09-23", "value": 2100 },
+            { "date": "2026-09-24", "value": 2100 },
+            { "date": "2026-09-25", "value": 2094 },
+            { "date": "2026-09-28", "value": 2087 },
+            { "date": "2026-09-29", "value": 2076 },
+            { "date": "2026-09-30", "value": 2068 },
+            { "date": "2026-10-01", "value": 2068 },
+            { "date": "2026-10-02", "value": 2078 },
+            { "date": "2026-10-05", "value": 2077 },
+            { "date": "2026-10-06", "value": 2071 },
+            { "date": "2026-10-07", "value": 2076 },
+            { "date": "2026-10-08", "value": 2086 },
+            { "date": "2026-10-09", "value": 2100 },
+            { "date": "2026-10-12", "value": 2100 },
+            { "date": "2026-10-13", "value": 2104 },
+            { "date": "2026-10-14", "value": 2106 },
+            { "date": "2026-10-15", "value": 2110 },
+            { "date": "2026-10-16", "value": 2111 },
+            { "date": "2026-10-19", "value": 2132 },
+            { "date": "2026-10-20", "value": 2185 },
+            { "date": "2026-10-21", "value": 2200 },
+            { "date": "2026-10-22", "value": 2213 },
+            { "date": "2026-10-23", "value": 2207 },
+            { "date": "2026-10-26", "value": 2206 },
+            { "date": "2026-10-27", "value": 2213 },
+            { "date": "2026-10-28", "value": 2210 },
+            { "date": "2026-10-29", "value": 2215 },
+            { "date": "2026-10-30", "value": 2213 },
+            { "date": "2026-11-02", "value": 2220 },
+            { "date": "2026-11-03", "value": 2208 },
+            { "date": "2026-11-04", "value": 2236 },
+            { "date": "2026-11-05", "value": 2236 },
+            { "date": "2026-11-06", "value": 2236 },
+            { "date": "2026-11-09", "value": 2238 },
+            { "date": "2026-11-10", "value": 2245 },
+            { "date": "2026-11-11", "value": 2238 },
+            { "date": "2026-11-12", "value": 2238 },
+            { "date": "2026-11-13", "value": 2239 },
+            { "date": "2026-11-16", "value": 2220 },
+            { "date": "2026-11-17", "value": 2215 },
+            { "date": "2026-11-18", "value": 2220 },
+            { "date": "2026-11-19", "value": 2218 },
+            { "date": "2026-11-20", "value": 2213 },
+            { "date": "2026-11-23", "value": 2219 },
+            { "date": "2026-11-24", "value": 2214 },
+            { "date": "2026-11-25", "value": 2208 },
+            { "date": "2026-11-26", "value": 2206 },
+            { "date": "2026-11-27", "value": 2200 },
+            { "date": "2026-11-30", "value": 2197 },
+            { "date": "2026-12-01", "value": 2201 },
+            { "date": "2026-12-02", "value": 2213 },
+            { "date": "2026-12-03", "value": 2221 },
+            { "date": "2026-12-04", "value": 2238 },
+            { "date": "2026-12-07", "value": 2242 }
+          ]
+        },
+        {
+          "key": "secundar",
+          "points": [
+            { "date": "2026-07-01", "value": 1722 },
+            { "date": "2026-07-02", "value": 1742 },
+            { "date": "2026-07-03", "value": 1746 },
+            { "date": "2026-07-06", "value": 1750 },
+            { "date": "2026-07-07", "value": 1750 },
+            { "date": "2026-07-08", "value": 1745 },
+            { "date": "2026-07-09", "value": 1738 },
+            { "date": "2026-07-10", "value": 1748 },
+            { "date": "2026-07-13", "value": 1748 },
+            { "date": "2026-07-14", "value": 1745 },
+            { "date": "2026-07-15", "value": 1742 },
+            { "date": "2026-07-16", "value": 1743 },
+            { "date": "2026-07-17", "value": 1750 },
+            { "date": "2026-07-20", "value": 1748 },
+            { "date": "2026-07-21", "value": 1741 },
+            { "date": "2026-07-22", "value": 1746 },
+            { "date": "2026-07-23", "value": 1746 },
+            { "date": "2026-07-24", "value": 1750 },
+            { "date": "2026-07-27", "value": 1753 },
+            { "date": "2026-07-28", "value": 1755 },
+            { "date": "2026-07-29", "value": 1759 },
+            { "date": "2026-07-30", "value": 1761 },
+            { "date": "2026-07-31", "value": 1761 },
+            { "date": "2026-08-03", "value": 1758 },
+            { "date": "2026-08-04", "value": 1758 },
+            { "date": "2026-08-05", "value": 1757 },
+            { "date": "2026-08-06", "value": 1760 },
+            { "date": "2026-08-07", "value": 1761 },
+            { "date": "2026-08-10", "value": 1770 },
+            { "date": "2026-08-11", "value": 1774 },
+            { "date": "2026-08-12", "value": 1775 },
+            { "date": "2026-08-13", "value": 1775 },
+            { "date": "2026-08-14", "value": 1787 },
+            { "date": "2026-08-17", "value": 1787 },
+            { "date": "2026-08-18", "value": 1787 },
+            { "date": "2026-08-19", "value": 1787 },
+            { "date": "2026-08-20", "value": 1797 },
+            { "date": "2026-08-21", "value": 1797 },
+            { "date": "2026-08-24", "value": 1787 },
+            { "date": "2026-08-25", "value": 1787 },
+            { "date": "2026-08-26", "value": 1787 },
+            { "date": "2026-08-27", "value": 1787 },
+            { "date": "2026-08-28", "value": 1787 },
+            { "date": "2026-08-31", "value": 1787 },
+            { "date": "2026-09-01", "value": 1787 },
+            { "date": "2026-09-02", "value": 1787 },
+            { "date": "2026-09-03", "value": 1787 },
+            { "date": "2026-09-04", "value": 1787 },
+            { "date": "2026-09-07", "value": 1787 },
+            { "date": "2026-09-08", "value": 1787 },
+            { "date": "2026-09-09", "value": 1790 },
+            { "date": "2026-09-10", "value": 1787 },
+            { "date": "2026-09-11", "value": 1788 },
+            { "date": "2026-09-14", "value": 1790 },
+            { "date": "2026-09-15", "value": 1787 },
+            { "date": "2026-09-16", "value": 1787 },
+            { "date": "2026-09-17", "value": 1788 },
+            { "date": "2026-09-18", "value": 1787 },
+            { "date": "2026-09-21", "value": 1787 },
+            { "date": "2026-09-22", "value": 1787 },
+            { "date": "2026-09-23", "value": 1787 },
+            { "date": "2026-09-24", "value": 1787 },
+            { "date": "2026-09-25", "value": 1782 },
+            { "date": "2026-09-28", "value": 1765 },
+            { "date": "2026-09-29", "value": 1766 },
+            { "date": "2026-09-30", "value": 1760 },
+            { "date": "2026-10-01", "value": 1760 },
+            { "date": "2026-10-02", "value": 1763 },
+            { "date": "2026-10-05", "value": 1755 },
+            { "date": "2026-10-06", "value": 1752 },
+            { "date": "2026-10-07", "value": 1752 },
+            { "date": "2026-10-08", "value": 1761 },
+            { "date": "2026-10-09", "value": 1782 },
+            { "date": "2026-10-12", "value": 1784 },
+            { "date": "2026-10-13", "value": 1783 },
+            { "date": "2026-10-14", "value": 1787 },
+            { "date": "2026-10-15", "value": 1787 },
+            { "date": "2026-10-16", "value": 1787 },
+            { "date": "2026-10-19", "value": 1787 },
+            { "date": "2026-10-20", "value": 1792 },
+            { "date": "2026-10-21", "value": 1805 },
+            { "date": "2026-10-22", "value": 1786 },
+            { "date": "2026-10-23", "value": 1787 },
+            { "date": "2026-10-26", "value": 1812 },
+            { "date": "2026-10-27", "value": 1812 },
+            { "date": "2026-10-28", "value": 1837 },
+            { "date": "2026-10-29", "value": 1823 },
+            { "date": "2026-10-30", "value": 1822 },
+            { "date": "2026-11-02", "value": 1824 },
+            { "date": "2026-11-03", "value": 1875 },
+            { "date": "2026-11-04", "value": 1890 },
+            { "date": "2026-11-05", "value": 1922 },
+            { "date": "2026-11-06", "value": 1945 },
+            { "date": "2026-11-09", "value": 1960 },
+            { "date": "2026-11-10", "value": 1961 },
+            { "date": "2026-11-11", "value": 1963 },
+            { "date": "2026-11-12", "value": 1957 },
+            { "date": "2026-11-13", "value": 1960 },
+            { "date": "2026-11-16", "value": 1960 },
+            { "date": "2026-11-17", "value": 1962 },
+            { "date": "2026-11-18", "value": 1960 },
+            { "date": "2026-11-19", "value": 1960 },
+            { "date": "2026-11-20", "value": 1963 },
+            { "date": "2026-11-23", "value": 1961 },
+            { "date": "2026-11-24", "value": 1975 },
+            { "date": "2026-11-25", "value": 1993 },
+            { "date": "2026-11-26", "value": 1981 },
+            { "date": "2026-11-27", "value": 1981 },
+            { "date": "2026-11-30", "value": 1989 },
+            { "date": "2026-12-01", "value": 1994 },
+            { "date": "2026-12-02", "value": 1993 },
+            { "date": "2026-12-03", "value": 1957 },
+            { "date": "2026-12-04", "value": 1950 },
+            { "date": "2026-12-07", "value": 1950 }
+          ]
+        }
+      ]
+    },
+    "capturedAt": "2026-12-07T16:02:23.236Z",
+    "address": "Chișinău · str. Alecu Russo 59/4"
+  },
+  "valuationPath": "/estimeaza?city=Chi%C8%99in%C4%83u&district=Ciocana&area=54&floor=3&total_floors=9&cadastral_number=0100312.122.01.081"
+}

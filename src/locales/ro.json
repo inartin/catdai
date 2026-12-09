@@ -423,7 +423,6 @@
   "cadastru.resultPageTitle": "Rezultatul căutării cadastrale",
   "cadastru.resultPageTitleMobile": "Rezultatul căutării",
   "cadastru.explorer.title": "Sau alege direct pe hartă",
-  "cadastru.explorer.hint": "Alege o adresă în formular sau apasă oriunde pe hartă.",
   "cadastru.explorer.mapLabel": "Harta interactivă a adreselor",
   "cadastru.explorer.mapInfo": "Informații despre hartă",
   "cadastru.explorer.mapLoading": "Se încarcă harta…",

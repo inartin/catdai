@@ -423,7 +423,6 @@
   "cadastru.resultPageTitle": "Результат кадастрового поиска",
   "cadastru.resultPageTitleMobile": "Результат поиска",
   "cadastru.explorer.title": "Или выберите прямо на карте",
-  "cadastru.explorer.hint": "Выберите адрес в форме или нажмите в любом месте на карте.",
   "cadastru.explorer.mapLabel": "Интерактивная карта адресов",
   "cadastru.explorer.mapInfo": "Информация о карте",
   "cadastru.explorer.mapLoading": "Загрузка карты…",

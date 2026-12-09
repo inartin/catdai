@@ -69,7 +69,7 @@ async function page(lang, initialStatus, options = {}) {
       queueGuestAccountPrompt: notice => guestCheckout.queueGuestAccountPrompt(notice, storage) },
     '@/lib/maib/result.mjs': paymentResult,
     '@/lib/feature-purchase-content': { FEATURE_PURCHASE_CONTENT },
-    '@/lib/tracking': { trackPaymentCheckoutEvent: noop },
+    '@/lib/tracking': { trackPaymentCheckoutEvent: noop, getCheckoutAdAttribution: () => null },
     '@/lib/ga4-payment-client': { trackPaymentAnalytics: noop, capturePaymentAnalytics: async () => null },
     '@/lib/payment-urls.mjs': { paymentAppLink: path => path },
   };

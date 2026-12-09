@@ -44,7 +44,7 @@ export function localBuildingFootprint(geometry) {
   return { type: geometry.type, coordinates: geometry.type === "Polygon" ? shape[0] : shape };
 }
 
-export function cadastruMapBuildingSketch(cadastral) {
+export function cadastruMapBuildingSketch(cadastral, { allowFootprintSketch = false } = {}) {
   const buildings = Array.isArray(cadastral?.buildings) ? cadastral.buildings : [];
   const number = cadastral?.building_cadastral_number
     || String(cadastral?.cadastral_number ?? "").match(/^(\d{7}\.\d{1,4}\.\d{2})(?:\.\d{3,4})?$/)?.[1];
@@ -54,7 +54,21 @@ export function cadastruMapBuildingSketch(cadastral) {
   const geometry = [building?.map_geometry, listedBuilding?.map_geometry].find(validMapGeometry);
   const totalFloors = [building?.total_floors, listedBuilding?.total_floors, cadastral?.form_fields?.total_floors]
     .map(Number).find(count => Number.isInteger(count) && count > 0 && count <= 100);
-  if (!geometry || !totalFloors) return null;
+  if (!geometry || !totalFloors) {
+    if (!allowFootprintSketch) return null;
+
+    const polygons = cadastruMapFeatures(cadastral).features
+      .filter(({ properties }) => properties.kind === "building")
+      .flatMap(({ geometry }) => geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates);
+    if (!polygons.length) return null;
+    const footprints = { type: "MultiPolygon", coordinates: polygons };
+    return {
+      footprint: localBuildingFootprint(footprints),
+      mapTarget: { footprint: footprints },
+      floorNumbers: [],
+      initialFloor: null,
+    };
+  }
 
   const floorValue = String(cadastral?.apartment?.floor ?? "").trim();
   const apartmentFloor = floorValue ? Number(floorValue) : null;

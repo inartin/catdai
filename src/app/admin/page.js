@@ -8,6 +8,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import Tooltip from "@/components/Tooltip";
 import { groupExternalApiEvents } from "@/lib/admin-external-api-groups";
 import { cadastruResultSummary } from "@/lib/cadastru-result-categories";
+import { cadastruExampleClickSources } from "@/lib/cadastru-example";
 import AdminUserCredits from "@/components/AdminUserCredits";
 import ProfileTransactionsTable from "@/components/ProfileTransactionsTable";
 import AdminWorkerStatus from "@/components/admin/AdminWorkerStatus";
@@ -572,6 +573,26 @@ function CadastruResultBadges({ byResultType, pdfCount, mapBuildingClickCount })
         {mapBuildingClickCount == null ? "Map building clicks unavailable" : `${fmtNum(mapBuildingClickCount)} map building ${mapBuildingClickCount === 1 ? "click" : "clicks"}`}
       </span>
     </span>
+  );
+}
+
+function CadastruExampleClickBreakdown({ stats }) {
+  if (!stats) return "Source counts unavailable";
+
+  const counts = new Map(stats.bySource.map(({ sourcePath, count }) => [sourcePath, count]));
+  for (const sourcePath of Object.keys(cadastruExampleClickSources)) {
+    if (!counts.has(sourcePath)) counts.set(sourcePath, 0);
+  }
+
+  return (
+    <ul className="w-full space-y-1">
+      {Array.from(counts, ([sourcePath, count]) => (
+        <li key={sourcePath} className="flex items-start justify-between gap-2">
+          <span className="min-w-0 break-words">{cadastruExampleClickSources[sourcePath] ?? sourcePath}</span>
+          <strong className="shrink-0 font-semibold tabular-nums">{fmtNum(count)}</strong>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -1755,6 +1776,11 @@ function DashboardContent() {
             }
             onClick={() => setShowCadastruSearchesList((value) => !value)}
             active={showCadastruSearchesList}
+          />
+          <StatCard
+            label="Cadastru Example Clicks"
+            value={s.cadastruExampleClicks ? fmtNum(s.cadastruExampleClicks.total) : "Unavailable"}
+            detail={<CadastruExampleClickBreakdown stats={s.cadastruExampleClicks} />}
           />
           <StatCard
             label="999 Link Analyses"

@@ -246,7 +246,7 @@ async function paymentHarness(query,result=false,provider='maib',cadastruPropert
     '@/context/LanguageContext':{useTranslation:()=>language},
     '@/lib/guest-checkout.mjs':guestCheckout,'@/lib/maib/products.mjs':maibProducts,'@/lib/maib/purchase.mjs':purchase,
     '@/lib/maib/result.mjs':paymentResult,
-    '@/lib/feature-purchase-content':{FEATURE_PURCHASE_CONTENT},'@/lib/tracking':{trackPaymentCheckoutEvent:noop},
+    '@/lib/feature-purchase-content':{FEATURE_PURCHASE_CONTENT},'@/lib/tracking':{trackPaymentCheckoutEvent:noop,getCheckoutAdAttribution:()=>({source:'facebook'})},
     '@/theme/appearance.mjs':{getAppearance:()=> 'light'},
     '@/lib/ga4-payment-client':{trackPaymentAnalytics:noop,capturePaymentAnalytics:async()=>null},
     '@/lib/payment-urls.mjs':{freeFeatureCheckoutRedirect,paymentAppLink:path=>path,paymentSiteOrigin:()=> 'https://catdai.test'},
@@ -334,6 +334,7 @@ finishSignup({error:null,session:guestSession}); await submitted;
 assert.equal(view.fetches.length,1);
 assert.equal(view.fetches[0].options.headers.Authorization,'Bearer guest-token');
 assert.equal(JSON.parse(view.fetches[0].options.body).receipt_email,'buyer@example.com');
+assert.equal(JSON.parse(view.fetches[0].options.body).ad_attribution.source,'facebook');
 redirects=[];
 paymentAuth.continueAsGuest=unavailableGuest;
 paymentAuth={...paymentAuth,session:guestSession,user:guestSession.user,isGuest:true};

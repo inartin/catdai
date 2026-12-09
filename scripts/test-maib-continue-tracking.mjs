@@ -23,6 +23,7 @@ const state = {
   emailField: fieldRef('email'), termsField: fieldRef('terms'), setInvalidField: field => highlighted.push(field),
   receiptEmail, MAIB_TERMS_VERSION, crypto: { randomUUID: () => 'request' },
   trackPaymentAnalytics() {}, capturePaymentAnalytics: async () => null, isGuest: false, sandbox: false,
+  getCheckoutAdAttribution: () => ({ source: 'facebook', session_id: 'visit' }),
   sessionStorage: { getItem: () => 'request', setItem() {} },
   setBusy() {}, setError() {}, t: (key) => key,
   trackPaymentCheckoutEvent: (event, metadata) => events.push({ event, metadata }),
@@ -31,6 +32,7 @@ const state = {
     bankCalls++;
     assert.equal(JSON.parse(options.body).checkout_source, 'pricing', 'Checkout forwards its naming context');
     assert.equal(JSON.parse(options.body).receipt_email, 'buyer@example.com');
+    assert.equal(JSON.parse(options.body).ad_attribution.source, 'facebook');
     assert.equal(events.at(-1).event, 'maib_continue_clicked', 'Track before the bank request');
     return { ok: !fail, json: async () => ({ order_id: 'order', checkout: { url: 'https://checkout.maib.md/test' } }) };
   },

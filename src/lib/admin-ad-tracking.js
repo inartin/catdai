@@ -10,6 +10,7 @@ const DEFAULT_JOURNEY_LIMIT = 50;
 const MAX_JOURNEY_LIMIT = 100;
 const LANDING_EVENT_NAMES = new Set(["source_landing_visit"]);
 const PAID_PAYMENT_STATUSES = new Set(["paid", "partially_refunded"]);
+const UNAVAILABLE_PURCHASES = { available: false, byJourney: new Map(), buyerIds: new Set(), paidOrders: 0 };
 
 async function fetchAllRows(buildQuery) {
   let all = [];
@@ -79,35 +80,14 @@ function parseTime(value) {
   return Number.isFinite(time) ? time : null;
 }
 
-function buildFirstSourceSeenByUser(events) {
-  const firstSeenByUser = new Map();
-
-  // Sign-in attaches an account to this session's earlier anonymous entry.
-  for (const journey of groupAdJourneys(events, new Map())) {
-    if (!journey.userId) continue;
-    const eventTime = parseTime(journey.firstSeenAt);
-    if (eventTime == null) continue;
-
-    const currentTime = firstSeenByUser.get(journey.userId);
-    if (currentTime == null || eventTime < currentTime) {
-      firstSeenByUser.set(journey.userId, eventTime);
-    }
-  }
-
-  return firstSeenByUser;
-}
-
-async function fetchPaidOrdersForUsers(userIds) {
-  const uniqueIds = Array.from(new Set(userIds.filter(Boolean)));
-  if (uniqueIds.length === 0) return [];
-
+async function fetchPaidOrders(column, ids) {
   const rows = [];
-  for (let i = 0; i < uniqueIds.length; i += 200) {
-    const chunk = uniqueIds.slice(i, i + 200);
+  for (let i = 0; i < ids.length; i += 200) {
+    const chunk = ids.slice(i, i + 200);
     const orders = await fetchAllRows(() => supabaseAdmin
       .from("reporting_payment_orders")
       .select("id, provider, user_id, product_key, status, paid_at, created_at, amount_minor, currency_code")
-      .in("user_id", chunk)
+      .in(column, chunk)
       .in("status", Array.from(PAID_PAYMENT_STATUSES))
       .order("paid_at", { ascending: false }).order("id").order("provider"));
     rows.push(...orders);
@@ -116,51 +96,79 @@ async function fetchPaidOrdersForUsers(userIds) {
   return rows;
 }
 
-async function fetchAdPurchases(events) {
-  const firstSeenByUser = buildFirstSourceSeenByUser(events);
-  const userIds = Array.from(firstSeenByUser.keys());
-
-  let orders;
-  try {
-    orders = await fetchPaidOrdersForUsers(userIds);
-  } catch (error) {
-    if (error.code === "42P01") {
-      return { available: false, users: new Map(), purchasedUsers: 0, paidOrders: 0 };
+async function fetchAdPurchases(journeys) {
+  const userIds = [...new Set(journeys.map((journey) => journey.userId).filter(Boolean))];
+  const checkoutOrdersByJourney = new Map();
+  const checkoutOrderIds = new Set();
+  for (const journey of journeys) {
+    const keys = new Set();
+    for (const event of journey.events) {
+      if (event.event_name !== "checkout_order_created") continue;
+      const orderId = normalizeVisitorId(event.metadata?.order_id);
+      const provider = event.metadata?.provider;
+      if (!orderId || !["maib", "paddle"].includes(provider)) continue;
+      checkoutOrderIds.add(orderId);
+      keys.add(`${provider}:${orderId}`);
     }
+    if (keys.size) checkoutOrdersByJourney.set(journey.key, keys);
+  }
+
+  let accountOrders, checkoutOrders;
+  try {
+    [accountOrders, checkoutOrders] = await Promise.all([
+      fetchPaidOrders("user_id", userIds),
+      fetchPaidOrders("id", [...checkoutOrderIds]),
+    ]);
+  } catch (error) {
+    if (error.code === "42P01") return UNAVAILABLE_PURCHASES;
     throw error;
   }
 
-  const purchasesByUser = new Map();
-  for (const order of orders) {
+  const ordersByKey = new Map(checkoutOrders.map((order) => [`${order.provider}:${order.id}`, order]));
+  const ordersByUser = new Map();
+  for (const order of accountOrders) {
     const userId = order.user_id;
-    const firstSeenTime = firstSeenByUser.get(userId);
-    const paidTime = parseTime(order.paid_at || order.created_at);
-    if (!userId || firstSeenTime == null || paidTime == null || paidTime < firstSeenTime) continue;
+    if (!ordersByUser.has(userId)) ordersByUser.set(userId, []);
+    ordersByUser.get(userId).push(order);
+  }
 
-    if (!purchasesByUser.has(userId)) purchasesByUser.set(userId, []);
-    purchasesByUser.get(userId).push({
+  const byJourney = new Map();
+  const buyerIds = new Set();
+  const paidOrderKeys = new Set();
+  for (const journey of journeys) {
+    const matched = new Map();
+    const firstSeen = parseTime(journey.firstSeenAt);
+    // A later sign-in can attach an account to an earlier anonymous entry.
+    for (const order of ordersByUser.get(journey.userId) || []) {
+      const paidTime = parseTime(order.paid_at || order.created_at);
+      if (firstSeen != null && paidTime != null && paidTime >= firstSeen) {
+        matched.set(`${order.provider}:${order.id}`, order);
+      }
+    }
+    // A saved order reference still matches when a guest purchase moves to a registered account.
+    for (const key of checkoutOrdersByJourney.get(journey.key) || []) {
+      if (ordersByKey.has(key)) matched.set(key, ordersByKey.get(key));
+    }
+    if (!matched.size) continue;
+    for (const [key, order] of matched) {
+      paidOrderKeys.add(key);
+      if (order.user_id) buyerIds.add(order.user_id);
+    }
+    const purchases = [...matched.values()].map((order) => ({
       id: order.id,
       provider: order.provider,
       productKey: order.product_key,
       paidAt: order.paid_at || order.created_at,
       amountMinor: order.amount_minor,
       currencyCode: order.currency_code,
-    });
+    }));
+    byJourney.set(journey.key, purchases.sort((a, b) => parseTime(b.paidAt) - parseTime(a.paidAt)));
   }
 
-  for (const purchases of purchasesByUser.values()) {
-    purchases.sort((a, b) => (parseTime(b.paidAt) || 0) - (parseTime(a.paidAt) || 0));
-  }
-
-  return {
-    available: true,
-    users: purchasesByUser,
-    purchasedUsers: purchasesByUser.size,
-    paidOrders: Array.from(purchasesByUser.values()).reduce((sum, rows) => sum + rows.length, 0),
-  };
+  return { available: true, byJourney, buyerIds, paidOrders: paidOrderKeys.size };
 }
 
-function groupAdJourneys(events, usersById, purchasesByUser = new Map()) {
+function groupAdJourneys(events, usersById = new Map()) {
   const groups = new Map();
 
   for (const event of events) {
@@ -200,15 +208,10 @@ function groupAdJourneys(events, usersById, purchasesByUser = new Map()) {
       const { userIds, ...journey } = group;
       const userId = userIds.size === 1 ? [...userIds][0] : null;
       const user = userId ? usersById.get(userId) || { id: userId, name: userId, email: null } : null;
-      const purchases = (userId ? purchasesByUser.get(userId) || [] : [])
-        .filter((purchase) => parseTime(purchase.paidAt) >= parseTime(group.firstSeenAt));
       return {
         ...journey,
         userId,
         user,
-        purchased: purchases.length > 0,
-        purchases,
-        purchaseCount: purchases.length,
         events: group.events.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)),
       };
     })
@@ -264,12 +267,12 @@ export async function fetchAdSourceStats({ source = "zdg", ...options } = {}) {
   } catch {
     return { available: false, error: "Failed to load tracked user identities.", events: [] };
   }
-  let purchaseStats = { available: true, users: new Map(), purchasedUsers: 0, paidOrders: 0 };
+  const allJourneys = groupAdJourneys(events, usersById);
+  let purchaseStats = UNAVAILABLE_PURCHASES;
   try {
-    purchaseStats = await fetchAdPurchases(events);
+    purchaseStats = await fetchAdPurchases(allJourneys);
   } catch (error) {
     console.error(`Failed to load ${sourceConfig.label} ad purchases:`, error.message);
-    purchaseStats = { available: false, users: new Map(), purchasedUsers: 0, paidOrders: 0 };
   }
   const uniqueSessions = new Set(events.map((event) => event.session_id).filter(Boolean));
   const uniqueDevices = new Set(events.map((event) => event.device_id).filter(Boolean));
@@ -279,16 +282,19 @@ export async function fetchAdSourceStats({ source = "zdg", ...options } = {}) {
     acc[event.event_name] = (acc[event.event_name] || 0) + 1;
     return acc;
   }, {});
-  const journeyEvents = events.filter((event) => {
-    if (event.event_name !== "page_view") return true;
-    return !events.some((candidate) =>
-      LANDING_EVENT_NAMES.has(candidate.event_name) &&
-      candidate.session_id === event.session_id &&
-      candidate.path === event.path
-    );
+  const journeys = allJourneys.slice(offset, offset + limit).map((journey) => {
+    const landingPaths = new Set(journey.events.filter((event) => LANDING_EVENT_NAMES.has(event.event_name)).map((event) => event.path));
+    const visibleEvents = journey.events.filter((event) => event.event_name !== "page_view" || !landingPaths.has(event.path));
+    const purchases = purchaseStats.byJourney.get(journey.key) || [];
+    return {
+      ...journey,
+      events: visibleEvents,
+      eventCount: visibleEvents.length,
+      purchased: purchases.length > 0,
+      purchases,
+      purchaseCount: purchases.length,
+    };
   });
-  const allJourneys = groupAdJourneys(journeyEvents, usersById, purchaseStats.users);
-  const journeys = allJourneys.slice(offset, offset + limit);
 
   return {
     available: true,
@@ -299,7 +305,7 @@ export async function fetchAdSourceStats({ source = "zdg", ...options } = {}) {
     uniqueSessions: uniqueSessions.size,
     uniqueDevices: uniqueDevices.size,
     identifiedUsers: identifiedUsers.size,
-    purchasedUsers: purchaseStats.purchasedUsers,
+    purchasedUsers: purchaseStats.buyerIds.size,
     paidOrders: purchaseStats.paidOrders,
     purchaseTrackingAvailable: purchaseStats.available,
     countsByEvent,
@@ -339,9 +345,9 @@ export async function fetchAdPurchaseSummary() {
     events = await fetchAllRows(() =>
       supabaseAdmin
         .from("ad_source_events")
-        .select("source, user_id, session_id, device_id, created_at")
+        .select("source, event_name, metadata, user_id, session_id, device_id, created_at")
         .in("source", Object.keys(AD_TRACKING_SOURCES))
-        .order("created_at", { ascending: false })
+        .order("created_at", { ascending: false }).order("id", { ascending: false })
     );
   } catch (error) {
     if (error.code === "42P01") {
@@ -356,16 +362,16 @@ export async function fetchAdPurchaseSummary() {
 
   for (const source of Object.keys(AD_TRACKING_SOURCES)) {
     const sourceEvents = events.filter((event) => event.source === source);
-    const sourcePurchases = await fetchAdPurchases(sourceEvents);
+    const sourcePurchases = await fetchAdPurchases(groupAdJourneys(sourceEvents));
 
     bySource[source] = {
-      purchasedUsers: sourcePurchases.purchasedUsers,
+      purchasedUsers: sourcePurchases.buyerIds.size,
       paidOrders: sourcePurchases.paidOrders,
       available: sourcePurchases.available,
     };
     paidOrders += sourcePurchases.paidOrders;
 
-    for (const userId of sourcePurchases.users.keys()) {
+    for (const userId of sourcePurchases.buyerIds) {
       purchasedUserIds.add(userId);
     }
   }

@@ -33,7 +33,7 @@ function timingSafeStringEqual(expected, received) {
   return crypto.timingSafeEqual(expectedBuffer, receivedBuffer);
 }
 
-function getPaddleEnvironment() {
+export function getPaddleEnvironment() {
   const value = String(process.env.PADDLE_ENVIRONMENT || process.env.PADDLE_ENV || "sandbox")
     .trim()
     .toLowerCase();

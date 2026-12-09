@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { findCadastruExample } from "@/lib/cadastru-example";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
@@ -248,7 +249,11 @@ export default function Navbar({ showControls = true, homeHref = "/" }) {
     setLang(nextLang);
     setMobileMenuPath(null);
 
-    if (/^\/(ro|ru)\/faq\/?$/.test(pathname)) {
+    const example = findCadastruExample(pathname);
+    if (example) {
+      const target = example.paths[nextLang];
+      if (pathname !== target) window.location.assign(`${target}${window.location.search}${window.location.hash}`);
+    } else if (/^\/(ro|ru)\/faq\/?$/.test(pathname)) {
       const target = `/${nextLang}/faq`;
       if (pathname !== target) router.replace(target);
     } else if (isCadastruRoute || isBuyRentRoute) {

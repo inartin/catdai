@@ -15,6 +15,7 @@ let missingStats = false;
 let failingUserPage = null;
 let pdfCountError = null;
 let mapBuildingClickCountError = null;
+let exampleClickError = null;
 const pdfDates = [
   "2026-08-31T20:59:59.000Z",
   "2026-08-31T21:00:00.000Z",
@@ -51,6 +52,23 @@ const mocks = {
         : { data: { users: users.slice((page - 1) * perPage, page * perPage) } } } },
       async rpc(name, args) {
         if (name === "admin_external_api_usage_since") return { data: [], error: null };
+        if (name === "admin_cadastru_example_click_stats") {
+          const rows = [
+            { date: "2026-09-10T12:00:00.000Z", path: "/cadastru" },
+            { date: "2026-10-17T20:59:59.999Z", path: "/cadastru" },
+            { date: "2026-10-17T21:00:00.000Z", path: "/cadastru" },
+            { date: "2026-10-18T09:00:00.000Z", path: "/" },
+          ];
+          const counts = new Map();
+          for (const { date, path } of rows) {
+            if ((args.p_since && date < args.p_since) || (args.p_until && date >= args.p_until)) continue;
+            counts.set(path, (counts.get(path) || 0) + 1);
+          }
+          return {
+            data: Array.from(counts, ([source_path, count]) => ({ source_path, click_count: String(count) })),
+            error: exampleClickError,
+          };
+        }
         assert.equal(name, "admin_active_user_stats");
         activityQueries.push(args);
         const today = args.p_since === "2026-10-17T21:00:00.000Z";
@@ -121,6 +139,10 @@ assert.equal(response.totalUsers, 4, "Total users includes every registration");
 assert.equal(response.cadastruSearches.total, 0, "PDF generation does not add searches");
 assert.equal(response.cadastruSearches.pdfCount, 2, "Today counts PDFs from Chișinău midnight");
 assert.equal(response.cadastruSearches.mapBuildingClickCount, 1, "Today counts building clicks from Chișinău midnight");
+assert.deepEqual(response.cadastruExampleClicks, {
+  total: 2,
+  bySource: [{ sourcePath: "/cadastru", count: 1 }, { sourcePath: "/", count: 1 }],
+});
 assert.equal("dailyActiveUsers" in response, false, "Chart data loads independently of dashboard statistics");
 assert.deepEqual(JSON.parse(JSON.stringify(activityQueries.at(-1))), {
   p_since: "2026-10-17T21:00:00.000Z",
@@ -133,6 +155,7 @@ for (const period of ["week", "month", "previous_month", "all"]) {
   assert.equal(response.totalUsers, 4);
   assert.equal(response.cadastruSearches.pdfCount, { week: 3, month: 4, previous_month: 1, all: 6 }[period]);
   assert.equal(response.cadastruSearches.mapBuildingClickCount, { week: 2, month: 3, previous_month: 1, all: 5 }[period]);
+  assert.equal(response.cadastruExampleClicks.total, { week: 3, month: 3, previous_month: 1, all: 4 }[period]);
 }
 await get("period=previous_month&fresh=1");
 assert.deepEqual(JSON.parse(JSON.stringify(activityQueries.at(-1))), {
@@ -149,6 +172,11 @@ assert.equal(response.cadastruSearches.mapBuildingClickCount, null, "A failed ma
 assert.equal(response.cadastruSearches.pdfCount, 2);
 assert.equal(response.cadastruSearches.total, 0, "Map clicks do not add searches");
 mapBuildingClickCountError = null;
+exampleClickError = { message: "Example clicks RPC unavailable" };
+response = await (await get()).json();
+assert.equal(response.cadastruExampleClicks, null, "An unavailable example count cannot look like zero");
+assert.equal(response.cadastruSearches.mapBuildingClickCount, 1, "Other stats still load");
+exampleClickError = null;
 activityError = { message: "Activity read failed" };
 assert.equal((await (await get()).json()).activeUsers, null, "Read failure cannot appear as zero");
 assert.equal((await (await get()).json()).newUsers, null);

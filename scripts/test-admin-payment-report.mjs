@@ -152,6 +152,7 @@ assert.equal(report.totals.count, 0);
 assert.equal(report.totals.averageMinor, null);
 assert.equal(report.currency, "MDL");
 assert.equal(report.pageCount, 1);
+assert.deepEqual(report.checkoutOpens, { total: 0, uniqueVisitors: 0 });
 assert.deepEqual(report.cadastruFunnel, { searched: 0, checkoutStarted: 0, proceededToPayment: 0, purchased: 0 });
 
 orders = [
@@ -336,6 +337,10 @@ checkoutEvents = [
   open(16, { user_id: "buyer", event_type: "maib_continue_clicked", created_at: "2026-11-10T07:50:00Z" }),
   open(17, { user_id: "buyer", event_type: "maib_continue_clicked", path: checkoutPath + "&checkout_source=pricing" }),
   open(18, { user_id: "no-checkout", event_type: "maib_continue_clicked" }),
+  open(19, { user_id: "guest", device_id: browser(2) }),
+  open(20),
+  open(21, { user_id: "bot", visitor: { device_type: "Bot" } }),
+  open(22, { user_id: "outside-period", created_at: "2026-11-09T21:59:59Z" }),
 ];
 const paid = (id, fields) => payment(id, { paid_at: "2026-11-10T09:00:00Z", ...fields });
 orders = [
@@ -351,13 +356,22 @@ orders = [
   paid("no-checkout", { user_id: "no-checkout" }),
 ];
 report = await (await get("period=day&currency=MDL")).json();
+assert.deepEqual(report.checkoutOpens, { total: 11, uniqueVisitors: 9 },
+  "Includes all checkout paths and repeat or unidentified opens, and deduplicates recognized visitors");
 assert.deepEqual(report.cadastruFunnel, { searched: 7, checkoutStarted: 3, proceededToPayment: 2, purchased: 2 },
   "Pay submissions deduplicate after contextual checkout and remain separate from confirmed purchases");
-assert.deepEqual((await (await get("period=day&currency=EUR")).json()).cadastruFunnel, report.cadastruFunnel);
+const eurReport = await (await get("period=day&currency=EUR")).json();
+assert.deepEqual(eurReport.checkoutOpens, report.checkoutOpens, "Checkout opens are independent of the currency filter");
+assert.deepEqual(eurReport.cadastruFunnel, report.cadastruFunnel);
 failingFunnelPage = 1000;
 const beforeFunnelFailure = cacheWrites.length;
 report = await (await get("period=day")).json();
 assert.equal(report.cadastruFunnel, null, "A failed event page cannot produce a partial funnel");
+assert.deepEqual(report.checkoutOpens, { total: 11, uniqueVisitors: 9 }, "Checkout opens remain available if the search read fails");
 assert.ok(report.totals.count > 0, "Sales remain available if the funnel fails");
 assert.equal(cacheWrites.length, beforeFunnelFailure, "An incomplete report is never cached");
+failingFunnelPage = 0;
+report = await (await get("period=day")).json();
+assert.equal(report.checkoutOpens, null, "A checkout read failure cannot display a misleading zero");
+assert.ok(report.totals.count > 0);
 console.log("Cadastru purchase funnel checks passed.");

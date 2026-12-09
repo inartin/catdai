@@ -109,6 +109,21 @@ async function fetchCadastruEventCount(table, range) {
   }
 }
 
+async function fetchCadastruExampleClickStats({ since, until }) {
+  try {
+    const { data, error } = await supabaseAdmin.rpc("admin_cadastru_example_click_stats", {
+      p_since: since,
+      p_until: until,
+    });
+    if (error) throw error;
+    const bySource = data.map(({ source_path, click_count }) => ({ sourcePath: source_path, count: Number(click_count) }));
+    return { total: bySource.reduce((sum, { count }) => sum + count, 0), bySource };
+  } catch (error) {
+    console.error("Failed to load cadastral example clicks:", error.message);
+    return null;
+  }
+}
+
 function userDisplayName(user) {
   const meta = user?.user_metadata || {};
   const composed = [meta.first_name, meta.last_name].filter(Boolean).join(" ").trim();
@@ -833,6 +848,7 @@ export async function GET(request) {
       fetchExternalApiResponseTimes(periodRange),
       fetchCadastruEventCount("cadastru_pdf_events", periodRange),
       fetchCadastruEventCount("cadastru_map_building_clicks", periodRange),
+      fetchCadastruExampleClickStats(periodRange),
     ]);
   } catch (err) {
     console.error("Failed to load stats:", err);
@@ -858,6 +874,7 @@ export async function GET(request) {
     externalApiResponseTimes,
     cadastruPdfCount,
     cadastruMapBuildingClickCount,
+    cadastruExampleClicks,
   ] = dataResults;
   const usersById = buildUserNameMap(users);
   const authUsersById = new Map(users.map((user) => [user.id, user]));
@@ -930,6 +947,7 @@ export async function GET(request) {
     telegramAlerts: attachUserNames(telegramAlerts, usersById),
     pdfGeneration: buildPdfStats(attachUserNames(pdfEvents, usersById), cutoffs),
     cadastruSearches,
+    cadastruExampleClicks,
     listingLinkAnalyses: buildListingLinkAnalysisStats(attachUserNames(listingLinkAnalysisEvents, usersById), cutoffs),
     calculatorUsage: buildCalculatorUsageStats(attachUserNames(calculatorUsageEvents, usersById), cutoffs),
     externalApiUsage: buildExternalApiUsageStats(externalApiUsageRows, externalApiEventsWithUsers,

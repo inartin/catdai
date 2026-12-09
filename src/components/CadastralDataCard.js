@@ -106,11 +106,11 @@ export default function CadastralDataCard({
     const displayValue = String(cadastruValueLabel(value, field, lang));
     const valueUnit = displayValue.match(/^(.*?)(\s+(?:m²|m2|m\^2|ha|MDL|lei))$/iu);
     const renderedValue = valueUnit ? (
-      <span className={`${detailValueClass} inline-flex items-baseline justify-end gap-1`}>
+      <span className="ml-auto inline-flex flex-none items-baseline gap-1 whitespace-nowrap text-right font-medium text-gray-900">
         <span className={fieldLocked ? lockedValueClass : ""} {...(fieldLocked ? lockedActionProps : {})}>
           {valueUnit[1]}
         </span>
-        <span className="shrink-0 whitespace-nowrap">{valueUnit[2]}</span>
+        <span>{valueUnit[2]}</span>
       </span>
     ) : (
       <span className={`${detailValueClass} ${fieldLocked ? lockedValueClass : ""}`} {...(fieldLocked ? lockedActionProps : {})}>
@@ -118,8 +118,8 @@ export default function CadastralDataCard({
       </span>
     );
     return (
-      <div key={field} className="flex items-start justify-between gap-4 text-base">
-        <span className="text-gray-500">{label}</span>
+      <div key={field} className={`flex items-start justify-between text-base ${valueUnit ? "flex-wrap gap-x-4 gap-y-1" : "gap-4"}`}>
+        <span className={valueUnit ? "grow basis-[min-content] text-gray-500" : "text-gray-500"}>{label}</span>
         {renderedValue}
       </div>
     );

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useTranslation } from "@/context/LanguageContext";
-import { trackPaymentCheckoutEvent } from "@/lib/tracking";
+import { getCheckoutAdAttribution, trackPaymentCheckoutEvent } from "@/lib/tracking";
 import AuthOptions from "@/components/AuthOptions";
 import CheckoutPackagesCard from "@/components/CheckoutPackagesCard";
 import LockIcon from "@/components/icons/LockIcon";
@@ -265,6 +265,7 @@ export default function PaddleCheckoutPage() {
             lang,
             return_to: params.returnTo,
             checkout_source: params.checkoutSource,
+            ad_attribution: getCheckoutAdAttribution(),
           }),
         });
 

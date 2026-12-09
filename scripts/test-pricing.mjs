@@ -34,7 +34,7 @@ const mocks = {
   '@/lib/maib/result.mjs': { MAIB_FINAL_STATUSES: [], maibResultContext: noop },
   '@/lib/guest-checkout.mjs': guestCheckout,
   '@/lib/feature-purchase-content': { FEATURE_PURCHASE_CONTENT },
-  '@/lib/tracking': { trackPaymentCheckoutEvent: noop },
+  '@/lib/tracking': { trackPaymentCheckoutEvent: noop, getCheckoutAdAttribution: () => null },
   '@/lib/ga4-payment-client': { trackPaymentAnalytics: noop, capturePaymentAnalytics: noop },
   '@/lib/payment-urls.mjs': { paymentSiteOrigin: () => 'https://example.test', paymentAppLink: path => path },
 };

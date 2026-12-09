@@ -70,6 +70,11 @@ export function getActiveAdSource() {
   }
 }
 
+export function getCheckoutAdAttribution() {
+  const source = getActiveAdSource()?.source;
+  return source ? { source, session_id: getSessionId(), device_id: getDeviceId() } : null;
+}
+
 export function trackAdSourceEvent(eventName, metadata = {}) {
   if (typeof window !== "undefined" && window.location.pathname.startsWith("/admin")) return;
   if (typeof window !== "undefined" && process.env.NODE_ENV === "development"

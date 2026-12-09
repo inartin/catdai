@@ -9,6 +9,7 @@ import CadastruSourceNote from "@/components/CadastruSourceNote";
 import CadastruSearchForm, { CadastruMapAttribution, clearAddressResultPreview, navigateCadastruAddressLookup } from "@/components/CadastruSearchForm";
 import CadastruBuildingExplorer from "@/components/CadastruBuildingExplorer";
 import CadastruLoadingPage from "@/components/CadastruLoadingPage";
+import CadastruReportExamples from "@/components/CadastruReportExamples";
 import CadastruHistory from "@/components/CadastruHistory";
 import usePaymentProvider from "@/components/usePaymentProvider";
 import { useTranslation } from "@/context/LanguageContext";
@@ -117,8 +118,9 @@ export default function CadastruPage() {
             </div>
             <CadastruBuildingExplorer formAddress={mapAddress} apartmentNumber={apartmentNumber}
               onAddressSelect={selectMapAddress} onSearch={openBuildingLookup} />
-            <p className="text-base text-gray-600 sm:hidden">{t("cadastru.subtitle")}</p>
           </div>
+          <CadastruReportExamples lang={lang} sourcePath="/cadastru" />
+          <p className="mt-6 text-base text-gray-600 sm:hidden">{t("cadastru.subtitle")}</p>
         </section>
         <div className="mx-auto mt-6 max-w-4xl px-6 pb-12 sm:pb-16 lg:pb-20">
           <CadastruSourceNote />

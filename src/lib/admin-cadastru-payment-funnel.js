@@ -24,9 +24,9 @@ function browserId(row) {
   return normalizeVisitorId(row.visitor?.device_id) || normalizeVisitorId(row.device_id);
 }
 
-function summarizeFunnel(searches, checkoutEvents, payments, users) {
+function visitorIdentity(users, eventGroups) {
   const accountByBrowser = new Map();
-  for (const rows of [searches, checkoutEvents]) {
+  for (const rows of eventGroups) {
     for (const row of rows) {
       if (!row.user_id || row.visitor?.device_type === "Bot") continue;
       const browser = browserId(row);
@@ -36,14 +36,32 @@ function summarizeFunnel(searches, checkoutEvents, payments, users) {
     }
   }
 
-  function identity(row) {
+  return (row) => {
     if (row.visitor?.device_type === "Bot") return null;
     const browser = browserId(row);
     const account = row.user_id || accountByBrowser.get(browser);
     if (account) return users.get(account)?.app_metadata?.catdai_is_admin === true ? null : `account:${account}`;
-    return browser ? `browser:${browser}` : null;
-  }
+    // An open can be counted even when there is no ID for a unique visitor.
+    return browser ? `browser:${browser}` : undefined;
+  };
+}
 
+function summarizeCheckoutOpens(events, users) {
+  const identity = visitorIdentity(users, [events]);
+  const visitors = new Set();
+  let total = 0;
+  for (const row of events) {
+    if (row.event_type !== "checkout_page_opened") continue;
+    const visitor = identity(row);
+    if (visitor === null) continue;
+    total++;
+    if (visitor) visitors.add(visitor);
+  }
+  return { total, uniqueVisitors: visitors.size };
+}
+
+function summarizeFunnel(searches, checkoutEvents, payments, users) {
+  const identity = visitorIdentity(users, [searches, checkoutEvents]);
   // Event reads are chronological. Retain each visitor's first qualifying step.
   const searched = new Map();
   for (const row of searches) {
@@ -84,15 +102,26 @@ async function readEvents(range, buildQuery) {
   }
 }
 
-export async function loadCadastruPaymentFunnel(range, payments, users) {
-  const [searches, checkoutEvents] = await Promise.all([
-    readEvents(range, () => supabaseAdmin.from("cadastru_search_events")
-      .select("id,user_id,visitor,created_at")
-      .is("duplicate_of", null)
-      .or("result_cadastru.eq.true,result_type.in.(full_data,apartment_only,land_only,address_only)")),
-    readEvents(range, () => supabaseAdmin.from("payment_checkout_events")
-      .select("id,user_id,visitor,device_id,created_at,event_type,product_key,path")
-      .in("event_type", ["checkout_page_opened", "maib_continue_clicked", "checkout_order_created"])),
+export async function loadPaymentCheckoutStats(range, payments, users) {
+  const searches = readEvents(range, () => supabaseAdmin.from("cadastru_search_events")
+    .select("id,user_id,visitor,created_at")
+    .is("duplicate_of", null)
+    .or("result_cadastru.eq.true,result_type.in.(full_data,apartment_only,land_only,address_only)"));
+  const checkoutEvents = readEvents(range, () => supabaseAdmin.from("payment_checkout_events")
+    .select("id,user_id,visitor,device_id,created_at,event_type,product_key,path")
+    .in("event_type", ["checkout_page_opened", "maib_continue_clicked", "checkout_order_created"]));
+
+  const [checkoutOpens, cadastruFunnel] = await Promise.all([
+    checkoutEvents.then((events) => summarizeCheckoutOpens(events, users)).catch((error) => {
+      console.error("[admin-payments] Checkout opens:", error.message);
+      return null;
+    }),
+    Promise.all([searches, checkoutEvents]).then(([searchRows, checkoutRows]) => {
+      return summarizeFunnel(searchRows, checkoutRows, payments, users);
+    }).catch((error) => {
+      console.error("[admin-payments] Cadastru funnel:", error.message);
+      return null;
+    }),
   ]);
-  return summarizeFunnel(searches, checkoutEvents, payments, users);
+  return { checkoutOpens, cadastruFunnel };
 }

@@ -325,7 +325,6 @@ export default function CadastruBuildingExplorer({ formAddress, apartmentNumber,
       <div className="lg:flex lg:flex-1 lg:flex-col">
         <div className="border-b border-gray-200 px-4 py-3.5 sm:px-5">
           <h2 id="cadastru-building-explorer-title" className="text-lg font-semibold tracking-tight text-gray-950">{t("cadastru.explorer.title")}</h2>
-          <p className="mt-1 text-sm text-gray-600">{t("cadastru.explorer.hint")}</p>
           {satelliteFailed && <p role="status" className="mt-1 text-sm text-gray-600">{t("cadastru.mapSatellite")} · {t("cadastru.mapUnavailable")}</p>}
         </div>
 

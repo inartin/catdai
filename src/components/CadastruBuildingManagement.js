@@ -5,12 +5,14 @@ import CadastruLoadingIcon from "@/components/CadastruLoadingIcon";
 import Tooltip from "@/components/Tooltip";
 import { useTranslation } from "@/context/LanguageContext";
 
-export default function CadastruBuildingManagement({ address, cadastralNumber, shareSlug }) {
+export default function CadastruBuildingManagement({ address, cadastralNumber, shareSlug, savedContacts }) {
   const { t } = useTranslation();
   const { city, road_type, street, house_number } = address || {};
-  const [contacts, setContacts] = useState(null);
+  const [loadedContacts, setContacts] = useState(null);
+  const contacts = savedContacts ?? loadedContacts;
 
   useEffect(() => {
+    if (savedContacts) return;
     const controller = new AbortController();
 
     async function load() {
@@ -32,7 +34,7 @@ export default function CadastruBuildingManagement({ address, cadastralNumber, s
 
     void load();
     return () => controller.abort();
-  }, [city, road_type, street, house_number, cadastralNumber, shareSlug]);
+  }, [city, road_type, street, house_number, cadastralNumber, shareSlug, savedContacts]);
 
   if (contacts?.length === 0) return null;
 

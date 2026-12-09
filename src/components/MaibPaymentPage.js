@@ -13,7 +13,7 @@ import { maibProduct } from '@/lib/maib/products.mjs';
 import { MAIB_TERMS_VERSION, receiptEmail, maibProductTitle } from '@/lib/maib/purchase.mjs';
 import { MAIB_FINAL_STATUSES, maibResultContext } from '@/lib/maib/result.mjs';
 import MaibPaymentResultCard from '@/components/MaibPaymentResultCard';
-import { trackPaymentCheckoutEvent } from '@/lib/tracking';
+import { getCheckoutAdAttribution, trackPaymentCheckoutEvent } from '@/lib/tracking';
 import { capturePaymentAnalytics, trackPaymentAnalytics } from '@/lib/ga4-payment-client';
 import { paymentAppLink } from '@/lib/payment-urls.mjs';
 import LockIcon from '@/components/icons/LockIcon';
@@ -163,7 +163,23 @@ export default function MaibPaymentPage({ result = false, sandbox = false, cadas
       const key = `catdai:maib:request:${payer.id}:${product.key}${product.quantity > 1 ? `:${product.quantity}` : ''}`;
       const requestKey = sessionStorage.getItem(key) || crypto.randomUUID();
       sessionStorage.setItem(key, requestKey);
-      const response = await fetch('/api/payments/maib/create', { method: 'POST', headers: { Authorization: `Bearer ${paymentSession.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ product_key: product.key, quantity: product.quantity, lang, checkout_source: params.get('checkout_source'), return_to: params.get('return_to'), request_key: requestKey, terms_accepted: accepted, terms_version: MAIB_TERMS_VERSION, receipt_email: paymentEmail, ga4_context: ga4Context }) });
+      const response = await fetch('/api/payments/maib/create', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${paymentSession.access_token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          product_key: product.key,
+          quantity: product.quantity,
+          lang,
+          checkout_source: params.get('checkout_source'),
+          return_to: params.get('return_to'),
+          request_key: requestKey,
+          terms_accepted: accepted,
+          terms_version: MAIB_TERMS_VERSION,
+          receipt_email: paymentEmail,
+          ga4_context: ga4Context,
+          ad_attribution: getCheckoutAdAttribution(),
+        }),
+      });
       const data = await response.json();
       if (!response.ok) throw new Error('checkout');
       trackPaymentCheckoutEvent('checkout_order_created', { accessToken: paymentSession.access_token, provider: 'maib', order_id: data.order_id, product_key: product.key });

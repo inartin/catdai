@@ -225,6 +225,28 @@ for (const { table, operation, row } of mapClickWrites) {
   assert.deepEqual(Object.keys(row), ['created_at'], 'Click events carry no visitor or location data');
 }
 
+const { POST: trackExampleClick } = await load('src/app/api/cadastru/example-clicks/route.js');
+const beforeExampleClicks = writes.length;
+const example = { sourcePath: '/cadastru', exampleType: 'apartment' };
+for (const token of [undefined, 'member', 'admin', 'invalid', 'outage']) {
+  assert.equal((await trackExampleClick(request(token, example))).status, 204);
+}
+assert.equal((await trackExampleClick(request(null, { ...example, sourcePath: '/cadastru?address=private' }))).status, 400);
+assert.equal((await trackExampleClick(request(null, { ...example, exampleType: ['land'] }))).status, 400);
+assert.equal((await trackExampleClick(new Request('https://catdai.test/api/test', {
+  method: 'POST', headers: { 'Sec-Fetch-Site': 'cross-site' }, body: JSON.stringify(example),
+}))).status, 403);
+context.process.env.NODE_ENV = 'development';
+assert.equal((await trackExampleClick(request(null, example))).status, 204);
+context.process.env.NODE_ENV = 'production';
+const exampleClickWrites = writes.slice(beforeExampleClicks);
+assert.equal(exampleClickWrites.length, 2);
+for (const { table, operation, row } of exampleClickWrites) {
+  assert.equal(table, 'cadastru_example_clicks');
+  assert.equal(operation, 'insert');
+  assert.deepEqual({ ...row }, { source_path: '/cadastru', example_type: 'apartment' });
+}
+
 // Migration preserves existing eligibility and filters new excluded records.
 const db = new PGlite();
 for (const table of ['user_favorites', 'shared_links', 'user_listing_alerts']) {
@@ -239,15 +261,30 @@ for (const table of ['user_favorites', 'shared_links', 'user_listing_alerts']) {
 }
 await db.exec('create role anon; create role authenticated; create role service_role bypassrls;');
 await db.exec(await fs.readFile('supabase/migrations/20261203184032_cadastru_map_building_clicks.sql', 'utf8'));
+await db.exec(await fs.readFile('supabase/migrations/20261207175155_cadastru_example_clicks.sql', 'utf8'));
 await db.exec('set role service_role');
 for (const { row } of mapClickWrites) {
   await db.query('insert into cadastru_map_building_clicks (created_at) values ($1)', [row.created_at]);
 }
 assert.equal((await db.query('select count(*)::int n from cadastru_map_building_clicks')).rows[0].n, 2);
+await db.exec(`insert into cadastru_example_clicks (source_path, example_type, created_at) values
+  ('/cadastru','apartment','2026-12-07T00:00:00Z'),
+  ('/cadastru','land','2026-12-07T13:00:00Z'),
+  ('/','apartment','2026-12-07T14:00:00Z'),
+  ('/','land','2026-12-08T00:00:00Z'),
+  ('/cadastru','land','2026-12-06T23:59:59Z');`);
+const exampleClickStats = await db.query(`select source_path, click_count::int as count
+  from admin_cadastru_example_click_stats('2026-12-07T00:00:00Z', '2026-12-08T00:00:00Z')`);
+assert.deepEqual(exampleClickStats.rows, [
+  { source_path: '/cadastru', count: 2 },
+  { source_path: '/', count: 1 },
+]);
 for (const role of ['anon', 'authenticated']) {
   await db.exec(`set role ${role}`);
   await assert.rejects(db.query('select * from cadastru_map_building_clicks'), { code: '42501' });
   await assert.rejects(db.query('insert into cadastru_map_building_clicks default values'), { code: '42501' });
+  await assert.rejects(db.query('select * from admin_cadastru_example_click_stats()'), { code: '42501' });
+  await assert.rejects(db.query("insert into cadastru_example_clicks (source_path, example_type) values ('/cadastru', 'land')"), { code: '42501' });
 }
 await db.close();
 console.log('Admin statistics checks passed: current auth, isolation/background writes, event suppression, functional data, paid/free credit usage, authenticated browser requests and historical schema eligibility.');

@@ -1,0 +1,897 @@
+{
+  "cadastral": {
+    "cadastral_number": "0100104.134",
+    "lands": [
+      {
+        "cadastral_number": "0100104.134",
+        "map_geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [28.85261509,47.00967822],
+              [28.85242624,47.00962302],
+              [28.85240794,47.00961768],
+              [28.852244,47.00955559],
+              [28.85222857,47.00954976],
+              [28.85209726,47.00950339],
+              [28.85192055,47.00944098],
+              [28.85200377,47.00933117],
+              [28.85201253,47.00933378],
+              [28.85216358,47.00937833],
+              [28.85221678,47.00939403],
+              [28.85229001,47.00941365],
+              [28.85238776,47.00945466],
+              [28.85240815,47.00945995],
+              [28.8526977,47.00953513],
+              [28.85261509,47.00967822]
+            ]
+          ]
+        },
+        "object_type": "Teren",
+        "area": "0.0903 ha",
+        "area_m2": "903",
+        "use_mode": "Pentru construcţii",
+        "access_road": "invelis rigid",
+        "utilities": {
+          "gas": "Da",
+          "water": "Apeduct permanent",
+          "sewage": "Centrala"
+        },
+        "estimated_value_lei": "2 330 142"
+      }
+    ],
+    "buildings": [
+      {
+        "cadastral_number": "0100104.134.05",
+        "map_geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [28.85255388,47.00953619],
+              [28.85257549,47.00950365],
+              [28.85264136,47.00952092],
+              [28.85262093,47.00955279],
+              [28.85255388,47.00953619]
+            ]
+          ]
+        },
+        "object_type": "Construcție",
+        "area_m2": "21",
+        "use_mode": "Anexe gospodărești",
+        "building_use": "Garaj",
+        "footprint_area_m2": "21",
+        "exterior_area_m2": "22.1",
+        "construction_year": "2000"
+      },
+      {
+        "cadastral_number": "0100104.134.04",
+        "map_geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [28.85244918,47.00951329],
+              [28.85247256,47.00947721],
+              [28.85257549,47.00950365],
+              [28.85255073,47.00954076],
+              [28.85244918,47.00951329]
+            ]
+          ]
+        },
+        "object_type": "Construcție",
+        "area_m2": "37",
+        "use_mode": "Anexe gospodărești",
+        "building_use": "Bucătărie de vară",
+        "footprint_area_m2": "37",
+        "exterior_area_m2": "37.3",
+        "construction_year": "2000"
+      },
+      {
+        "cadastral_number": "0100104.134.01",
+        "map_geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [28.85247894,47.00963728],
+              [28.8524819,47.00963321],
+              [28.85242302,47.00961521],
+              [28.8524379,47.00959467],
+              [28.85241424,47.00958677],
+              [28.85244629,47.00954303],
+              [28.8524702,47.00955058],
+              [28.85248431,47.00953239],
+              [28.85254119,47.00955039],
+              [28.85250856,47.00959401],
+              [28.85255138,47.00960857],
+              [28.85256084,47.00959595],
+              [28.85263214,47.00961523],
+              [28.85259952,47.0096727],
+              [28.85247894,47.00963728]
+            ]
+          ]
+        },
+        "object_type": "Construcție",
+        "area_m2": "121",
+        "use_mode": "Casă de locuit individuală",
+        "building_use": "Casă de locuit",
+        "footprint_area_m2": "121",
+        "exterior_area_m2": "120.6",
+        "construction_year": "1930",
+        "basement": "Nu",
+        "semi_basement": "Nu",
+        "attic": "Nu",
+        "wall_material": "argila cotelet (lampaci, chirpici)",
+        "roof_material": "ardezie (foi din asbociment)",
+        "completion_percent": "100",
+        "estimated_value_lei": "866 606"
+      }
+    ]
+  },
+  "location": {
+    "latitude": 47.009504695000004,
+    "longitude": 28.852309124999998
+  },
+  "nearby": {
+    "attribution": "Powered by Geoapify | © OpenStreetMap contributors",
+    "categories": {
+      "food": {
+        "places": [
+          {
+            "name": "Pausa Bistro",
+            "source": "geoapify",
+            "osm_id": 13989255589,
+            "osm_type": "node",
+            "place_id": "51843353b538da3c4059a730009efe804740f00103f901a519d3410300000092030c50617573612042697374726f",
+            "walking_duration_min": 5,
+            "walking_distance_m": 310
+          },
+          {
+            "name": "Sandra Coffee",
+            "source": "geoapify",
+            "osm_id": 10291369010,
+            "osm_type": "node",
+            "place_id": "51c07ee3c688d93c40590e0a945ee5804740f00103f90132d469650200000092030d53616e64726120436f66666565",
+            "walking_duration_min": 8,
+            "walking_distance_m": 528
+          },
+          {
+            "name": null,
+            "source": "geoapify",
+            "osm_id": 13989255595,
+            "osm_type": "node",
+            "place_id": "51b5d48beb29d93c40594240be840a814740f00103f901ab19d34103000000",
+            "walking_duration_min": 9,
+            "walking_distance_m": 612
+          }
+        ]
+      },
+      "parks": {
+        "places": [
+          {
+            "name": null,
+            "source": "geoapify",
+            "osm_id": 632750892,
+            "osm_type": "way",
+            "place_id": "519d10c6a36fdb3c4059221b2e3e5d814740f00102f9012c03b72500000000",
+            "walking_duration_min": 11,
+            "walking_distance_m": 770
+          },
+          {
+            "name": null,
+            "source": "geoapify",
+            "osm_id": 920679189,
+            "osm_type": "way",
+            "place_id": "51471a100563d83c4059478f29b97c814740f00102f9011573e03600000000",
+            "walking_duration_min": 12,
+            "walking_distance_m": 844
+          },
+          {
+            "name": "Scuarul „Ismail”",
+            "source": "geoapify",
+            "osm_id": 15063190,
+            "osm_type": "relation",
+            "place_id": "51182c9486afd63c4059822e599a5a814740f00101f90196d8e500000000009203145363756172756c20e2809e49736d61696ce2809d",
+            "walking_duration_min": 20,
+            "walking_distance_m": 1478
+          }
+        ]
+      },
+      "schools": {
+        "places": [
+          {
+            "name": "Liceul Teoretic „Vasile Alecsandri”",
+            "source": "geoapify",
+            "osm_id": 632753378,
+            "osm_type": "way",
+            "place_id": "516194b55021db3c4059a273b6cdd2804740f00102f901e20cb725000000009203274c696365756c2054656f726574696320e2809e566173696c6520416c656373616e647269e2809d",
+            "walking_duration_min": 9,
+            "walking_distance_m": 636
+          },
+          {
+            "name": "Școala Sportivă Specializată de Handbal nr. 2",
+            "source": "geoapify",
+            "osm_id": 95200005,
+            "osm_type": "way",
+            "place_id": "516728b99143d93c405932dc365188804740f00102f90105a3ac0500000000920330c898636f616c612053706f72746976c483205370656369616c697a6174c4832064652048616e6462616c206e722e2032",
+            "walking_duration_min": 14,
+            "walking_distance_m": 935
+          },
+          {
+            "name": "Gimnaziul „Adrian Păunescu”",
+            "source": "geoapify",
+            "osm_id": 94375103,
+            "osm_type": "way",
+            "place_id": "51e41387a461d83c40597b2f707148814740f00102f901bf0ca0050000000092032047696d6e617a69756c20e2809e41647269616e2050c483756e65736375e2809d",
+            "walking_duration_min": 13,
+            "walking_distance_m": 964
+          }
+        ]
+      },
+      "landmarks": {
+        "places": []
+      },
+      "pharmacies": {
+        "places": [
+          {
+            "name": "Farmacia Familiei",
+            "source": "geoapify",
+            "osm_id": 6593001759,
+            "osm_type": "node",
+            "place_id": "513c399e2a3ad93c4059e21de0490b814740f00103f9011f39f988010000009203114661726d616369612046616d696c696569",
+            "walking_duration_min": 8,
+            "walking_distance_m": 598
+          },
+          {
+            "name": "Мама",
+            "source": "geoapify",
+            "osm_id": 13994250493,
+            "osm_type": "node",
+            "place_id": "51a8d19ad5f1d83c4059d34444d6bf804740f00103f901fd501f4203000000920308d09cd0b0d0bcd0b0",
+            "walking_duration_min": 11,
+            "walking_distance_m": 752
+          },
+          {
+            "name": "Orient",
+            "source": "geoapify",
+            "osm_id": 1538060242,
+            "osm_type": "node",
+            "place_id": "5121c8410933db3c40593df779e7ab814740f00103f901d2efac5b000000009203064f7269656e74",
+            "walking_duration_min": 11,
+            "walking_distance_m": 809
+          }
+        ]
+      },
+      "supermarkets": {
+        "places": [
+          {
+            "name": "Merci",
+            "source": "geoapify",
+            "osm_id": 11673717387,
+            "osm_type": "node",
+            "place_id": "51287ff78e1ad93c4059c0232a5437814740f00103f9018bcaceb7020000009203054d65726369",
+            "walking_duration_min": 7,
+            "walking_distance_m": 468
+          },
+          {
+            "name": "Vise",
+            "source": "geoapify",
+            "osm_id": 13919607801,
+            "osm_type": "node",
+            "place_id": "51d66ebbd05cd93c40590b05114eb0814740f00103f901f95bac3d0300000092030456697365",
+            "walking_duration_min": 8,
+            "walking_distance_m": 597
+          },
+          {
+            "name": "Cartier Market",
+            "source": "geoapify",
+            "osm_id": 6593001760,
+            "osm_type": "node",
+            "place_id": "515d1d5b2acad83c40594630c4a002814740f00103f9012039f9880100000092030e43617274696572204d61726b6574",
+            "walking_duration_min": 10,
+            "walking_distance_m": 716
+          }
+        ]
+      },
+      "public_transport": {
+        "places": [
+          {
+            "name": "Bulevardul Constantin Negruzzi",
+            "source": "geoapify",
+            "osm_id": 1207327539,
+            "osm_type": "node",
+            "place_id": "51d8de5d1db6d93c4059d5d6c05ebc814740f00103f901335bf6470000000092031e42756c6576617264756c20436f6e7374616e74696e204e656772757a7a69",
+            "walking_duration_min": 8,
+            "walking_distance_m": 551
+          },
+          {
+            "name": "Strada Valea Trandafirilor",
+            "source": "geoapify",
+            "osm_id": 6592879876,
+            "osm_type": "node",
+            "place_id": "519198a0866fd93c40590269fddafa804740f00103f901045df7880100000092031a5374726164612056616c6561205472616e6461666972696c6f72",
+            "walking_duration_min": 9,
+            "walking_distance_m": 603
+          },
+          {
+            "name": "Bulevardul Constantin Negruzzi",
+            "source": "geoapify",
+            "osm_id": 340053722,
+            "osm_type": "node",
+            "place_id": "51694f7fac96da3c4059e3d3e5e6c0814740f00103f901dace44140000000092031e42756c6576617264756c20436f6e7374616e74696e204e656772757a7a69",
+            "walking_duration_min": 10,
+            "walking_distance_m": 694
+          }
+        ]
+      }
+    }
+  },
+  "transport": {
+    "route_groups": [
+      {
+        "mode": "trolleybus",
+        "routes": [
+          {
+            "ref": "1",
+            "name": "or. Durlești - str. Sarmizegetusa"
+          },
+          {
+            "ref": "4",
+            "name": "bd. Dacia - str. Constituției"
+          },
+          {
+            "ref": "5",
+            "name": "Parcul de trol-ze nr. 2 - str. Bariera Sculeni"
+          },
+          {
+            "ref": "8",
+            "name": "bd. Traian - Parcul ”La izvor”"
+          },
+          {
+            "ref": "17",
+            "name": "Gara Auto Sud-Vest - Gara"
+          },
+          {
+            "ref": "20",
+            "name": "Parcul de Troleibuze nr. 2 - str. V.Dokuceaev"
+          },
+          {
+            "ref": "28",
+            "name": "str. Ceucari - str. Burebista"
+          },
+          {
+            "ref": "37",
+            "name": "bd. C.Negruzzi - sat. Bubuieci"
+          },
+          {
+            "ref": "38",
+            "name": "str. Alba-Iulia - str. Burebista"
+          }
+        ]
+      },
+      {
+        "mode": "bus",
+        "routes": [
+          {
+            "ref": "11",
+            "name": "str. Ismail - or. Durlești"
+          },
+          {
+            "ref": "18",
+            "name": "str. Ismail - or. Sîngera - sat. Revaca"
+          },
+          {
+            "ref": "19",
+            "name": "str. Valea Crucii - bd. Moscovei"
+          },
+          {
+            "ref": "33",
+            "name": "str. Ismail - sat. Dobrogea"
+          },
+          {
+            "ref": "44",
+            "name": "str. Ismail - or. Sîngera - sat. Revaca"
+          },
+          {
+            "ref": "46",
+            "name": "str. Melestiu - sat. Ghidighici"
+          },
+          {
+            "ref": "49",
+            "name": "str. Ismail - com. Băcioi (Hamzeu)"
+          },
+          {
+            "ref": "65",
+            "name": "str. Ismail - șos. Muncești"
+          }
+        ]
+      }
+    ]
+  },
+  "reports": {
+    "period": {
+      "to": "2026-12-07",
+      "from": "2024-12-07",
+      "years": 2
+    },
+    "source": {
+      "url": "https://eu.chisinau.md",
+      "name": "eu.chisinau.md",
+      "reports_url": "https://eu.chisinau.md/reports"
+    },
+    "summary": {
+      "total": 11,
+      "nearby": 11,
+      "solved": 4,
+      "at_address": 0
+    },
+    "search_radius_m": 300,
+    "address_match_available": true,
+    "cache": {
+      "fetched_at": "2026-12-06T16:49:59.258Z"
+    },
+    "at_address": {
+      "count": 0,
+      "reports": [],
+      "has_more": false
+    },
+    "nearby": {
+      "count": 11,
+      "reports": [
+        {
+          "id": "6911dc9ab747a90bf11408bf",
+          "title": "Drumuri, gropi și semne rutiere",
+          "status": "INTHEWORK",
+          "address": "str. Hrușca, 11",
+          "category": {
+            "ro": "Drumuri, gropi și semne rutiere",
+            "ru": "Дороги, ямы и дорожные знаки",
+            "en": "Roads, potholes and traffic signs"
+          },
+          "is_public": true,
+          "distance_m": 118,
+          "source_url": "https://eu.chisinau.md/raport/6911dc9ab747a90bf11408bf",
+          "description": "Strada Hrușca și Dumbrăvii se află exact în centrul Chișinăului iar la momentul dat ambele străzi sunt într-o stare catastrofică\nUltima data drumul a fost reparat vreo 15 ani in urma și de atunci nu a ținut mult timp fiindca reparația a fost de o calitate proasta",
+          "photo_count": 2,
+          "reported_at": "2025-11-10T14:37:46",
+          "status_label": "În lucru"
+        },
+        {
+          "id": "68913e34c677bb062655b1d3",
+          "title": "Maidanezi",
+          "status": "POSTPONED",
+          "address": "str-la Melestiu, 4",
+          "category": {
+            "ro": "Maidanezi",
+            "ru": "Бродячие собаки",
+            "en": "Stray dogs"
+          },
+          "is_public": true,
+          "distance_m": 127,
+          "source_url": "https://eu.chisinau.md/raport/68913e34c677bb062655b1d3",
+          "description": "În curtea blocului și în apropierea acestuia de pe strada melestiu 6 or.Chisinau ,se află haite mari de câini vagabonzi agresivi, care se aduna pe timp de noapte într-un număr foarte mare.Aceștia reprezintă un pericol constant pentru locatari,atacă alte animale și creează teamă in rândul celor ce revin târziu acasă.Situația este persistentă și necesită intervenția urgentă a autorităților.",
+          "photo_count": 0,
+          "reported_at": "2025-08-05T02:11:48",
+          "status_label": "Amânată"
+        },
+        {
+          "id": "67d0c06fb747a909d04db68c",
+          "title": "Maidanezi",
+          "status": "POSTPONED",
+          "address": "str-la Melestiu, 10",
+          "category": {
+            "ro": "Maidanezi",
+            "ru": "Бродячие собаки",
+            "en": "Stray dogs"
+          },
+          "is_public": true,
+          "distance_m": 130,
+          "source_url": "https://eu.chisinau.md/raport/67d0c06fb747a909d04db68c",
+          "description": "Intersecția străzilor Odesa cu stradela Melestiu, sectorul centru se află o haită de câini vagabonzi care se aruncă la picioarele oamenilor, de regulă pe parcursul zilei nu se află pe acolo, își petrec în mare parte noapte în locația dată , dimineața când lumea merge la serviciu sunt observați (intervalul orelor 7:00 - 8:00) și deja seara după orele 20:00. Sunt agresivi și periculoși. ",
+          "photo_count": 0,
+          "reported_at": "2025-03-12T00:59:59",
+          "status_label": "Amânată"
+        },
+        {
+          "id": "6890fdddb747a90a9369f61e",
+          "title": "Maidanezi",
+          "status": "POSTPONED",
+          "address": "str. Odesa, 64",
+          "category": {
+            "ro": "Maidanezi",
+            "ru": "Бродячие собаки",
+            "en": "Stray dogs"
+          },
+          "is_public": false,
+          "distance_m": 148,
+          "reported_at": "2025-08-04T21:37:17",
+          "status_label": "Amânată"
+        },
+        {
+          "id": "682f794db747a90a43af531c",
+          "title": "Drumuri, gropi și semne rutiere",
+          "status": "INTHEWORK",
+          "address": "str. Odesa, 59",
+          "category": {
+            "ro": "Drumuri, gropi și semne rutiere",
+            "ru": "Дороги, ямы и дорожные знаки",
+            "en": "Roads, potholes and traffic signs"
+          },
+          "is_public": true,
+          "distance_m": 225,
+          "source_url": "https://eu.chisinau.md/raport/682f794db747a90a43af531c",
+          "description": "Nu va este rusine? 20m nu se poate de facut drum normal macar cu 2 benzi? Str.Odesa 59-61  exista numai o banda si automobilistii sunt nevoiti sa ee peste bordura.",
+          "photo_count": 3,
+          "reported_at": "2025-05-22T22:21:49",
+          "status_label": "În lucru"
+        },
+        {
+          "id": "69aed62eb747a903dfa6c98a",
+          "title": "Drumuri, gropi și semne rutiere",
+          "status": "INTHEWORK",
+          "address": "str. Odesa, 61/1",
+          "category": {
+            "ro": "Drumuri, gropi și semne rutiere",
+            "ru": "Дороги, ямы и дорожные знаки",
+            "en": "Roads, potholes and traffic signs"
+          },
+          "is_public": true,
+          "distance_m": 252,
+          "source_url": "https://eu.chisinau.md/raport/69aed62eb747a903dfa6c98a",
+          "description": "На участке дороги по улице Odesa между домами 59 и 61/1 много ям, а ширина дороги недостаточна для разъезда двух автомобилей. Также отсутствует тротуар для пешеходов.\n\nПросим рассмотреть возможность расширения дороги до двух полос и обустройства тротуара.\n\nСпасибо.",
+          "photo_count": 1,
+          "reported_at": "2026-03-09T16:16:14",
+          "status_label": "În lucru"
+        },
+        {
+          "id": "679e082eb747a909d04db216",
+          "title": "Drumuri, gropi și semne rutiere",
+          "status": "INTHEWORK",
+          "address": "str. Odesa, 61/1",
+          "category": {
+            "ro": "Drumuri, gropi și semne rutiere",
+            "ru": "Дороги, ямы и дорожные знаки",
+            "en": "Roads, potholes and traffic signs"
+          },
+          "is_public": true,
+          "distance_m": 252,
+          "source_url": "https://eu.chisinau.md/raport/679e082eb747a909d04db216",
+          "description": "Allo, Primaria!  Nu va este rusine?!\nBucata de drum str.Odesa 59-61/1 (intre str.Melestiu  si str.Fantinelor) este numai de o banda!Si circulatia destul de intensa! Soferii se nacajesc circuland acest drum (lungimea apx.30m). Adaugati inca o banda, se fie drum normal, cu o banda in fiecare directie.",
+          "photo_count": 3,
+          "reported_at": "2025-02-01T13:40:30",
+          "status_label": "În lucru"
+        },
+        {
+          "id": "677a576db747a90747992f5d",
+          "title": "Maidanezi",
+          "status": "SOLVED",
+          "address": "str. Tecuci, 3/1",
+          "category": {
+            "ro": "Maidanezi",
+            "ru": "Бродячие собаки",
+            "en": "Stray dogs"
+          },
+          "is_public": true,
+          "distance_m": 105,
+          "source_url": "https://eu.chisinau.md/raport/677a576db747a90747992f5d",
+          "description": "Între strada Tecuci și Melestiu sunt mai mulți câini care provoacă frică în drumul spre parc. În special vizavi de căminul CEEE 3 de pe strada Odesa, se afla o casa părăsită de unde ei ies agresivi spre trecători. Va rog foarte mult sa fie luate masuri, pentru ca drumul spre parc a devenit frica și alte traseuri nu sunt, pentru a înconjura sau evita. Mulțumesc anticipat.",
+          "photo_count": 0,
+          "reported_at": "2025-01-05T11:57:01",
+          "status_label": "Soluționată"
+        },
+        {
+          "id": "69fd90eab90a7a06086776dc",
+          "title": "Maidanezi",
+          "status": "SOLVED",
+          "address": "str. Dumbrăvii, 15",
+          "category": {
+            "ro": "Maidanezi",
+            "ru": "Бродячие собаки",
+            "en": "Stray dogs"
+          },
+          "is_public": true,
+          "distance_m": 112,
+          "source_url": "https://eu.chisinau.md/raport/69fd90eab90a7a06086776dc",
+          "description": "Ne confruntăm cu problema câinilor maidanezi, aceștia au acaparat strada, nu sunt prezenți pe tot parcursul zilei, dar când sunt prezenți ne agresează, au atacat o vecină minoră, locuitorii sunt speriați și mereu când treci pe lângă ei apare întrebarea ”azi mă mușcă?” ",
+          "photo_count": 0,
+          "reported_at": "2026-05-08T10:29:46",
+          "status_label": "Soluționată"
+        },
+        {
+          "id": "68c03174c677bb062655b79b",
+          "title": "Salubrizare",
+          "status": "SOLVED",
+          "address": "str. Copăceni, 13",
+          "category": {
+            "ro": "Salubrizare",
+            "ru": "Уборка мусора",
+            "en": "Waste collection and cleanup"
+          },
+          "is_public": false,
+          "distance_m": 267,
+          "reported_at": "2025-09-09T16:53:56",
+          "status_label": "Soluționată"
+        }
+      ],
+      "has_more": true
+    }
+  },
+  "market": {
+    "collectedCount": 0,
+    "collectedSince": null,
+    "houses": [
+      {
+        "id": "current",
+        "address": "str. Odesa 52",
+        "distance": null
+      },
+      {
+        "id": "2a",
+        "address": "str. Odesa 2A",
+        "distance": null
+      }
+    ],
+    "listings": [
+      {
+        "id": "104124468",
+        "house": "2a",
+        "active": false,
+        "rooms": 2,
+        "area": 29,
+        "floor": "1/1",
+        "renovationLabel": "Fără reparație",
+        "firstSeenAt": "2026-04-21T12:01:06.451Z",
+        "lastSeenAt": "2026-11-29T00:07:54.317Z",
+        "price": 49900,
+        "pricePerM2": 1720,
+        "sourceUrl": "https://999.md/ro/104124468",
+        "history": []
+      }
+    ],
+    "areaTrend": {
+      "scope": "district",
+      "name": "Centru",
+      "series": [
+        {
+          "key": "constructii_noi",
+          "name": "Construcţii noi",
+          "points": [
+            { "date": "2026-07-01", "value": 2506 },
+            { "date": "2026-07-02", "value": 2506 },
+            { "date": "2026-07-03", "value": 2506 },
+            { "date": "2026-07-06", "value": 2500 },
+            { "date": "2026-07-07", "value": 2507 },
+            { "date": "2026-07-08", "value": 2523 },
+            { "date": "2026-07-09", "value": 2506 },
+            { "date": "2026-07-10", "value": 2500 },
+            { "date": "2026-07-13", "value": 2500 },
+            { "date": "2026-07-14", "value": 2500 },
+            { "date": "2026-07-15", "value": 2500 },
+            { "date": "2026-07-16", "value": 2500 },
+            { "date": "2026-07-17", "value": 2500 },
+            { "date": "2026-07-20", "value": 2500 },
+            { "date": "2026-07-21", "value": 2500 },
+            { "date": "2026-07-22", "value": 2500 },
+            { "date": "2026-07-23", "value": 2500 },
+            { "date": "2026-07-24", "value": 2500 },
+            { "date": "2026-07-27", "value": 2500 },
+            { "date": "2026-07-28", "value": 2500 },
+            { "date": "2026-07-29", "value": 2500 },
+            { "date": "2026-07-30", "value": 2500 },
+            { "date": "2026-07-31", "value": 2523 },
+            { "date": "2026-08-03", "value": 2523 },
+            { "date": "2026-08-04", "value": 2523 },
+            { "date": "2026-08-05", "value": 2518 },
+            { "date": "2026-08-06", "value": 2507 },
+            { "date": "2026-08-07", "value": 2523 },
+            { "date": "2026-08-10", "value": 2533 },
+            { "date": "2026-08-11", "value": 2544 },
+            { "date": "2026-08-12", "value": 2542 },
+            { "date": "2026-08-13", "value": 2529 },
+            { "date": "2026-08-14", "value": 2523 },
+            { "date": "2026-08-17", "value": 2500 },
+            { "date": "2026-08-18", "value": 2500 },
+            { "date": "2026-08-19", "value": 2500 },
+            { "date": "2026-08-20", "value": 2500 },
+            { "date": "2026-08-21", "value": 2500 },
+            { "date": "2026-08-24", "value": 2500 },
+            { "date": "2026-08-25", "value": 2500 },
+            { "date": "2026-08-26", "value": 2506 },
+            { "date": "2026-08-27", "value": 2523 },
+            { "date": "2026-08-28", "value": 2512 },
+            { "date": "2026-08-31", "value": 2523 },
+            { "date": "2026-09-01", "value": 2523 },
+            { "date": "2026-09-02", "value": 2516 },
+            { "date": "2026-09-03", "value": 2523 },
+            { "date": "2026-09-04", "value": 2533 },
+            { "date": "2026-09-07", "value": 2537 },
+            { "date": "2026-09-08", "value": 2548 },
+            { "date": "2026-09-09", "value": 2537 },
+            { "date": "2026-09-10", "value": 2558 },
+            { "date": "2026-09-11", "value": 2540 },
+            { "date": "2026-09-14", "value": 2550 },
+            { "date": "2026-09-15", "value": 2560 },
+            { "date": "2026-09-16", "value": 2567 },
+            { "date": "2026-09-17", "value": 2560 },
+            { "date": "2026-09-18", "value": 2567 },
+            { "date": "2026-09-21", "value": 2567 },
+            { "date": "2026-09-22", "value": 2567 },
+            { "date": "2026-09-23", "value": 2569 },
+            { "date": "2026-09-24", "value": 2569 },
+            { "date": "2026-09-25", "value": 2569 },
+            { "date": "2026-09-28", "value": 2582 },
+            { "date": "2026-09-29", "value": 2589 },
+            { "date": "2026-09-30", "value": 2592 },
+            { "date": "2026-10-01", "value": 2589 },
+            { "date": "2026-10-02", "value": 2583 },
+            { "date": "2026-10-05", "value": 2592 },
+            { "date": "2026-10-06", "value": 2593 },
+            { "date": "2026-10-07", "value": 2597 },
+            { "date": "2026-10-08", "value": 2599 },
+            { "date": "2026-10-09", "value": 2599 },
+            { "date": "2026-10-12", "value": 2599 },
+            { "date": "2026-10-13", "value": 2600 },
+            { "date": "2026-10-14", "value": 2592 },
+            { "date": "2026-10-15", "value": 2592 },
+            { "date": "2026-10-16", "value": 2589 },
+            { "date": "2026-10-19", "value": 2587 },
+            { "date": "2026-10-20", "value": 2584 },
+            { "date": "2026-10-21", "value": 2589 },
+            { "date": "2026-10-22", "value": 2590 },
+            { "date": "2026-10-23", "value": 2590 },
+            { "date": "2026-10-26", "value": 2584 },
+            { "date": "2026-10-27", "value": 2590 },
+            { "date": "2026-10-28", "value": 2580 },
+            { "date": "2026-10-29", "value": 2573 },
+            { "date": "2026-10-30", "value": 2571 },
+            { "date": "2026-11-02", "value": 2569 },
+            { "date": "2026-11-03", "value": 2569 },
+            { "date": "2026-11-04", "value": 2586 },
+            { "date": "2026-11-05", "value": 2570 },
+            { "date": "2026-11-06", "value": 2572 },
+            { "date": "2026-11-09", "value": 2577 },
+            { "date": "2026-11-10", "value": 2569 },
+            { "date": "2026-11-11", "value": 2546 },
+            { "date": "2026-11-12", "value": 2546 },
+            { "date": "2026-11-13", "value": 2546 },
+            { "date": "2026-11-16", "value": 2546 },
+            { "date": "2026-11-17", "value": 2546 },
+            { "date": "2026-11-18", "value": 2546 },
+            { "date": "2026-11-19", "value": 2546 },
+            { "date": "2026-11-20", "value": 2553 },
+            { "date": "2026-11-23", "value": 2551 },
+            { "date": "2026-11-24", "value": 2554 },
+            { "date": "2026-11-25", "value": 2546 },
+            { "date": "2026-11-26", "value": 2554 },
+            { "date": "2026-11-27", "value": 2554 },
+            { "date": "2026-11-30", "value": 2546 },
+            { "date": "2026-12-01", "value": 2554 },
+            { "date": "2026-12-02", "value": 2556 },
+            { "date": "2026-12-03", "value": 2569 },
+            { "date": "2026-12-04", "value": 2554 },
+            { "date": "2026-12-07", "value": 2546 }
+          ]
+        },
+        {
+          "key": "secundar",
+          "name": "Secundar",
+          "points": [
+            { "date": "2026-07-01", "value": 1975 },
+            { "date": "2026-07-02", "value": 1980 },
+            { "date": "2026-07-03", "value": 1975 },
+            { "date": "2026-07-06", "value": 1970 },
+            { "date": "2026-07-07", "value": 1972 },
+            { "date": "2026-07-08", "value": 1976 },
+            { "date": "2026-07-09", "value": 1976 },
+            { "date": "2026-07-10", "value": 1976 },
+            { "date": "2026-07-13", "value": 1981 },
+            { "date": "2026-07-14", "value": 1978 },
+            { "date": "2026-07-15", "value": 1981 },
+            { "date": "2026-07-16", "value": 1981 },
+            { "date": "2026-07-17", "value": 1981 },
+            { "date": "2026-07-20", "value": 1981 },
+            { "date": "2026-07-21", "value": 1977 },
+            { "date": "2026-07-22", "value": 1976 },
+            { "date": "2026-07-23", "value": 1972 },
+            { "date": "2026-07-24", "value": 1973 },
+            { "date": "2026-07-27", "value": 1969 },
+            { "date": "2026-07-28", "value": 1962 },
+            { "date": "2026-07-29", "value": 1940 },
+            { "date": "2026-07-30", "value": 1934 },
+            { "date": "2026-07-31", "value": 1931 },
+            { "date": "2026-08-03", "value": 1934 },
+            { "date": "2026-08-04", "value": 1934 },
+            { "date": "2026-08-05", "value": 1931 },
+            { "date": "2026-08-06", "value": 1932 },
+            { "date": "2026-08-07", "value": 1940 },
+            { "date": "2026-08-10", "value": 1934 },
+            { "date": "2026-08-11", "value": 1931 },
+            { "date": "2026-08-12", "value": 1925 },
+            { "date": "2026-08-13", "value": 1922 },
+            { "date": "2026-08-14", "value": 1918 },
+            { "date": "2026-08-17", "value": 1922 },
+            { "date": "2026-08-18", "value": 1923 },
+            { "date": "2026-08-19", "value": 1924 },
+            { "date": "2026-08-20", "value": 1926 },
+            { "date": "2026-08-21", "value": 1933 },
+            { "date": "2026-08-24", "value": 1948 },
+            { "date": "2026-08-25", "value": 1940 },
+            { "date": "2026-08-26", "value": 1948 },
+            { "date": "2026-08-27", "value": 1943 },
+            { "date": "2026-08-28", "value": 1941 },
+            { "date": "2026-08-31", "value": 1946 },
+            { "date": "2026-09-01", "value": 1948 },
+            { "date": "2026-09-02", "value": 1973 },
+            { "date": "2026-09-03", "value": 1948 },
+            { "date": "2026-09-04", "value": 1973 },
+            { "date": "2026-09-07", "value": 1981 },
+            { "date": "2026-09-08", "value": 1968 },
+            { "date": "2026-09-09", "value": 1970 },
+            { "date": "2026-09-10", "value": 1970 },
+            { "date": "2026-09-11", "value": 1977 },
+            { "date": "2026-09-14", "value": 1975 },
+            { "date": "2026-09-15", "value": 1974 },
+            { "date": "2026-09-16", "value": 1970 },
+            { "date": "2026-09-17", "value": 1970 },
+            { "date": "2026-09-18", "value": 1948 },
+            { "date": "2026-09-21", "value": 1940 },
+            { "date": "2026-09-22", "value": 1936 },
+            { "date": "2026-09-23", "value": 1940 },
+            { "date": "2026-09-24", "value": 1944 },
+            { "date": "2026-09-25", "value": 1976 },
+            { "date": "2026-09-28", "value": 1977 },
+            { "date": "2026-09-29", "value": 1967 },
+            { "date": "2026-09-30", "value": 1964 },
+            { "date": "2026-10-01", "value": 1965 },
+            { "date": "2026-10-02", "value": 1944 },
+            { "date": "2026-10-05", "value": 1970 },
+            { "date": "2026-10-06", "value": 1977 },
+            { "date": "2026-10-07", "value": 1981 },
+            { "date": "2026-10-08", "value": 1981 },
+            { "date": "2026-10-09", "value": 1981 },
+            { "date": "2026-10-12", "value": 1983 },
+            { "date": "2026-10-13", "value": 1998 },
+            { "date": "2026-10-14", "value": 1998 },
+            { "date": "2026-10-15", "value": 1993 },
+            { "date": "2026-10-16", "value": 2000 },
+            { "date": "2026-10-19", "value": 2021 },
+            { "date": "2026-10-20", "value": 2045 },
+            { "date": "2026-10-21", "value": 2023 },
+            { "date": "2026-10-22", "value": 2021 },
+            { "date": "2026-10-23", "value": 2011 },
+            { "date": "2026-10-26", "value": 2000 },
+            { "date": "2026-10-27", "value": 2000 },
+            { "date": "2026-10-28", "value": 2000 },
+            { "date": "2026-10-29", "value": 2000 },
+            { "date": "2026-10-30", "value": 2000 },
+            { "date": "2026-11-02", "value": 2000 },
+            { "date": "2026-11-03", "value": 1998 },
+            { "date": "2026-11-04", "value": 1998 },
+            { "date": "2026-11-05", "value": 1996 },
+            { "date": "2026-11-06", "value": 1996 },
+            { "date": "2026-11-09", "value": 1998 },
+            { "date": "2026-11-10", "value": 1996 },
+            { "date": "2026-11-11", "value": 1998 },
+            { "date": "2026-11-12", "value": 1996 },
+            { "date": "2026-11-13", "value": 1998 },
+            { "date": "2026-11-16", "value": 1997 },
+            { "date": "2026-11-17", "value": 1990 },
+            { "date": "2026-11-18", "value": 1998 },
+            { "date": "2026-11-19", "value": 1998 },
+            { "date": "2026-11-20", "value": 1997 },
+            { "date": "2026-11-23", "value": 2027 },
+            { "date": "2026-11-24", "value": 2021 },
+            { "date": "2026-11-25", "value": 2000 },
+            { "date": "2026-11-26", "value": 2033 },
+            { "date": "2026-11-27", "value": 2033 },
+            { "date": "2026-11-30", "value": 2033 },
+            { "date": "2026-12-01", "value": 2037 },
+            { "date": "2026-12-02", "value": 2033 },
+            { "date": "2026-12-03", "value": 2033 },
+            { "date": "2026-12-04", "value": 2033 },
+            { "date": "2026-12-07", "value": 2037 }
+          ]
+        }
+      ]
+    },
+    "capturedAt": "2026-12-07T14:15:19.375Z"
+  }
+}

@@ -4,12 +4,14 @@ import { allowsGuestCheckout } from '@/lib/guest-checkout.mjs';
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { rateLimit } from "@/lib/rate-limit";
+import { recordAdCheckout } from "@/lib/ad-checkout";
 import { getPaddleProduct, isValidPaddlePriceId, resolvePaddleCatalogPrice } from "@/lib/paddle-products";
 import {
   buildPaddleCustomerSnapshot,
   createPaddleTransaction,
   extractPaddleTransactionSummary,
   getPaddleCheckoutUrl,
+  getPaddleEnvironment,
   normalizePaddleLang,
 } from "@/lib/paddle";
 
@@ -226,6 +228,10 @@ export async function POST(request) {
         : { error: "Paddle payment order creation failed." },
       { status: 500 }
     );
+  }
+
+  if (getPaddleEnvironment() === "live") {
+    await recordAdCheckout({ request, attribution: body.ad_attribution, user, provider: "paddle", orderId: order.id });
   }
 
   let transactionPayload;

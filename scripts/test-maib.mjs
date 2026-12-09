@@ -11,7 +11,7 @@ import * as client from '../src/lib/maib/client.mjs';
 import { getPaymentProvider } from '../src/lib/payment-provider.js';
 import { encodePaymentCursor, decodePaymentCursor } from '../src/lib/payment-history.js';
 import { freeFeatureCheckoutRedirect, freeFeatureCheckoutError, paymentSiteOrigin, paymentAppLink } from '../src/lib/payment-urls.mjs';
-import { getPaddleCheckoutUrl, normalizePaddleLang, buildPaddleCustomerSnapshot, extractPaddleTransactionSummary } from '../src/lib/paddle.js';
+import { getPaddleCheckoutUrl, getPaddleEnvironment, normalizePaddleLang, buildPaddleCustomerSnapshot, extractPaddleTransactionSummary } from '../src/lib/paddle.js';
 process.env.MAIB_ENVIRONMENT='sandbox';
 process.env.MAIB_SIGNATURE_KEY='test-signature-key';
 process.env.MAIB_CLIENT_ID='test-client'; process.env.MAIB_CLIENT_SECRET='test-secret';
@@ -244,6 +244,10 @@ delete process.env.PAYMENT_PROVIDER;
 let insertSnapshot, existingSnapshot=null, createUser=null, bankCreates=0, bankPayload, expectedBankAmount=99;
 let deliverySnapshot=null, deliveryInput;
 const guestRegistrations=[];
+const adCheckouts=[];
+const recordAdCheckout=async ({ attribution, user, provider, orderId })=>{
+  if (attribution) adCheckouts.push({ attribution, userId:user.id, provider, orderId });
+};
 const createDb={from(){let single=false;const query={select(){return query;},eq(){return query;},in(){return query;},update(){return query;},upsert(row){guestRegistrations.push(row);return query;},insert(row){insertSnapshot={...row,id,created_at:new Date().toISOString(),status:'pending'};return query;},maybeSingle(){return Promise.resolve({data:existingSnapshot});},single(){single=true;return query;},then(resolve,reject){return Promise.resolve({data:single?insertSnapshot:null}).then(resolve,reject);}};return query;}};
 const create=await loadRoute('src/app/api/payments/maib/create/route.js',{
   ...next,'@/lib/supabase-admin':{supabaseAdmin:createDb},'@/lib/rate-limit':{rateLimit:()=>({check:()=>({allowed:true})})},
@@ -252,6 +256,7 @@ const create=await loadRoute('src/app/api/payments/maib/create/route.js',{
   '@/lib/maib/purchase.mjs':{MAIB_TERMS_VERSION,receiptEmail,maibProductTitle},
   '@/lib/maib/cadastru-delivery':{buildMaibCadastruDelivery:async input=>{deliveryInput=input;return deliverySnapshot;}},
   '@/lib/ga4-payment.mjs':{verifiedAnalyticsContext},
+  '@/lib/ad-checkout':{recordAdCheckout},
   '@/lib/maib/client.mjs':{...client,maibRequest:async(path,{body})=>{bankPayload=body;bankCreates++;assert.equal(body.amount,expectedBankAmount);assert.equal(body.currency,'MDL');return {checkoutId,checkoutUrl:`https://checkout-sandbox.maib.md/${checkoutId}`};}},
   '@/lib/maib/service.mjs':{checked:async query=>(await query).data,publicOrder:x=>x},
   '@/lib/maib/http':{UUID:uuid,requestUser:async()=>createUser,paymentOrigin:http.paymentOrigin,paymentError:()=>Response.json({},{status:502})},
@@ -358,7 +363,17 @@ for(const context of [{checkout_source:'pricing'},{return_to:'/pricing'},{return
 }
 assert.equal(bankCreates,beforeGuest,'pricing-origin guest requests never contact the bank');
 expectedBankAmount=49;
-assert.equal((await create.POST(createRequest(guestSingle))).status,200);
+const ad_attribution={source:'facebook'};
+assert.equal((await create.POST(createRequest({...guestSingle,ad_attribution}))).status,200);
+assert.equal(adCheckouts.length,0,'MAIB sandbox orders do not attach an ad buyer');
+process.env.MAIB_ENVIRONMENT='production';
+assert.equal((await create.POST(createRequest({...guestSingle,ad_attribution}))).status,200);
+assert.deepEqual(adCheckouts.at(-1),{attribution:ad_attribution,userId:createUser.id,provider:'maib',orderId:id});
+existingSnapshot=insertSnapshot;
+assert.equal((await create.POST(createRequest({...guestSingle,ad_attribution}))).status,200);
+assert.equal(adCheckouts.length,1,'Replaying the request key does not add another attribution event');
+existingSnapshot=null;
+process.env.MAIB_ENVIRONMENT='sandbox';
 assert.equal(insertSnapshot.user_id,createUser.id,'guest orders retain verified session ownership');
 assert.equal(guestRegistrations.at(-1).guest_user_id,createUser.id);
 delete createUser.is_anonymous;
@@ -475,9 +490,10 @@ let paddleUser={id,email:'buyer@example.com'};
 const paddleDb={auth:{getUser:async()=>({data:{user:paddleUser}})},from(){const query={upsert:async row=>{guestRegistrations.push(row);return {};},insert(){return query;},select(){return query;},single:async()=>({data:{id}}),update(){return query;},eq:async()=>({error:null})};return query;}};
 const paddleCreate=await loadRoute('src/app/api/payments/paddle/create/route.js',{
   ...next, '@/lib/payment-provider':{getPaymentProvider}, '@/lib/payment-urls.mjs':{freeFeatureCheckoutError,paymentSiteOrigin},
+  '@/lib/ad-checkout':{recordAdCheckout},
   '@/lib/supabase-admin':{supabaseAdmin:paddleDb}, '@/lib/rate-limit':{rateLimit:()=>({check:()=>({allowed:true})})},
   '@/lib/paddle-products':{getPaddleProduct:()=>paddleProduct,isValidPaddlePriceId:()=>true,resolvePaddleCatalogPrice:async product=>product},
-  '@/lib/paddle':{getPaddleCheckoutUrl,normalizePaddleLang,buildPaddleCustomerSnapshot,extractPaddleTransactionSummary,
+  '@/lib/paddle':{getPaddleCheckoutUrl,getPaddleEnvironment,normalizePaddleLang,buildPaddleCustomerSnapshot,extractPaddleTransactionSummary,
     createPaddleTransaction:async()=>({raw:{},transaction:{id:'txn_test',items:[{price:{id:'pri_test'}}],checkout:{url:'https://catdai.md/payment/paddle/checkout?_ptxn=txn_test'}}})},
 });
 process.env.PAYMENT_PROVIDER='paddle';
@@ -502,9 +518,14 @@ for (const mode of ['development','production']) {
   assert.equal(checkout.searchParams.get('existing'),'1');
 }
 paddleUser={id,is_anonymous:true};
-const paddleGuestRequest=checkout_source=>new Request('https://catdai.test/api/payments/paddle/create',{method:'POST',headers:{Authorization:'Bearer guest'},body:JSON.stringify({product_key:'standard_pack',return_to:'/evaluare?city=Chisinau',checkout_source})});
+const paddleGuestRequest=checkout_source=>new Request('https://catdai.test/api/payments/paddle/create',{method:'POST',headers:{Authorization:'Bearer guest'},body:JSON.stringify({product_key:'standard_pack',return_to:'/evaluare?city=Chisinau',checkout_source,ad_attribution})});
 assert.equal((await paddleCreate.POST(paddleGuestRequest('pricing'))).status,401,'Paddle also retains the pricing login gate');
+process.env.PADDLE_ENVIRONMENT='sandbox';
+assert.equal((await paddleCreate.POST(paddleGuestRequest())).status,200);
+assert.equal(adCheckouts.length,1,'Paddle sandbox orders do not attach an ad buyer');
+process.env.PADDLE_ENVIRONMENT='production';
 assert.equal((await paddleCreate.POST(paddleGuestRequest())).status,200,'feature-origin Paddle checkout accepts its guest owner');
+assert.deepEqual(adCheckouts.at(-1),{attribution:ad_attribution,userId:id,provider:'paddle',orderId:id});
 assert.equal(guestRegistrations.at(-1).guest_user_id,id);
 delete process.env.PAYMENT_PROVIDER;
 assert.equal(usedProfilePayload.freeMonthlyCredit.remainingUses,0);

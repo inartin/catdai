@@ -125,7 +125,6 @@
   "cadastru.resultPageTitle": "Cadastral search result",
   "cadastru.resultPageTitleMobile": "Search result",
   "cadastru.explorer.title": "Or choose directly on the map",
-  "cadastru.explorer.hint": "Choose an address in the form or click anywhere on the map.",
   "cadastru.explorer.mapLabel": "Interactive address map",
   "cadastru.explorer.mapInfo": "Map information",
   "cadastru.explorer.mapLoading": "Loading map…",

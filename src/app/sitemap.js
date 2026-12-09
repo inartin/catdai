@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { getCanonicalSiteUrl } from "@/lib/seo";
 import { cadastruLanguageAlternates } from "@/lib/language";
+import { cadastruExampleAlternates, cadastruExamples } from "@/lib/cadastru-example";
 import { fetchPublishedNewsPosts } from "@/lib/news-posts";
 
 export const revalidate = 3600;
@@ -45,6 +46,15 @@ export default async function sitemap() {
         .map(([language, url]) => [language, `${siteUrl}${url}`])) },
     } : {}),
   }));
+
+  for (const { paths } of Object.values(cadastruExamples)) {
+    const languages = Object.fromEntries(Object.entries(cadastruExampleAlternates(paths))
+      .map(([language, path]) => [language, `${siteUrl}${path}`]));
+    entries.push(...Object.values(paths).map((path) => ({
+      url: `${siteUrl}${path}`,
+      alternates: { languages },
+    })));
+  }
 
   try {
     const { data, error } = await supabaseAdmin

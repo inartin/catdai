@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { validateCadastralNumber } from "@/lib/validation";
 import { normalizeLanguage } from "@/lib/language";
+import { findCadastruExample } from "@/lib/cadastru-example";
 
 const ADMIN_SESSION_VERSION = "v1";
 
@@ -52,6 +53,8 @@ async function verifyAdminSessionToken(token) {
 
 export async function proxy(request) {
   const { pathname } = request.nextUrl;
+
+  if (findCadastruExample(pathname)) return NextResponse.next();
 
   const numberSearch = pathname.match(/^\/(?:(ro|ru|en)\/)?(?:c|cadastru)\/([\d.]+)\/?$/);
   const cadastralNumber = numberSearch && validateCadastralNumber(numberSearch[2]);

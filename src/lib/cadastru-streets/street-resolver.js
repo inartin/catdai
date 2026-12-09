@@ -41,7 +41,15 @@ function distance(a, b) {
   return rows[a.length][b.length];
 }
 
-function initialsDistance(input, name) {
+const shortGivenName = /^\p{L}{1,2}$/u;
+
+function matchesGivenNameAbbreviation(token, word) {
+  if (!shortGivenName.test(token) || !/^\p{L}{2,}$/u.test(word)) return false;
+  return word.startsWith(token) || (token.length === 2
+    && word[0] === token[0] && /^[aeiou]$/.test(word[1]) && word[2] === token[1]);
+}
+
+function initialsDistance(input, name, allowUnabbreviated = false) {
   const tokens = input.split(" ");
   const words = name.split(" ");
   // Preserve word order/count and require a full surname rather than its initial.
@@ -54,8 +62,7 @@ function initialsDistance(input, name) {
       if (index < tokens.length - 1 && /^\p{L}$/u.test(token)) expanded = true;
       continue;
     }
-    if (index < tokens.length - 1 && /^\p{L}$/u.test(token)
-      && /^\p{L}{2,}$/u.test(word) && word.startsWith(token)) {
+    if (index < tokens.length - 1 && matchesGivenNameAbbreviation(token, word)) {
       expanded = true;
       continue;
     }
@@ -65,7 +72,7 @@ function initialsDistance(input, name) {
     edits += distance(token, word);
     if (edits > 2) return Infinity;
   }
-  return expanded ? edits : Infinity;
+  return expanded || allowUnabbreviated ? edits : Infinity;
 }
 
 export function createStreetResolver(entries) {
@@ -106,24 +113,32 @@ export function createStreetResolver(entries) {
     if (exact.length === 1) return result(exact[0], "exact");
     if (exact.length > 1) return { status: "ambiguous", street, suggestions: exact.map((x) => x.street).sort() };
     if (exactOnly || input.length > 80) return unchanged;
-    const initials = [...scope.values()].filter((entry) => [...entry.names].some((name) => initialsDistance(input, name) === 0));
-    if (initials.length === 1) return result(initials[0], "abbreviation");
-    if (initials.length > 1) return { status: "ambiguous", street, suggestions: initials.map((x) => x.street).sort() };
-    if (input.length < 6) return unchanged;
     // Preserve existing road-type recovery for an exact name in another scope.
     if (["str", "bd", "str-la", "sos"].some((type) => {
       const other = scopes.get(`${locality}|${type}`);
       return other && other !== scope && [...other.values()].some((entry) => entry.names.has(input));
     })) return unchanged;
+    // "Al." can abbreviate a given name as well as aleea. Keep the latter's
+    // normalization for exact matches and try the former only as an abbreviation.
+    const abbreviationInput = /^al[.\s]/iu.test(String(street).trim()) ? `al ${input}` : input;
+    const initials = [...scope.values()].filter((entry) => [...entry.names]
+      .some((name) => initialsDistance(abbreviationInput, name) === 0));
+    if (initials.length === 1) return result(initials[0], "abbreviation");
+    if (initials.length > 1) return { status: "ambiguous", street, suggestions: initials.map((x) => x.street).sort().slice(0, 3) };
+    if (input.length < 6) return unchanged;
     const numbers = input.match(/\d+/g)?.join("|") || "";
-    const hasInitials = (value) => value.split(" ").slice(0, -1).some((token) => /^\p{L}$/u.test(token));
+    const hasInitials = (value) => value.split(" ").slice(0, -1).some((token) => shortGivenName.test(token));
     const abbreviated = hasInitials(input);
     const ranked = [...scope.values()].map((entry) => ({
       street: entry.street,
       distance: Math.min(...[...entry.names].map((name) => {
         if (name.length < 6 ||
           (name.match(/\d+/g)?.join("|") || "") !== numbers) return Infinity;
-        if (abbreviated || hasInitials(name)) return initialsDistance(input, name);
+        if (abbreviationInput !== input) {
+          const edits = initialsDistance(abbreviationInput, name);
+          if (edits <= 2) return edits;
+        }
+        if (abbreviated || hasInitials(name)) return initialsDistance(input, name, true);
         return Math.abs(name.length - input.length) <= 2 ? distance(input, name) : Infinity;
       })),
     })).filter((entry) => entry.distance <= 2).sort((a, b) => a.distance - b.distance || a.street.localeCompare(b.street));

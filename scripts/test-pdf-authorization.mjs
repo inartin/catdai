@@ -158,6 +158,7 @@ const pricing = await load('src/components/FeaturePricingAction.js', {
   '@/lib/feature-purchase-content': { FEATURE_PURCHASE_CONTENT },
   '@/components/FeaturePurchaseBenefits': { default: noop },
   '@/components/icons/LockIcon': { default: 'LockIcon' },
+  '@/components/MobileActionDock': { default: noop, MobileActionDockSpacer: noop, mobileDockActionClass: '' },
   '@/components/PaymentOfferTracker': { default: noop },
   'next/link': { default: 'Link' },
   '@/components/usePaymentProvider': { default: () => 'maib' },

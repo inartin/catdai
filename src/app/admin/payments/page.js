@@ -64,6 +64,7 @@ export default function PaymentsPage() {
     change();
   }
   const totals = result?.totals;
+  const checkoutOpens = result?.checkoutOpens;
   const funnel = result?.cadastruFunnel;
   const selectedCurrency = result?.currency || currency || "MDL";
   const activePeriod = PAYMENT_PERIOD_OPTIONS.find(({ key }) => key === period);
@@ -94,7 +95,7 @@ export default function PaymentsPage() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-        <p>{timeframe} · By payment date · Chișinău time · Live payments only</p>
+        <p>{timeframe} · Chișinău time · Live sales by payment date</p>
         {result && <p>Updated {date(result.updatedAt)}</p>}
       </div>
 
@@ -104,8 +105,8 @@ export default function PaymentsPage() {
           <button type="button" onClick={() => reload(() => {}, true)} className="mt-3 cursor-pointer text-sm text-slate-200 underline underline-offset-4">Try again</button>
         </div>
       ) : loading ? (
-        <div role="status" aria-label="Loading payments" className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
-          {[0, 1, 2, 3].map((key) => <div key={key} className="h-44 animate-pulse rounded-2xl border border-white/[0.08] bg-[var(--admin-panel)]" />)}
+        <div role="status" aria-label="Loading payments" className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-5">
+          {[0, 1, 2, 3, 4].map((key) => <div key={key} className="h-44 animate-pulse rounded-2xl border border-white/[0.08] bg-[var(--admin-panel)]" />)}
           <span className="sr-only">Loading payments…</span>
         </div>
       ) : result && (
@@ -118,11 +119,13 @@ export default function PaymentsPage() {
               <span className="text-xs">Currencies are shown separately.</span>
             </label>
           )}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-5">
             <Stat label="Gross sales" timeframe={timeframe} value={money(totals.grossMinor)} currency={selectedCurrency} detail="Total paid by customers" accent />
             <Stat label="After refunds" timeframe={timeframe} value={money(totals.retainedMinor)} currency={selectedCurrency} detail="Before bank and payment-provider fees" />
             <Stat label="Refunds & disputes" timeframe={timeframe} value={money(totals.reversedMinor)} currency={selectedCurrency} detail={`${number(totals.reversedCount)} ${totals.reversedCount === 1 ? "payment" : "payments"} with money returned or disputed`} />
             <Stat label="Payments" timeframe={timeframe} value={number(totals.count)} detail={totals.averageMinor == null ? "No completed payments in this period" : `Average payment ${money(totals.averageMinor)} ${selectedCurrency}`} />
+            <Stat label="Checkout opens" timeframe={timeframe} value={checkoutOpens ? number(checkoutOpens.total) : "Unavailable"}
+              detail={checkoutOpens ? `${number(checkoutOpens.uniqueVisitors)} unique ${checkoutOpens.uniqueVisitors === 1 ? "visitor" : "visitors"} · All currencies` : "Refresh to try again"} />
           </div>
           <p className="text-xs leading-relaxed text-slate-400">MAIB and legacy Paddle payments. Fees and final bank payouts are not provided by Checkout. Refunds reflect the latest recorded state of payments made in this period.</p>
 

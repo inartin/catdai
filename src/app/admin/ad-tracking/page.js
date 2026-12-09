@@ -49,6 +49,7 @@ const AD_EVENT_LABELS = {
   estimate_submit: "Submitted estimate form",
   estimate_result_view: "Viewed estimate result",
   signed_in: "Account attached",
+  checkout_order_created: "Created payment order",
 };
 
 function fmtAdEventName(eventName, sourceConfig) {

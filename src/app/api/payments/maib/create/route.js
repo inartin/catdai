@@ -11,6 +11,7 @@ import { UUID, requestUser, paymentOrigin, paymentError } from '@/lib/maib/http'
 import { allowsGuestCheckout } from '@/lib/guest-checkout.mjs';
 import { buildMaibCadastruDelivery } from '@/lib/maib/cadastru-delivery';
 import { verifiedAnalyticsContext } from '@/lib/ga4-payment.mjs';
+import { recordAdCheckout } from '@/lib/ad-checkout';
 const limiter = rateLimit({ interval: 60_000, limit: 10 });
 export async function POST(request) {
   if (getPaymentProvider() !== 'maib') return NextResponse.json({ error: 'MAIB checkout is inactive.' }, { status: 409 });
@@ -53,6 +54,9 @@ export async function POST(request) {
       }),
       next_check_at: new Date(Date.now() + 60_000).toISOString(),
     }).select('*').single());
+    if (order.environment === 'production') {
+      await recordAdCheckout({ request, attribution: body.ad_attribution, user, provider: 'maib', orderId: order.id });
+    }
     const origin = paymentOrigin();
     const returnUrl = `${origin}/payment/maib/success?order_id=${order.id}&lang=${lang}`;
     try {

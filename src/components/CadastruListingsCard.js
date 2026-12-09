@@ -61,7 +61,7 @@ function availableTrend(trend) {
   return series.length ? { ...trend, series } : null;
 }
 
-export default function CadastruListingsCard({ data = null, children }) {
+export default function CadastruListingsCard({ data = null, children, cardFooter }) {
   const { lang, t } = useTranslation();
   const [houseId, setHouseId] = useState("current");
   const [tab, setTab] = useState("active");
@@ -235,6 +235,7 @@ export default function CadastruListingsCard({ data = null, children }) {
       <footer hidden={!expanded || !hasListings} className="border-t border-stone-100 px-5 py-4 text-sm text-gray-500 sm:px-8">
         {label("snapshotDate")} {new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang === "ru" ? "ru-RU" : "ro-MD", { dateStyle: "medium", timeZone: "Europe/Chisinau" }).format(new Date(data.capturedAt))}
       </footer>
+      {cardFooter}
     </section>
   );
 }

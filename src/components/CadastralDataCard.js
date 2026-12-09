@@ -19,6 +19,7 @@ export default function CadastralDataCard({
   onRegistryRetry,
   registryRetrying = false,
   footer,
+  cardFooter,
   children,
 }) {
   const { lang, t } = useTranslation();
@@ -231,6 +232,7 @@ export default function CadastralDataCard({
         <CadastruFreshnessNote freshness={cadastral.data_freshness} />
         {footer}
       </div>
+      {cardFooter}
     </div>
   );
 

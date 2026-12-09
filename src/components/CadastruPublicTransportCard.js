@@ -65,7 +65,7 @@ function VillageTimetable({ timetable, onLockedClick }) {
   );
 }
 
-export default function CadastruPublicTransportCard({ transport, loading, unavailable, onLockedClick }) {
+export default function CadastruPublicTransportCard({ transport, loading, unavailable, onLockedClick, cardFooter }) {
   const { t } = useTranslation();
   const [expandedModes, setExpandedModes] = useState({});
   const timetable = transport?.village_timetable;
@@ -160,6 +160,7 @@ export default function CadastruPublicTransportCard({ transport, loading, unavai
           {transport.incomplete ? <p>{t("cadastru.transportIncomplete")}</p> : null}
         </div>
       ) : null}
+      {cardFooter}
     </section>
   );
 }

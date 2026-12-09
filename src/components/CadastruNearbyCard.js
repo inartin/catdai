@@ -23,7 +23,7 @@ function CategoryIcon({ category }) {
   );
 }
 
-export default function CadastruNearbyCard({ nearby, loading, unavailable, onLockedClick, showOpenStreetMapCredit = true }) {
+export default function CadastruNearbyCard({ nearby, loading, unavailable, onLockedClick, showOpenStreetMapCredit = true, cardFooter }) {
   const { lang, t } = useTranslation();
   const groups = NEARBY_CATEGORIES.map((category) => ({
     category,
@@ -112,6 +112,7 @@ export default function CadastruNearbyCard({ nearby, loading, unavailable, onLoc
       ) : null}
       <CadastruFreshnessNote freshness={{ property: nearby?.cache }} />
       {nearby?.incomplete ? <p className="mt-5 text-xs text-gray-500">{t("cadastru.nearbyIncomplete")}</p> : null}
+      {cardFooter}
     </section>
   );
 }

@@ -85,6 +85,22 @@ const registryLabels = {
   },
 };
 
+function CadastruExampleCardHint({ title, description, additionalDescription, paddedCard }) {
+  return (
+    <div role="note" className={`flex items-start gap-2.5 border-t border-sky-100 bg-sky-50 px-5 py-3.5 text-sm leading-relaxed text-sky-950 sm:px-7 ${paddedCard ? "-mx-5 -mb-5 mt-5 rounded-b-[calc(var(--radius-2xl)-2px)] sm:-mx-7 sm:-mb-7 sm:mt-7" : ""}`}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" className="mt-0.5 h-5 w-5 shrink-0 text-sky-700" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v5m0-8h.01" />
+      </svg>
+      <div>
+        <strong className="font-semibold">{title}</strong>
+        <p>{description}</p>
+        {additionalDescription && <p className="mt-2">{additionalDescription}</p>}
+      </div>
+    </div>
+  );
+}
+
 export default function CadastruExamplePage({ type, lang }) {
   const { copy: localizedCopy, mapImageName } = cadastruExamples[type];
   const snapshot = snapshots[type];
@@ -92,6 +108,14 @@ export default function CadastruExamplePage({ type, lang }) {
   const copy = localizedCopy[lang];
   const mobileSearch = mobileSearchCopy[lang];
   const searchPath = `/${lang}/cadastru`;
+  const cardHint = (key, paddedCard = false) => (
+    <CadastruExampleCardHint
+      title={t(`cadastru.exampleHint.${key}.title`)}
+      description={t(`cadastru.exampleHint.${key}.description`)}
+      additionalDescription={key === type ? t("cadastru.exampleHint.registryCoverage") : undefined}
+      paddedCard={paddedCard}
+    />
+  );
   const localize = (value) => registryLabels[lang][value] ?? value;
   const localizeFields = (fields) => Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, localize(value)]));
   const localizeProperty = ({ utilities, ...property }) => ({
@@ -134,18 +158,23 @@ export default function CadastruExamplePage({ type, lang }) {
             )}
             <div className="overflow-visible bg-gray-50 p-1 max-sm:px-0 max-sm:[&_.max-w-xl]:max-w-none">
               <CadastralDataCard cadastral={cadastral}
-                footer={snapshot.buildingContacts && <CadastruBuildingManagement savedContacts={snapshot.buildingContacts} />}>
-                <CadastruResultMapCard location={snapshot.location}>
+                footer={snapshot.buildingContacts && (
+                  <CadastruBuildingManagement savedContacts={snapshot.buildingContacts}>
+                    <div className="mt-4 overflow-hidden rounded-xl">{cardHint("buildingManagement")}</div>
+                  </CadastruBuildingManagement>
+                )}
+                cardFooter={cardHint(type)}>
+                <CadastruResultMapCard location={snapshot.location} cardFooter={cardHint(`map.${type}`)}>
                   <CadastruParcelMap location={snapshot.location} cadastral={snapshot.cadastral}
                     footprintSketchLabel={copy.footprintSketchLabel}
                     fallback={<CadastruExampleMap address={copy.address} imageName={mapImageName} fitOnMobile={type === "apartment"} />} />
                 </CadastruResultMapCard>
               </CadastralDataCard>
             </div>
-            <CadastruNearbyCard nearby={snapshot.nearby} showOpenStreetMapCredit={false} />
-            <CadastruPublicTransportCard transport={snapshot.transport} />
-            <CadastruMunicipalReportsCard reports={snapshot.reports} />
-            <CadastruListingsCard data={market}>
+            <CadastruNearbyCard nearby={snapshot.nearby} showOpenStreetMapCredit={false} cardFooter={cardHint("nearby", true)} />
+            <CadastruPublicTransportCard transport={snapshot.transport} cardFooter={cardHint("transport", true)} />
+            <CadastruMunicipalReportsCard reports={snapshot.reports} cardFooter={cardHint("reports", true)} />
+            <CadastruListingsCard data={market} cardFooter={cardHint("market")}>
               {snapshot.valuationPath && (
                 <Link href={snapshot.valuationPath}
                   className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-base font-semibold text-emerald-950 shadow-sm transition-colors hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300 sm:w-auto">

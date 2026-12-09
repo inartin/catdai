@@ -5,7 +5,7 @@ import CadastruLoadingIcon from "@/components/CadastruLoadingIcon";
 import Tooltip from "@/components/Tooltip";
 import { useTranslation } from "@/context/LanguageContext";
 
-export default function CadastruBuildingManagement({ address, cadastralNumber, shareSlug, savedContacts }) {
+export default function CadastruBuildingManagement({ address, cadastralNumber, shareSlug, savedContacts, children }) {
   const { t } = useTranslation();
   const { city, road_type, street, house_number } = address || {};
   const [loadedContacts, setContacts] = useState(null);
@@ -106,6 +106,7 @@ export default function CadastruBuildingManagement({ address, cadastralNumber, s
           })}
         </ul>
       )}
+      {children}
     </section>
   );
 }

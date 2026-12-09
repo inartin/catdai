@@ -12,7 +12,7 @@ function getDevice() {
   return /Android|webOS|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(ua) ? "mobile" : "desktop";
 }
 
-export default function CadastruResultMapCard({ location: { latitude, longitude }, children }) {
+export default function CadastruResultMapCard({ location: { latitude, longitude }, children, cardFooter }) {
   const { t } = useTranslation();
   const device = useSyncExternalStore(subscribeToDevice, getDevice, serverDevice);
   const isMobile = device !== "desktop";
@@ -71,6 +71,7 @@ export default function CadastruResultMapCard({ location: { latitude, longitude 
         </a>
       </div>
       {children}
+      {cardFooter}
     </div>
   );
 }

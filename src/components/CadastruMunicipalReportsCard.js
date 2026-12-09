@@ -98,7 +98,7 @@ function ReportGroupContent({ group, label, nearby, lang, t, formatNumber }) {
   );
 }
 
-export default function CadastruMunicipalReportsCard({ reports, loading, unavailable }) {
+export default function CadastruMunicipalReportsCard({ reports, loading, unavailable, cardFooter }) {
   const { lang, t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const locked = reports?.full_access === false;
@@ -211,6 +211,7 @@ export default function CadastruMunicipalReportsCard({ reports, loading, unavail
           ) : null}
         </>
       ) : null}
+      {cardFooter}
     </section>
   );
 }

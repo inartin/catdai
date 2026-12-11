@@ -5,7 +5,7 @@ import { shouldPersistRuntimeData } from "@/lib/runtime-persistence";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { CONSTRUCTION_CADASTRAL_RE, matchDistrict } from "@/lib/validation";
 import { resolveCadastruSupportedCity, resolveCadastruCityFromAddress } from "@/lib/cadastru-supported-cities";
-import { hasEserviciiAddressSource } from "@/lib/cadastru-eservicii-location";
+import { hasEserviciiAddressSource, normalizeEserviciiLocation } from "@/lib/cadastru-eservicii-location";
 import { cadastruPayloadExpiresAt, cadastruExpiresAt, isFreshCadastru, cleanCadastruPayload, readCadastruCache, writeCadastruCache, withCadastruFreshness } from "@/lib/cadastru-cache";
 import { apartmentBuildingNumber, isApartmentBlock, storeSharedBuilding, getSharedBuilding, composeBuildingEntry } from "@/lib/cadastru-buildings";
 import { validMapGeometry } from "@/lib/cadastru-map";
@@ -532,7 +532,8 @@ function mergeParcelOutage(payload, saved, parcel) {
 }
 
 export async function persistCadastruRecord(payload, options = {}) {
-  if (!isCadastruDbEnabled() || hasDerivedIdentity(payload)) return null;
+  payload = normalizeEserviciiLocation(payload);
+  if (!isCadastruDbEnabled() || payload?.location_only || hasDerivedIdentity(payload)) return null;
 
   try {
     if (options.usageOnly) {
@@ -546,7 +547,9 @@ export async function persistCadastruRecord(payload, options = {}) {
       return persistCadastruRecord(payload, { ...options, usageOnly: false });
     }
     if (!options.skipBuildingBundles) await persistBuildingBundles(payload, options);
-    const existing = await findRecordByNumber(payload?.cadastral_number || options.cadastralNumber);
+    const existingRow = await findRecordByNumber(payload?.cadastral_number || options.cadastralNumber);
+    // Replace old location-only rows without carrying their fields or dates into a verified result.
+    const existing = existingRow && hydratePayloadFromRecord(existingRow).location_only ? null : existingRow;
     let savedSourceDate;
     if (payload?.registry_unavailable && existing) {
       const isConstruction = CONSTRUCTION_CADASTRAL_RE.test(payload.cadastral_number);
@@ -652,7 +655,7 @@ export async function persistCadastruRecord(payload, options = {}) {
     const retainedHash = retainedPayload ? hashPayload(retainedPayload) : null;
     let record = existing;
 
-    if (existing) {
+    if (existingRow) {
       const updateRow = shouldKeepExistingDetail
         ? {
             ...row,
@@ -685,10 +688,10 @@ export async function persistCadastruRecord(payload, options = {}) {
         .from("cadastru_records")
         .update({
           ...updateRow,
-          lookup_count: Math.max(0, Number(existing.lookup_count) || 0) + (countLookup ? 1 : 0),
-          last_used_at: countLookup ? now : existing.last_used_at || now,
+          lookup_count: Math.max(0, Number(existingRow.lookup_count) || 0) + (countLookup ? 1 : 0),
+          last_used_at: countLookup ? now : existingRow.last_used_at || now,
         })
-        .eq("id", existing.id)
+        .eq("id", existingRow.id)
         .select(RECORD_COLUMNS)
         .limit(1);
       logDbError("record update failed", error);
@@ -739,7 +742,7 @@ function recordEntry(row) {
 
 async function saveAddressAlias(address, entry) {
   const addressKey = normalizeCadastruAddressForDb(address);
-  if (!addressKey || !isFreshCadastru(entry.expiresAt)) return;
+  if (!addressKey || entry.payload.location_only || !isFreshCadastru(entry.expiresAt)) return;
   const savedEntry = entry.buildingNumber ? { ...entry, payload: { cadastral_number: entry.payload.cadastral_number } } : entry;
   await writeCadastruCache("address", addressKey, savedEntry);
   if (!isCadastruDbEnabled()) return;
@@ -808,6 +811,7 @@ export async function getCadastruRecordByNumber(cadastralNumber, options = {}) {
       || (!options.allowExpired && !isFreshCadastru(recordExpiry(row)))
       || (options.requireDetailPayload && isAddressResolverOnlyRecord(row))) return compose(cachedEntry);
     const entry = recordEntry(row);
+    if (entry.payload.location_only) return compose(cachedEntry);
     if (cachedEntry && Date.parse(cachedEntry.fetchedAt) > Date.parse(entry.fetchedAt)) {
       return await compose({ ...cachedEntry, city: entry.city });
     }
@@ -892,8 +896,9 @@ export async function getCadastruRecordByAddress(rawAddress, options = {}) {
       .select("raw_payload, lookup_source, fetched_at, expires_at").eq("address_key", normalized).limit(1);
     logDbError("address alias lookup failed", aliasError);
     const alias = aliases?.[0];
-    if (alias && (options.allowExpired || isFreshCadastru(alias.expires_at))) {
-      const entry = { payload: alias.raw_payload, lookupSource: alias.lookup_source,
+    const aliasPayload = normalizeEserviciiLocation(alias?.raw_payload);
+    if (aliasPayload && !aliasPayload.location_only && (options.allowExpired || isFreshCadastru(alias.expires_at))) {
+      const entry = { payload: aliasPayload, lookupSource: alias.lookup_source,
         fetchedAt: alias.fetched_at, expiresAt: alias.expires_at };
       await writeCadastruCache("address", normalized, entry);
       return resolveAddressEntry(entry, options);
@@ -910,7 +915,8 @@ export async function getCadastruRecordByAddress(rawAddress, options = {}) {
     const { data, error } = await query.limit(100);
     logDbError("structured address lookup failed", error);
     const matches = (data || []).filter((row) => !hasDerivedIdentity(row) && !hasDerivedIdentity(row.raw_payload) && (!options.requireUnitDetails || !row.raw_payload?.unit_list_entry)
-      && (options.allowExpired || isFreshCadastru(recordExpiry(row))) && recordMatchesStructuredAddress(row, normalized, structured));
+      && (options.allowExpired || isFreshCadastru(recordExpiry(row))) && recordMatchesStructuredAddress(row, normalized, structured)
+      && !hydratePayloadFromRecord(row).location_only);
     if (!apartmentNumber) {
       // During an outage, one exact saved parcel can supply a partial response.
       // Keep number results out of the complete address cache.
@@ -931,6 +937,8 @@ export async function getCadastruRecordByAddress(rawAddress, options = {}) {
 }
 
 export async function persistCadastruAddressResult(payload, options = {}) {
+  payload = normalizeEserviciiLocation(payload);
+  if (payload?.location_only) return payload;
   if (hasDerivedIdentity(payload)) throw Object.assign(new Error("Unverified apartment identity from address resolver"), { code: "not_found", status: 404 });
   await persistBuildingBundles(payload, options);
   const entry = {

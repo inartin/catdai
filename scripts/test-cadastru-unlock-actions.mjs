@@ -304,3 +304,16 @@ assert.ok(locationCardContents.includes(t("cadastru.approximateLocationFound")))
 assert.ok(locationCardContents.includes(t("cadastru.locationOnlyDescription")));
 assert.ok(!locationCardContents.includes(t("result.cadastralDataTitle")));
 assert.equal(findNodes(locationCard, (node) => node.type === "button").length, 1, "only retry is offered");
+
+const officialParcelCard = CadastralDataCard({
+  cadastral: {
+    cadastral_number: "5516110.0453",
+    approximate_location: approximateLocation,
+    lands: [{ cadastral_number: "5516110.0453", area_m2: 4500 }],
+  },
+});
+const officialParcelContents = JSON.stringify(officialParcelCard);
+assert.ok(officialParcelContents.includes(t("result.cadastralDataTitle")));
+assert.ok(!officialParcelContents.includes(t("cadastru.approximateLocation")), "official parcel data hides the approximate location label");
+assert.equal(findNodes(officialParcelCard, (node) => node.type === "p" && node.props.children === approximateLocation).length, 1,
+  "official parcel data still shows the location text on its own line");

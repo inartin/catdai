@@ -34,21 +34,23 @@ export function cleanCadastruPayload(payload) {
 }
 
 export async function readCadastruCache(kind, key, options = {}) {
-  const cached = await getSharedCache(cadastruCacheKey(kind, key));
-  return cached?.value?.cachePolicy === CACHE_POLICY && cached.value.payload
-    && (options.allowExpired || isFreshCadastru(cached.value.expiresAt))
-    ? { ...cached.value, payload: normalizeEserviciiLocation(cached.value.payload) }
-    : null;
+  const entry = (await getSharedCache(cadastruCacheKey(kind, key)))?.value;
+  if (entry?.cachePolicy !== CACHE_POLICY || !entry.payload
+    || (!options.allowExpired && !isFreshCadastru(entry.expiresAt))) return null;
+  const payload = normalizeEserviciiLocation(entry.payload);
+  return payload.location_only ? null : { ...entry, payload };
 }
 
 export async function writeCadastruCache(kind, key, entry) {
   if (!Number.isFinite(Date.parse(entry.expiresAt))) return;
+  const payload = cleanCadastruPayload(entry.payload);
+  if (payload.location_only) return;
   // Redis retention and source freshness are independent. Expired snapshots stay useful.
   const ttl = kind === "building" ? CADASTRU_BUILDING_TTL_SECONDS : CADASTRU_TTL_SECONDS;
   await setSharedCache(cadastruCacheKey(kind, key), {
     ...entry,
     cachePolicy: CACHE_POLICY,
-    payload: cleanCadastruPayload(entry.payload),
+    payload,
   }, ttl);
 }
 

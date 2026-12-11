@@ -160,6 +160,7 @@ Shows:
 
 ## Data Views
 - Recorded server-side 5xx outcomes retain `result_type=error`; the result summary includes failed searches and the category badge stays green if cadastral data succeeded in the same journey. Apply `20261018090933_cadastru_failed_search_results.sql` before deploying error logging. Retries update the existing event's result type; external API statistics remain worker-only. Historical success rows cannot establish final response delivery and are not automatically reclassified.
+- Cadastral number lookups that return only an approximate location count as errors in Cadastru usage stats. The user still sees the location and can retry. Historical `no_data` events lack a marker that distinguishes these responses from genuine no matches.
 - Listings list with search, active filter, rooms filter, sorting, pagination.
 - Listings page loads `/api/admin/listings/stats` for total listings, active/inactive listings, owner count, average price, average price per m2, market direction for 24h/7d/30d, distributions by district/rooms/renovation/building type, and recent listings.
 - Listings page also shows listings with multiple price-history entries, displays the total count for that group, loads the newest 10 first, has a `Load more` button for 10 more rows, and lets the loaded rows be sorted by history count.

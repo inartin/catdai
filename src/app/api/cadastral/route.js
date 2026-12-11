@@ -511,14 +511,14 @@ async function handlePost(request) {
   };
   const respondWithCadastralPayload = async (payload, options = {}) => {
     if (payload.location_only) {
-      await recordCadastruSearch(payload, "no_data", options.cached ? "cache" : null);
+      await recordCadastruSearch(payload, "error", options.cached ? "cache" : null);
       return NextResponse.json({
         status: "success",
         partial: true,
         location_only: true,
         approximate_location: payload.approximate_location,
         ...(!maskPreviewCadastralNumber ? { cadastral_number: payload.cadastral_number } : {}),
-      }, { headers: { "X-RateLimit-Remaining": String(remaining) } });
+      }, { headers: { "X-RateLimit-Remaining": String(remaining), "Cache-Control": "private, no-store" } });
     }
 
     let savedCity = options.savedCity;
@@ -611,8 +611,8 @@ async function handlePost(request) {
   // Old construction snapshots and portal results may need their parcel recovered.
   const needsConstructionParcel = stored && CONSTRUCTION_CADASTRAL_RE.test(trimmed)
     && (stored.buildingNumber || !stored.payload.lands?.length);
-  const needsPortalParcel = stored && /^\d{7}\.\d{1,4}$/.test(trimmed) && hasEserviciiAddressSource(stored.payload)
-    && !stored.payload.location_only && !stored.payload.lands?.length
+  const needsPortalParcel = stored && /^\d{7}\.\d{1,4}$/.test(trimmed) && !stored.payload.lands?.length
+    && hasEserviciiAddressSource(stored.payload)
     && (!stored.payload.portal_evaluation_attempted || cadastruNeedsRefresh(stored));
   const needsParcel = needsConstructionParcel || needsPortalParcel;
   const respondWithStored = () => {

@@ -206,7 +206,7 @@ export default function CadastralDataCard({
 
         {displayAddress && <p className="text-base text-gray-600">{displayAddress}</p>}
         {cadastral.approximate_location && (
-          <p className="text-sm text-gray-600">{t("cadastru.approximateLocation", { location: cadastral.approximate_location })}</p>
+          <p className="text-sm text-gray-600">{cadastral.approximate_location}</p>
         )}
 
         {!cadastral.cadastral_number && showCompactRevealButton && (

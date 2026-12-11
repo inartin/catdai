@@ -195,6 +195,22 @@ const lockedParcelHtml = renderToStaticMarkup(React.createElement(card, { cadast
 assert.match(lockedParcelHtml, /<p[^>]*>mun\. Chișinău, bd\. Decebal 34<\/p>/);
 assert.match(lockedParcelHtml, /<span(?![^>]*blur-sm)[^>]*>mun\. Chișinău, bd\. Decebal 34, corpul B<\/span>/);
 
+const gardenParcel = { cadastral_number: "8030203.141", lands: [{
+  cadastral_number: "8030203.141", land_use: "Teren pentru grădini", soil_quality_grade_hectares: "20",
+  perimeter_m: "211", slope: "2%", distance_to_locality_edge_m: "326",
+  distance_to_paved_road_m: "414", distance_to_water_source_m: "719", estimated_value_lei: "6 508",
+}] };
+const gardenPreview = buildCadastruPreviewPayload(gardenParcel, "no_credit", { numberLookup: true });
+const gardenHtml = renderToStaticMarkup(React.createElement(card, { cadastral: gardenParcel }));
+assert(gardenHtml.includes("Garden land"));
+const gardenDetails = cadastruPropertyDetails(gardenParcel, { lang: "en", t });
+const lockedGardenDetails = cadastruPropertyDetails(gardenPreview, { lang: "en", t, locked: true });
+const lockedGardenHtml = renderToStaticMarkup(React.createElement(card, { cadastral: gardenPreview }));
+assertPaidAndBlurred(gardenDetails.lands[0].rows, lockedGardenDetails.lands[0].rows, [
+  "soil_quality_grade_hectares", "perimeter_m", "slope",
+  "distance_to_locality_edge_m", "distance_to_paved_road_m", "distance_to_water_source_m",
+], lockedGardenHtml);
+
 const localityOnlyParcel = { cadastral_number: "3153208.081",
   lands: [{ cadastral_number: "3153208.081", area: "0.14 ha" }] };
 const localityOnlyPreview = buildCadastruPreviewPayload(localityOnlyParcel, "no_credit", { numberLookup: true, savedCity: "Stăuceni" });

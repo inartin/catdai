@@ -110,6 +110,7 @@ const complete = { ...partial, source: "cadastru_md_detail", lands: [{ ...partia
   address: "Orhei, str. Test 1", ownership_type: "Private" }] };
 delete complete.partial; delete complete.registry_unavailable; delete complete.lands[0].partial;
 let allowed = true, credits = 0, fetches = 0, workerPayload = partial, workerError;
+let latestSearchEvent;
 const overrides = {
   "next/server": { NextResponse: { json: (data, init) => Response.json(data, init) } },
   "@/lib/rate-limit": { rateLimit: () => ({ check: () => ({ allowed: true, remaining: 14 }) }) },
@@ -120,7 +121,10 @@ const overrides = {
     makePaidFeatureUsageKey: (_feature, params) => JSON.stringify(params),
     buildFeatureCreditRequiredPayload: (_feature, reason) => ({ reason, purchase: { product_key: "cadastru_lookup_single" } }),
   },
-  "@/lib/cadastru-search-events": { logCadastruSearchEvent: async () => null },
+  "@/lib/cadastru-search-events": { logCadastruSearchEvent: async (_request, _type, event) => {
+    latestSearchEvent = event;
+    return null;
+  } },
   "@/lib/cadastru-external-api": { fetchExternalCadastralData: async () => {
     fetches++; if (workerError) throw workerError; return clone(workerPayload);
   } },
@@ -281,37 +285,88 @@ const legacyPortalResult = { cadastral_number: danceniNumber, partial: true,
   building: {}, apartment: {}, form_fields: {} };
 const locationOnly = { cadastral_number: danceniNumber, partial: true, location_only: true,
   approximate_location: approximateLocation };
+allowed = true;
 const beforeLocationCredits = credits;
 const beforeLocationRecords = tables.cadastru_records.length;
+const beforeLocationAliases = tables.cadastru_address_aliases.length;
+const locationCacheKey = caching.cadastruCacheKey("number", danceniNumber);
+const addressKey = storage.normalizeCadastruAddressForDb(approximateLocation);
+const addressCacheKey = caching.cadastruCacheKey("address", addressKey);
 
 for (const payload of [locationOnly, legacyPortalResult]) {
   workerPayload = payload;
-  const result = await lookup({ cadastral_number: danceniNumber, skip_cache: true });
+  const result = await lookup({ cadastral_number: danceniNumber });
   assert.equal(result.status, 200);
+  assert.equal(result.headers.get("Cache-Control"), "private, no-store");
+  assert.equal(latestSearchEvent.resultType, "error", "a location without property data counts as an error");
   data = await result.json();
   assert.equal(data.cadastral_number, danceniNumber);
   assert.equal(data.location_only, true);
   assert.equal(data.approximate_location, approximateLocation);
   assert.equal(data.matched_address, undefined);
   assert.equal(data.access_limit, undefined, "an approximate location has no purchase offer");
+
+  const legacyEntry = { ...legacyParcelEntry, payload };
+  await caching.writeCadastruCache("number", danceniNumber, legacyEntry);
+  assert.equal(cache.has(locationCacheKey), false, "location-only data cannot enter Redis");
+  assert.equal(await storage.persistCadastruRecord(payload, { officialFetch: true }), null);
+  await storage.persistCadastruAddressResult(payload, { requestAddress: approximateLocation });
+  assert.equal(cache.has(addressCacheKey), false);
+
+  cache.set(locationCacheKey, legacyEntry);
+  cache.set(addressCacheKey, legacyEntry);
+  assert.equal(await storage.getCadastruRecordByNumber(danceniNumber, { allowExpired: true }), null);
+  assert.equal(await storage.getCadastruRecordByAddress(approximateLocation, { allowExpired: true }), null);
+  cache.delete(locationCacheKey);
+  cache.delete(addressCacheKey);
 }
 assert.equal(credits, beforeLocationCredits, "the location-only result is free for callers with credit");
 assert.equal(tables.cadastru_records.length, beforeLocationRecords, "no official record is written for location alone");
-assert.equal(await caching.readCadastruCache("number", danceniNumber), null);
+assert.equal(tables.cadastru_address_aliases.length, beforeLocationAliases, "no address alias is written for location alone");
 
-const locationCacheKey = caching.cadastruCacheKey("number", danceniNumber);
-await caching.writeCadastruCache("number", danceniNumber, {
-  payload: locationOnly, lookupSource: "api", fetchedAt: new Date().toISOString(), expiresAt: caching.cadastruExpiresAt(),
+const legacyFetchedAt = "2026-11-01T00:00:00.000Z";
+const legacyExpiresAt = caching.cadastruExpiresAt();
+await supabaseAdmin.from("cadastru_records").insert({
+  cadastral_number: danceniNumber, source: legacyPortalResult.source, full_address: approximateLocation,
+  raw_payload: legacyPortalResult, last_official_fetch_at: legacyFetchedAt, next_refresh_after: legacyExpiresAt,
 });
-cache.get(locationCacheKey).payload = legacyPortalResult;
+await supabaseAdmin.from("cadastru_address_aliases").insert({
+  address_key: addressKey, raw_payload: legacyPortalResult, fetched_at: legacyFetchedAt, expires_at: legacyExpiresAt,
+});
+assert.equal(await storage.getCadastruRecordByNumber(danceniNumber, { allowExpired: true }), null);
+assert.equal(await storage.getCadastruRecordByAddress(approximateLocation, { allowExpired: true }), null);
+assert.equal(cache.has(locationCacheKey), false, "a legacy row does not refill Redis");
+assert.equal(cache.has(addressCacheKey), false);
+
 const beforeLegacyLookup = fetches;
+workerPayload = locationOnly;
 data = await (await lookup({ cadastral_number: danceniNumber })).json();
-assert.equal(fetches, beforeLegacyLookup);
-assert.equal(data.location_only, true, "old saved portal results are corrected without another upstream lookup");
+assert.equal(fetches, beforeLegacyLookup + 1, "an old locality-only parcel is retried for map recovery");
+assert.equal(data.location_only, true, "a map miss retains the available locality");
+assert.equal(latestSearchEvent.resultType, "error", "a location-only result still counts as an error");
 assert.equal(data.matched_address, undefined);
 data = await (await lookup({ cadastral_number: danceniNumber, preview_origin: "address" })).json();
 assert.equal(data.cadastral_number, undefined, "the address flow does not reveal a locked number");
+assert.equal(fetches, beforeLegacyLookup + 2, "repeat searches retry the source");
 assert.equal(await refresh.isUsableCadastruRefresh(complete, locationOnly), false);
+
+workerError = Object.assign(new Error("Source offline"), { status: 503, code: "service_unavailable", fallbackEligible: true });
+const danceniOutage = await lookup({ cadastral_number: danceniNumber });
+assert.equal(danceniOutage.status, 503, "a source outage cannot fall back to the old locality");
+workerError = null;
+workerPayload = { ...partial, cadastral_number: danceniNumber, source: "geodata_fndg_wms",
+  approximate_location: approximateLocation, lands: [{ ...partial.lands[0], cadastral_number: danceniNumber }] };
+const beforeDanceniRecovery = fetches;
+data = await (await lookup({ cadastral_number: danceniNumber })).json();
+assert.equal(data.location_only, undefined);
+assert.equal(data.lands[0].area_m2, "1000");
+assert.equal(data.approximate_location, approximateLocation);
+const recoveredRow = tables.cadastru_records.find((record) => record.cadastral_number === danceniNumber);
+assert.equal(recoveredRow.source, "geodata_fndg_wms", "verified partial data replaces the old DB row");
+assert.notEqual(recoveredRow.last_official_fetch_at, legacyFetchedAt);
+data = await (await lookup({ cadastral_number: danceniNumber })).json();
+assert.equal(data.lands[0].area_m2, "1000");
+assert.equal(fetches, beforeDanceniRecovery + 1, "verified parcel data with a locality hint is reusable");
 
 const leovaNumber = "5701212.054";
 const leovaAddress = "r-nul Leova, or. Leova, str. Mihai Eminescu 70";
@@ -330,6 +385,7 @@ allowed = true;
 const beforeLeova = fetches;
 data = await (await lookup({ cadastral_number: leovaNumber })).json();
 assert.equal(fetches, beforeLeova + 1, "a saved portal result without the parcel is retried immediately");
+assert.equal(latestSearchEvent.resultType, "address_only", "verified property details still count as a successful search");
 assert.equal(data.lands[0].area_m2, "611");
 assert.equal(data.lands[0].estimated_value_lei, "59 098");
 assert.equal(data.buildings[0].construction_year, "1979", "retain the previously verified construction fields");

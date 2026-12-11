@@ -12,7 +12,7 @@ const ENGLISH = new Map(Object.entries({
   "Casă individuală": "Detached house", "Casă de locuit individuală": "Detached house",
   "Construcție": "Building", "Teren": "Land", "Teren pentru construcții": "Building land",
   "Teren aferent": "Appurtenant land", "Agricol": "Agricultural",
-  "Grădină": "Garden", "Garaj": "Garage", "Comercial": "Commercial",
+  "Grădină": "Garden", "Teren pentru grădini": "Garden land", "Garaj": "Garage", "Comercial": "Commercial",
   "Privată": "Private", "Privat": "Private", "Publică": "Public", "De stat": "State-owned",
   "Proprietate privată": "Private ownership", "Proprietate publică": "Public ownership",
   "Determinată": "Determined", "Nedeterminată": "Undetermined",

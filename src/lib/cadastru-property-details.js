@@ -94,7 +94,12 @@ export function cadastruPropertyDetails(cadastral, { lang, t, locked = false }) 
       ...(kind === "land" ? [
         ["land_use", t("form.cadastralLandUse"), property?.land_use],
         ["actual_use", t("form.cadastralActualUse"), property?.actual_use],
+        ["soil_quality_grade_hectares", t("form.cadastralSoilQuality"), property?.soil_quality_grade_hectares],
+        ["perimeter_m", t("form.cadastralLandPerimeter"), property?.perimeter_m],
         ["slope", t("form.cadastralLandSlope"), property?.slope],
+        ["distance_to_locality_edge_m", t("form.cadastralDistanceToLocalityEdge"), property?.distance_to_locality_edge_m],
+        ["distance_to_paved_road_m", t("form.cadastralDistanceToPavedRoad"), property?.distance_to_paved_road_m],
+        ["distance_to_water_source_m", t("form.cadastralDistanceToWaterSource"), property?.distance_to_water_source_m],
         ["access_road", t("form.cadastralAccessRoad"), property?.access_road],
         ["street_position", t("form.cadastralStreetPosition"), property?.street_position],
         ["traffic_intensity", t("form.cadastralTrafficIntensity"), property?.traffic_intensity],

@@ -273,3 +273,67 @@ assert.equal(fetches, beforeParcelLookups, "the saved address needs no provider 
 assert.equal((await caching.readCadastruCache("number", parcel)).city, "Stăuceni");
 console.log("Parcel-number preview shows the full saved Stăuceni address.");
 console.log("Outage checks passed: masking, purchase eligibility, early refresh, registry recovery and construction parcel upgrades.");
+
+const danceniNumber = "5516110.0453";
+const approximateLocation = "r-nul Ialoveni, sat. Dănceni, extravilan";
+const legacyPortalResult = { cadastral_number: danceniNumber, partial: true,
+  source: "eservicii_gov_md", address_source: "eservicii_gov_md", matched_address: approximateLocation,
+  building: {}, apartment: {}, form_fields: {} };
+const locationOnly = { cadastral_number: danceniNumber, partial: true, location_only: true,
+  approximate_location: approximateLocation };
+const beforeLocationCredits = credits;
+const beforeLocationRecords = tables.cadastru_records.length;
+
+for (const payload of [locationOnly, legacyPortalResult]) {
+  workerPayload = payload;
+  const result = await lookup({ cadastral_number: danceniNumber, skip_cache: true });
+  assert.equal(result.status, 200);
+  data = await result.json();
+  assert.equal(data.cadastral_number, danceniNumber);
+  assert.equal(data.location_only, true);
+  assert.equal(data.approximate_location, approximateLocation);
+  assert.equal(data.matched_address, undefined);
+  assert.equal(data.access_limit, undefined, "an approximate location has no purchase offer");
+}
+assert.equal(credits, beforeLocationCredits, "the location-only result is free for callers with credit");
+assert.equal(tables.cadastru_records.length, beforeLocationRecords, "no official record is written for location alone");
+assert.equal(await caching.readCadastruCache("number", danceniNumber), null);
+
+const locationCacheKey = caching.cadastruCacheKey("number", danceniNumber);
+await caching.writeCadastruCache("number", danceniNumber, {
+  payload: locationOnly, lookupSource: "api", fetchedAt: new Date().toISOString(), expiresAt: caching.cadastruExpiresAt(),
+});
+cache.get(locationCacheKey).payload = legacyPortalResult;
+const beforeLegacyLookup = fetches;
+data = await (await lookup({ cadastral_number: danceniNumber })).json();
+assert.equal(fetches, beforeLegacyLookup);
+assert.equal(data.location_only, true, "old saved portal results are corrected without another upstream lookup");
+assert.equal(data.matched_address, undefined);
+data = await (await lookup({ cadastral_number: danceniNumber, preview_origin: "address" })).json();
+assert.equal(data.cadastral_number, undefined, "the address flow does not reveal a locked number");
+assert.equal(await refresh.isUsableCadastruRefresh(complete, locationOnly), false);
+
+const leovaNumber = "5701212.054";
+const leovaAddress = "r-nul Leova, or. Leova, str. Mihai Eminescu 70";
+await storage.persistCadastruRecord({
+  cadastral_number: leovaNumber, source: "eservicii_gov_md",
+  address_source: "eservicii_gov_md", matched_address: leovaAddress, partial: true,
+  buildings: [{ cadastral_number: leovaNumber + ".01", construction_year: "1979" }],
+}, { officialFetch: true });
+workerPayload = {
+  cadastral_number: leovaNumber, source: "geodata_evaluation_wms", address_source: "eservicii_gov_md",
+  matched_address: leovaAddress, registry_unavailable: true, partial: true, portal_evaluation_attempted: true,
+  lands: [{ cadastral_number: leovaNumber, area_m2: "611", estimated_value_lei: "59 098" }],
+  buildings: [{ cadastral_number: leovaNumber + ".01", exterior_area_m2: "52.6" }],
+};
+allowed = true;
+const beforeLeova = fetches;
+data = await (await lookup({ cadastral_number: leovaNumber })).json();
+assert.equal(fetches, beforeLeova + 1, "a saved portal result without the parcel is retried immediately");
+assert.equal(data.lands[0].area_m2, "611");
+assert.equal(data.lands[0].estimated_value_lei, "59 098");
+assert.equal(data.buildings[0].construction_year, "1979", "retain the previously verified construction fields");
+assert.equal(data.buildings[0].exterior_area_m2, "52.6");
+data = await (await lookup({ cadastral_number: leovaNumber })).json();
+assert.equal(fetches, beforeLeova + 1, "the recovered parcel is reused");
+assert.equal(data.lands[0].area_m2, "611");

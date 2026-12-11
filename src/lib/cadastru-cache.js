@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { getSharedCache, setSharedCache } from "@/lib/cache";
+import { normalizeEserviciiLocation } from "@/lib/cadastru-eservicii-location";
 
 export const CADASTRU_OUTAGE_RETRY_SECONDS = 5 * 60;
 
@@ -27,7 +28,7 @@ export function cadastruCacheKey(kind, value) {
 }
 
 export function cleanCadastruPayload(payload) {
-  const clean = { ...payload };
+  const clean = { ...normalizeEserviciiLocation(payload) };
   for (const key of ["access_tier", "locked_sections", "access_limit", "building_bundles", "data_freshness"]) delete clean[key];
   return clean;
 }
@@ -35,7 +36,9 @@ export function cleanCadastruPayload(payload) {
 export async function readCadastruCache(kind, key, options = {}) {
   const cached = await getSharedCache(cadastruCacheKey(kind, key));
   return cached?.value?.cachePolicy === CACHE_POLICY && cached.value.payload
-    && (options.allowExpired || isFreshCadastru(cached.value.expiresAt)) ? cached.value : null;
+    && (options.allowExpired || isFreshCadastru(cached.value.expiresAt))
+    ? { ...cached.value, payload: normalizeEserviciiLocation(cached.value.payload) }
+    : null;
 }
 
 export async function writeCadastruCache(kind, key, entry) {

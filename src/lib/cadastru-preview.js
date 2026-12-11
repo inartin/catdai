@@ -81,6 +81,7 @@ export function buildCadastruPreviewPayload(payload, reason = "no_credit", optio
     source: payload?.source,
     method: payload?.method,
     partial: payload?.partial,
+    ...(numberLookup && payload?.approximate_location ? { approximate_location: payload.approximate_location } : {}),
     ...(payload?.registry_unavailable ? { registry_unavailable: true } : {}),
     ...(payload?.apartment_unavailable ? { apartment_unavailable: true } : {}),
     ...(payload?.data_freshness ? { data_freshness: payload.data_freshness } : {}),

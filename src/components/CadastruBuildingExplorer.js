@@ -39,6 +39,7 @@ export default function CadastruBuildingExplorer({ formAddress, apartmentNumber,
   const modelInteractionRef = useRef(null);
   const layerPicker = useRef(null);
   const layerButton = useRef(null);
+  const [mapRequested, setMapRequested] = useState(false);
   const [mapInstance, setMapInstance] = useState(null);
   const [mapInfo, setMapInfo] = useState(null);
   const [mapStatus, setMapStatus] = useState("loading");
@@ -112,6 +113,28 @@ export default function CadastruBuildingExplorer({ formAddress, apartmentNumber,
   }, [onAddressSelect]);
 
   useEffect(() => {
+    const container = mapContainer.current;
+    if (!container) return;
+
+    const { top, bottom } = container.getBoundingClientRect();
+    if (typeof IntersectionObserver !== "function" || (top < window.innerHeight && bottom > 0)) {
+      setMapRequested(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        setMapRequested(true);
+      }
+    }, { rootMargin: "100px 0px" });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!mapRequested) return;
+
     let disposed = false;
     let map;
     const loadTimeout = setTimeout(() => setMapStatus("error"), 15_000);
@@ -182,7 +205,7 @@ export default function CadastruBuildingExplorer({ formAddress, apartmentNumber,
       activeLookup.current?.abort();
       map?.remove();
     };
-  }, [lookupBuilding, mapAttempt]);
+  }, [lookupBuilding, mapAttempt, mapRequested]);
 
   useEffect(() => {
     const button = mapInfo?.querySelector("summary");

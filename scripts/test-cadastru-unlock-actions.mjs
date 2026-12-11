@@ -292,3 +292,15 @@ await checkPageAction(true, { fullAccess: true, pdfAllowed: true });
 await checkPageAction(false, { fullAccess: true, shareSlug });
 await checkPageAction(false, { fullAccess: true, shareSlug, pdfAllowed: true });
 console.log("Cadastru unlock actions and paid PDF button visibility checks passed.");
+
+const approximateLocation = "r-nul Ialoveni, sat. Dănceni, extravilan";
+const locationCard = CadastralDataCard({
+  cadastral: { cadastral_number: "5516110.0453", location_only: true, approximate_location: approximateLocation },
+  showRevealButton: true, onLockedClick: () => assert.fail("location-only results cannot be unlocked"), onRegistryRetry: noop,
+});
+const locationCardContents = JSON.stringify(locationCard);
+assert.ok(locationCardContents.includes(approximateLocation));
+assert.ok(locationCardContents.includes(t("cadastru.approximateLocationFound")));
+assert.ok(locationCardContents.includes(t("cadastru.locationOnlyDescription")));
+assert.ok(!locationCardContents.includes(t("result.cadastralDataTitle")));
+assert.equal(findNodes(locationCard, (node) => node.type === "button").length, 1, "only retry is offered");

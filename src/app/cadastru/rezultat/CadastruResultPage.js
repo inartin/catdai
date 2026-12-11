@@ -370,6 +370,7 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
   const [reportsState, setReportsState] = useState({ key: "", data: null, loading: false, error: false });
   const originalStreet = originalStreetParam || String(state.data?.street_resolution?.original || "").slice(0, 80);
   const resolvedStreet = resolvedStreetParam || String(state.data?.street_resolution?.resolved || "").slice(0, 80);
+  const locationOnly = state.data?.location_only === true;
   const isLockedPreview = state.data?.locked_sections?.cadastru_details === true;
   const isLockedNumberPreview = isLockedPreview && Boolean(cadastralNumber) && source !== "address"
     && !shareSlug && state.data?.locked_sections?.cadastral_number !== true;
@@ -421,7 +422,7 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
   const pdfAddress = state.data?.resolved_address || nearbyAddress;
   const pdfIdentity = shareSlug ? { share_slug: shareSlug }
     : { cadastral_number: nearbyNumber, address: pdfAddress };
-  const pdfCheckBody = !authLoading && !state.loading && state.data && !state.data.error && !isLockedPreview
+  const pdfCheckBody = !authLoading && !state.loading && state.data && !state.data.error && !isLockedPreview && !locationOnly
     && state.data.full_access !== false
     && (shareSlug ? state.shareSlug === shareSlug : pdfAccessToken && (nearbyNumber || pdfAddress))
     ? JSON.stringify({ ...pdfIdentity, check_only: true }) : "";
@@ -484,7 +485,7 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
     </CadastruResultMapCard>
   ));
   const nearbySearchAvailable = Boolean(nearbyAddress || validateCadastralNumber(nearbyNumber).valid);
-  const secondaryAvailable = Boolean(state.data || state.fallbackAddress);
+  const secondaryAvailable = !locationOnly && Boolean(state.data || state.fallbackAddress);
   const reportsAvailable = municipalReportsAvailableForCadastru(state.data || { request_address: state.fallbackAddress });
 
   const retryAddressSearch = (suggestion, { omitApartment = false } = {}) => {
@@ -759,7 +760,7 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
             if (active) setState({ loading: false, error: t("cadastru.loginToUse"), data: null });
             return;
           }
-          if (active) setState((current) => current.data?.registry_unavailable ? {
+          if (active) setState((current) => (current.data?.registry_unavailable || current.data?.location_only) ? {
             ...current, loading: false, detailsLoading: false, retrying: false, error: "",
             partialRetry: { key: requestKey, attempt },
           } : { loading: false, error: isLookupUnavailable(response) ? t("cadastru.serviceUnavailable") : readLookupError(response.data, t), data: addressData,
@@ -771,7 +772,7 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
 
         if (active) {
           setState({ loading: false, error: "",
-            partialRetry: response.data?.registry_unavailable ? { key: requestKey, attempt } : null,
+            partialRetry: response.data?.registry_unavailable || response.data?.location_only ? { key: requestKey, attempt } : null,
             data: addressData && response.data ? {
             ...response.data,
             request_address: response.data.request_address || addressData.request_address,
@@ -781,7 +782,7 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
       } catch {
         if (active) {
           loadedRequestKey.current = attemptKey;
-          setState((current) => current.data?.registry_unavailable ? {
+          setState((current) => (current.data?.registry_unavailable || current.data?.location_only) ? {
             ...current, loading: false, detailsLoading: false, retrying: false, error: "",
             partialRetry: { key: requestKey, attempt },
           } : { loading: false, error: t("cadastru.serviceUnavailable"), data: addressData,
@@ -940,7 +941,7 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
     transportState.key === nearbyKey && !transportState.loading &&
     (!reportsAvailable || (reportsState.key === nearbyKey && !reportsState.loading))
   );
-  const marketReady = Boolean(state.data && !state.loading && !state.detailsLoading && !state.retrying && secondarySettled);
+  const marketReady = !locationOnly && Boolean(state.data && !state.loading && !state.detailsLoading && !state.retrying && secondarySettled);
 
   useEffect(() => {
     if (!marketReady || loadedMarketKey.current === marketKey) return;
@@ -1069,7 +1070,7 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
     detailsLoading={Boolean(state.detailsLoading && state.data)}
   />;
 
-  const showShareAction = !isLockedPreview && Boolean(isAuthenticated || shareSlug);
+  const showShareAction = !locationOnly && !isLockedPreview && Boolean(isAuthenticated || shareSlug);
   const showPdfAction = pdfAccess?.allowed && pdfAccess.body === pdfCheckBody && pdfAccess.token === pdfAccessToken;
   const hasSecondaryActions = showPdfAction || showShareAction;
   const reportReady = !authLoading && marketReady && marketState.key === marketKey;
@@ -1326,7 +1327,7 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
               </button>
             )}
           </CadastruListingsCard>
-          {!shareSlug && !state.loading && !isLockedPreview && !state.data?.registry_unavailable && (
+          {!shareSlug && !state.loading && !isLockedPreview && !locationOnly && !state.data?.registry_unavailable && (
             <ResultReviewCard usageId={state.data?.review_usage_id} />
           )}
           {state.data && (

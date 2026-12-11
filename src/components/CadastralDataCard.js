@@ -26,6 +26,46 @@ export default function CadastralDataCard({
 
   if (!cadastral) return null;
 
+  const retryButton = onRegistryRetry ? (
+    <button type="button" disabled={registryRetrying} onClick={onRegistryRetry}
+      className="mt-2 cursor-pointer font-semibold underline disabled:cursor-wait disabled:opacity-60">
+      {t(registryRetrying ? "cadastru.registryRetrying" : "cadastru.retrySearch")}
+    </button>
+  ) : null;
+
+  if (cadastral.location_only) return (
+    <section className={`${className} mx-auto max-w-xl space-y-4 rounded-2xl border border-sky-200 bg-white p-5 shadow-sm sm:p-7`} role="status">
+      <div className="flex items-start gap-3 rounded-xl bg-sky-50 p-3 sm:p-4">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-800" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-5">
+            <path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z" />
+            <circle cx="12" cy="10" r="2.5" />
+          </svg>
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold text-sky-900">{t("cadastru.approximateLocationFound")}</h2>
+          <p className="mt-1 text-xl font-bold leading-snug text-gray-950 [overflow-wrap:anywhere] sm:text-2xl">{cadastral.approximate_location}</p>
+        </div>
+      </div>
+      {cadastral.cadastral_number && (
+        <dl className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
+          <dt className="text-gray-600">{t("cadastru.numberLabel")}</dt>
+          <dd className="font-mono font-semibold text-gray-900">{cadastral.cadastral_number}</dd>
+        </dl>
+      )}
+      <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 size-5 shrink-0 text-amber-700" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5m0-8h.01" />
+        </svg>
+        <div className="min-w-0">
+          <p className="font-medium">{t("cadastru.locationOnlyDescription")}</p>
+          {retryButton}
+        </div>
+      </div>
+    </section>
+  );
+
   const { displayAddress, unitTitle, apartmentRows, buildingRows, lands, buildings: addressBuildings } =
     cadastruPropertyDetails(cadastral, { lang, t, locked: locked || cadastral.locked_sections?.cadastru_details === true });
   const hasAddressProperties = lands.length > 0 || addressBuildings.length > 0;
@@ -165,6 +205,9 @@ export default function CadastralDataCard({
         )}
 
         {displayAddress && <p className="text-base text-gray-600">{displayAddress}</p>}
+        {cadastral.approximate_location && (
+          <p className="text-sm text-gray-600">{t("cadastru.approximateLocation", { location: cadastral.approximate_location })}</p>
+        )}
 
         {!cadastral.cadastral_number && showCompactRevealButton && (
           <div className={`flex justify-center ${desktopRevealButtonLabel ? "lg:hidden" : ""}`}>
@@ -223,10 +266,7 @@ export default function CadastralDataCard({
         {registryRetryAvailable ? (
           <div role="status" className="mt-4 rounded-xl bg-sky-50 p-4 text-sm text-sky-950">
             <p>{t("cadastru.registryUnavailablePartial")}</p>
-            {onRegistryRetry ? <button type="button" disabled={registryRetrying}
-              onClick={onRegistryRetry} className="mt-2 cursor-pointer font-semibold underline disabled:cursor-wait disabled:opacity-60">
-              {t(registryRetrying ? "cadastru.registryRetrying" : "cadastru.retrySearch")}
-            </button> : null}
+            {retryButton}
           </div>
         ) : null}
         <CadastruFreshnessNote freshness={cadastral.data_freshness} />

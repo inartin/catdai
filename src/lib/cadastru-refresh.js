@@ -7,7 +7,7 @@ const RETRY_SECONDS = 5 * 60;
 const pending = new Map();
 
 export async function isUsableCadastruRefresh(previous, next) {
-  if (!next || typeof next !== "object" || next.incomplete || next.registry_unavailable || next.cache?.stale) return false;
+  if (!next || typeof next !== "object" || next.incomplete || next.location_only || next.registry_unavailable || next.cache?.stale) return false;
   const digits = value => String(value || "").replace(/\D/g, "");
   if (previous.cadastral_number && digits(next.cadastral_number) !== digits(previous.cadastral_number)) return false;
   const retains = (old, fresh, fallback) => !old || Object.entries(old).every(([key, value]) =>

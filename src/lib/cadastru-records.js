@@ -5,6 +5,7 @@ import { shouldPersistRuntimeData } from "@/lib/runtime-persistence";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { CONSTRUCTION_CADASTRAL_RE, matchDistrict } from "@/lib/validation";
 import { resolveCadastruSupportedCity, resolveCadastruCityFromAddress } from "@/lib/cadastru-supported-cities";
+import { hasEserviciiAddressSource } from "@/lib/cadastru-eservicii-location";
 import { cadastruPayloadExpiresAt, cadastruExpiresAt, isFreshCadastru, cleanCadastruPayload, readCadastruCache, writeCadastruCache, withCadastruFreshness } from "@/lib/cadastru-cache";
 import { apartmentBuildingNumber, isApartmentBlock, storeSharedBuilding, getSharedBuilding, composeBuildingEntry } from "@/lib/cadastru-buildings";
 import { validMapGeometry } from "@/lib/cadastru-map";
@@ -505,8 +506,7 @@ function parcelPropertyKey(number) {
   return match ? `${match[1]}.${Number(match[2])}${match[3] || ""}` : null;
 }
 
-function mergeConstructionOutage(payload, saved) {
-  const parcel = parcelPropertyKey(payload.cadastral_number)?.slice(0, -3);
+function mergeParcelOutage(payload, saved, parcel) {
   const merge = (previous, fresh, belongs) => {
     const properties = new Map();
     for (const property of [...(previous || []), ...(fresh || [])]) {
@@ -546,14 +546,19 @@ export async function persistCadastruRecord(payload, options = {}) {
     const existing = await findRecordByNumber(payload?.cadastral_number || options.cadastralNumber);
     let savedSourceDate;
     if (payload?.registry_unavailable && existing) {
-      const expandsConstruction = CONSTRUCTION_CADASTRAL_RE.test(payload.cadastral_number)
-        && payload.lands?.length
+      const isConstruction = CONSTRUCTION_CADASTRAL_RE.test(payload.cadastral_number);
+      const propertyKey = parcelPropertyKey(payload.cadastral_number);
+      const parcel = isConstruction ? propertyKey?.slice(0, -3) : propertyKey;
+      const expandsConstruction = isConstruction && payload.lands?.length
         && (existing.shared_building_number || !existing.raw_payload?.lands?.length
           || existing.raw_payload.registry_unavailable);
-      if (expandsConstruction) {
+      const expandsPortalParcel = !isConstruction && parcel && hasEserviciiAddressSource(existing.raw_payload)
+        && !existing.raw_payload?.lands?.length
+        && payload.lands?.some((land) => parcelPropertyKey(land.cadastral_number) === parcel);
+      if (expandsConstruction || expandsPortalParcel) {
         const saved = await composeBuildingEntry(recordEntry(existing));
-        payload = mergeConstructionOutage(payload, saved.payload);
-        savedSourceDate = saved.fetchedAt;
+        payload = mergeParcelOutage(payload, saved.payload, parcel);
+        if (expandsConstruction) savedSourceDate = saved.fetchedAt;
       } else if (!existing.raw_payload?.registry_unavailable) {
         // Keep the richer result and its original source dates.
         return (await composeBuildingEntry(recordEntry(existing))).payload;

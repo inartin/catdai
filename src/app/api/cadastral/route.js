@@ -9,6 +9,7 @@ import { buildCadastruPreviewPayload } from "@/lib/cadastru-preview";
 import { logCadastruSearchEvent } from "@/lib/cadastru-search-events";
 import { hasCadastruPropertyResults } from "@/lib/cadastru-result-categories";
 import { cadastruReportBlockedByRegistry } from "@/lib/cadastru-property-details";
+import { hasEserviciiAddressSource, normalizeEserviciiLocation } from "@/lib/cadastru-eservicii-location";
 import { getCadastruRecordByNumber, persistCadastruRecord } from "@/lib/cadastru-records";
 import { getBuildingFallback } from "@/lib/cadastru-buildings";
 import { resolveAccessTier } from "@/lib/access-tier";
@@ -347,6 +348,7 @@ function resolveSearchContext(body) {
 }
 
 function normalizeCadastralPayload(payload, cadastralNumber, accessTier) {
+  payload = normalizeEserviciiLocation(payload);
   return {
     ...payload,
     cadastral_number: payload?.cadastral_number || cadastralNumber,
@@ -508,6 +510,17 @@ async function handlePost(request) {
     });
   };
   const respondWithCadastralPayload = async (payload, options = {}) => {
+    if (payload.location_only) {
+      await recordCadastruSearch(payload, "no_data", options.cached ? "cache" : null);
+      return NextResponse.json({
+        status: "success",
+        partial: true,
+        location_only: true,
+        approximate_location: payload.approximate_location,
+        ...(!maskPreviewCadastralNumber ? { cadastral_number: payload.cadastral_number } : {}),
+      }, { headers: { "X-RateLimit-Remaining": String(remaining) } });
+    }
+
     let savedCity = options.savedCity;
     // Save the unmasked official response even when the viewer has no credit.
     if (options.officialFetch) {
@@ -595,9 +608,13 @@ async function handlePost(request) {
     );
   };
 
-  // Older construction snapshots can lack the parcel or contain only a shared building.
+  // Old construction snapshots and portal results may need their parcel recovered.
   const needsConstructionParcel = stored && CONSTRUCTION_CADASTRAL_RE.test(trimmed)
     && (stored.buildingNumber || !stored.payload.lands?.length);
+  const needsPortalParcel = stored && /^\d{7}\.\d{1,4}$/.test(trimmed) && hasEserviciiAddressSource(stored.payload)
+    && !stored.payload.location_only && !stored.payload.lands?.length
+    && (!stored.payload.portal_evaluation_attempted || cadastruNeedsRefresh(stored));
+  const needsParcel = needsConstructionParcel || needsPortalParcel;
   const respondWithStored = () => {
     lookupSource = stored.lookupSource;
     return respondWithCadastralPayload(
@@ -606,7 +623,7 @@ async function handlePost(request) {
         savedCity: stored.city }
     );
   };
-  if (stored && !needsConstructionParcel) {
+  if (stored && !needsParcel) {
     if (cadastruNeedsRefresh(stored)) scheduleCadastruNumberRefresh(stored);
     return respondWithStored();
   }
@@ -629,7 +646,7 @@ async function handlePost(request) {
     );
   } catch (error) {
     if (!skipCache && ![400, 401, 403, 422].includes(error?.status)) {
-      if (needsConstructionParcel && error?.status !== 404) return respondWithStored();
+      if (needsParcel && error?.status !== 404) return respondWithStored();
       const stale = await getCadastruRecordByNumber(trimmed, { requireDetailPayload: true, allowExpired: true });
       if (stale?.buildingNumber) {
         lookupSource = stale.lookupSource;

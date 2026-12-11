@@ -30,6 +30,7 @@ export function cadastruDisplayAddress(cadastral) {
 }
 
 export function cadastruReportBlockedByRegistry(payload) {
+  if (payload?.location_only) return true;
   if (!payload?.registry_unavailable) return false;
   // A verified property with a sourced address or assessed value still has
   // report data when other registry requests fail. Bare map recovery waits.

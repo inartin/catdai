@@ -37,7 +37,7 @@ function maskObjectFields(source, visibleFields = [], options = {}) {
 function maskPropertyCollection(items, displayAddress, { construction = false, numberLookup = false } = {}) {
   if (!Array.isArray(items)) return [];
   return items.map((item) => {
-    const visibleFields = ["map_location", "map_geometry"];
+    const visibleFields = ["map_location", "map_geometry", "association_name"];
     if (numberLookup || item?.address === displayAddress) visibleFields.push("address");
     const masked = maskObjectFields(item, visibleFields, { preserveAreaUnits: true });
     if (construction && hasDuplicateFootprintArea(item)) delete masked.area_m2;
@@ -89,10 +89,10 @@ export function buildCadastruPreviewPayload(payload, reason = "no_credit", optio
     map_location: payload?.map_location || null,
     map_geometry: payload?.map_geometry || null,
     apartment: {
-      ...maskObjectFields(apartment, ["address", "floor", "map_location"], { preserveAreaUnits: true }),
+      ...maskObjectFields(apartment, ["address", "floor", "map_location", "association_name"], { preserveAreaUnits: true }),
       ...(isCadastruNonResidential(apartment) ? { unit_kind: "non_residential" } : {}),
     },
-    building: maskObjectFields(building, ["address", "classifier", "map_location", "map_geometry"], { preserveAreaUnits: true }),
+    building: maskObjectFields(building, ["address", "classifier", "map_location", "map_geometry", "association_name"], { preserveAreaUnits: true }),
     lands: maskPropertyCollection(payload?.lands, displayAddress, { numberLookup }),
     buildings: maskPropertyCollection(payload?.buildings, displayAddress, { construction: true, numberLookup }),
     location: maskObjectFields(payload?.location || {}, ["display_name", "road", "house_number", "suburb", "city", "postcode"]),

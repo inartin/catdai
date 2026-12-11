@@ -15,7 +15,7 @@ const BuildingSketch = dynamic(() => import("./CadastruBuildingSketch").catch(()
     return <p className="text-sm text-gray-600">{unavailableLabel}</p>;
   }), { ssr: false });
 
-export default function CadastruParcelMap({ location, cadastral, fallbackUrl, fallback, footprintSketchLabel }) {
+export default function CadastruParcelMap({ location, cadastral, fallbackUrl, fallback, footprintSketchLabel, showConstructionLabels = true }) {
   const { t, lang } = useTranslation();
   const container = useRef(null);
   const modelInteractionRef = useRef(null);
@@ -30,7 +30,7 @@ export default function CadastruParcelMap({ location, cadastral, fallbackUrl, fa
   const mode = show3D && sketch ? "3d" : style;
   const modes = [["satelite", t("cadastru.mapSatellite")], ["map", t("cadastru.mapStreet")]];
   if (sketch && !failed) modes.push(["3d", "3D"]);
-  const geometry = JSON.stringify(cadastruMapFeatures(cadastral));
+  const geometry = JSON.stringify(cadastruMapFeatures(cadastral, { includeConstructionLabels: showConstructionLabels }));
   const latitude = location.latitude;
   const longitude = location.longitude;
   const hasBoundaries = JSON.parse(geometry).features.length > 0;
@@ -49,7 +49,7 @@ export default function CadastruParcelMap({ location, cadastral, fallbackUrl, fa
       map = new gl.Map({
         container: container.current,
         style: "/api/cadastru/map/styles/satelite/style.json",
-        center: [longitude, latitude], zoom: 17, maxZoom: 21,
+        center: [longitude, latitude], zoom: 17.5, maxZoom: 21,
         // Split-tile caches can retain satellite-only layers across a style
         // switch. Keep complete source tiles so street buildings render at once.
         zoomLevelsToOverscale: undefined,
@@ -74,6 +74,10 @@ export default function CadastruParcelMap({ location, cadastral, fallbackUrl, fa
           paint: { "fill-color": color, "fill-opacity": 0.15 } });
         map.addLayer({ id: "cadastru-outline", type: "line", source: "cadastru-properties",
           paint: { "line-color": color, "line-width": BOUNDARY_WIDTH } });
+          map.addLayer({ id: "cadastru-construction-labels", type: "symbol", source: "cadastru-properties",
+            filter: ["has", "label"],
+            layout: { "text-field": ["get", "label"], "text-font": ["Open Sans Regular"], "text-size": 14 },
+            paint: { "text-color": "#fff", "text-halo-color": "#17231f", "text-halo-width": 1.5 } });
         if (!fitted) {
           const bounds = new gl.LngLatBounds();
           for (const feature of features.features) {
@@ -81,7 +85,7 @@ export default function CadastruParcelMap({ location, cadastral, fallbackUrl, fa
             for (const polygon of polygons) for (const ring of polygon) for (const point of ring) bounds.extend(point.slice(0, 2));
           }
           const camera = map.cameraForBounds(bounds, { padding: 48, maxZoom: 18 });
-          if (camera) map.jumpTo({ ...camera, zoom: camera.zoom - 1 });
+          if (camera) map.jumpTo({ ...camera, zoom: camera.zoom - 0.5 });
           fitted = true;
         }
       });

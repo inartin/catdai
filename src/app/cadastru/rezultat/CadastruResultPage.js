@@ -481,7 +481,8 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
     /> : null;
   const map = protectedMap || (mapUrl && (
     <CadastruResultMapCard location={mapLocation}>
-      <CadastruParcelMap location={mapLocation} cadastral={state.data} fallbackUrl={mapUrl} />
+      <CadastruParcelMap location={mapLocation} cadastral={state.data} fallbackUrl={mapUrl}
+        showConstructionLabels={!hasApartmentNumber(state.data)} />
     </CadastruResultMapCard>
   ));
   const nearbySearchAvailable = Boolean(nearbyAddress || validateCadastralNumber(nearbyNumber).valid);

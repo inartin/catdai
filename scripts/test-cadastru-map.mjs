@@ -28,6 +28,19 @@ assert.deepEqual(cadastruMapFeatures({ map_geometry: polygon, buildings: [{ map_
 assert.equal(cadastruMapFeatures({ lands: [{ map_geometry: "||||" }] }).features.length, 0);
 assert.equal(cadastruMapFeatures({ lands: {}, buildings: "invalid" }).features.length, 0);
 
+const labelOptions = { includeConstructionLabels: true };
+const numberedConstruction = { cadastral_number: "5516110.0453.03", map_geometry: polygon };
+assert.deepEqual(cadastruMapFeatures({ buildings: [numberedConstruction] }).features[0].properties, { kind: "building" });
+assert.deepEqual(cadastruMapFeatures({
+  lands: [{ cadastral_number: "5516110.0453", map_geometry: multipolygon }],
+  buildings: [numberedConstruction],
+}, labelOptions).features.map(({ properties }) => properties), [{ kind: "land" }, { kind: "building", label: ".03" }]);
+assert.deepEqual(cadastruMapFeatures({ buildings: [{ ...numberedConstruction, cadastral_number: "55161100453.01.103" }] }, labelOptions)
+  .features[0].properties, { kind: "building" });
+assert.deepEqual(cadastruMapFeatures({
+  building_cadastral_number: "55161100453.02", buildings: [{ map_geometry: polygon }], building: { map_geometry: polygon },
+}, labelOptions).features.map(({ properties }) => properties), [{ kind: "building", label: ".02" }]);
+
 for (const parts of [["styles", "satelite", "style.json"], ["styles", "osm-bright", "sprite@2x.png"],
   ["fonts", "Open Sans Regular,Arial Unicode MS Regular", "0-255.pbf"], ["data", "v3.json"], ["data", "v3", "18", "152110", "92000.pbf"]]) {
   assert(mapmdResourceUrl(parts)?.startsWith("https://map.md/api/tiles/"));

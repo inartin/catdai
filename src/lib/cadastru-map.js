@@ -1,18 +1,28 @@
-export function cadastruMapFeatures(cadastral) {
+import { CONSTRUCTION_CADASTRAL_RE } from "./validation.js";
+
+export function cadastruMapFeatures(cadastral, { includeConstructionLabels = false } = {}) {
   const features = [];
-  const seen = new Set();
-  const add = (property, kind) => {
+  const seen = new Map();
+  const add = (property, kind, fallbackNumber) => {
     const geometry = property?.map_geometry;
     if (!validMapGeometry(geometry)) return;
+    // Keep the final dot and two digits of the construction number.
+    const number = String(property.cadastral_number || fallbackNumber || "");
+    const label = includeConstructionLabels && kind === "building" && CONSTRUCTION_CADASTRAL_RE.test(number)
+      ? number.slice(-3) : undefined;
     const key = JSON.stringify(geometry);
-    if (seen.has(key)) return;
-    seen.add(key);
-    // Do not copy registry fields into the public map layer or its tooltips.
-    features.push({ type: "Feature", properties: { kind }, geometry });
+    const existing = seen.get(key);
+    if (existing) {
+      if (label && existing.properties.kind === "building") existing.properties.label ??= label;
+      return;
+    }
+    const feature = { type: "Feature", properties: label ? { kind, label } : { kind }, geometry };
+    seen.set(key, feature);
+    features.push(feature);
   };
   for (const property of Array.isArray(cadastral?.lands) ? cadastral.lands : []) add(property, "land");
   for (const property of Array.isArray(cadastral?.buildings) ? cadastral.buildings : []) add(property, "building");
-  add(cadastral?.building, "building");
+  add(cadastral?.building, "building", includeConstructionLabels ? mapBuildingNumber(cadastral) : null);
   // Number records can repeat a building footprint at the top level.
   add(cadastral, "land");
   return { type: "FeatureCollection", features };
@@ -44,10 +54,14 @@ export function localBuildingFootprint(geometry) {
   return { type: geometry.type, coordinates: geometry.type === "Polygon" ? shape[0] : shape };
 }
 
+function mapBuildingNumber(cadastral) {
+  return cadastral?.building_cadastral_number
+    || String(cadastral?.cadastral_number ?? "").match(/^(\d{7}\.\d{1,4}\.\d{2})(?:\.\d{3,4})?$/)?.[1];
+}
+
 export function cadastruMapBuildingSketch(cadastral, { allowFootprintSketch = false } = {}) {
   const buildings = Array.isArray(cadastral?.buildings) ? cadastral.buildings : [];
-  const number = cadastral?.building_cadastral_number
-    || String(cadastral?.cadastral_number ?? "").match(/^(\d{7}\.\d{1,4}\.\d{2})(?:\.\d{3,4})?$/)?.[1];
+  const number = mapBuildingNumber(cadastral);
   const listedBuilding = number ? buildings.find(property => property?.cadastral_number === number)
     : buildings.length === 1 ? buildings[0] : null;
   const building = cadastral?.building;

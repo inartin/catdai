@@ -83,6 +83,7 @@ function sharedMapData(payload) {
   delete details.map_geometry_checked_at;
   const geometry = validMapGeometry(details.map_geometry) ? details.map_geometry : registry?.map_geometry;
   return { location, registry, details: { ...details,
+    ...(!details.association_name && registry?.association_name ? { association_name: registry.association_name } : {}),
     ...(validMapGeometry(geometry) ? { map_geometry: geometry } : {}),
   }, lands: Array.isArray(lands) ? lands.filter(land => validMapGeometry(land?.map_geometry)) : [] };
 }

@@ -197,9 +197,11 @@ assert.equal(mappedApartment.building.map_geometry_checked_at, undefined, "colle
 const mappedAddress = (await records.getCadastruRecordByAddress(building.address, { allowExpired: true })).payload;
 assert.deepEqual(clone(mappedAddress.buildings[0].map_geometry), footprint, "aggregate references include canonical geometry");
 assert.deepEqual(clone(mappedAddress.lands), [parcel]);
-await buildings.storeSharedBuilding(secondParent, { registry: { map_geometry: footprint } });
-assert.deepEqual(clone((await buildings.getBuildingFallback({ number: `${secondParent}.099` })).building.map_geometry), footprint,
+await buildings.storeSharedBuilding(secondParent, { registry: { map_geometry: footprint, association_name: "Test association" } });
+const registryFallback = await buildings.getBuildingFallback({ number: `${secondParent}.099` });
+assert.deepEqual(clone(registryFallback.building.map_geometry), footprint,
   "older registry-only footprints remain available to apartment results");
+assert.equal(registryFallback.building.association_name, "Test association");
 // Regional parcels retain their official width in shared building reads/writes.
 const regionalMigration=await fs.readFile('supabase/migrations/20261031174629_collector_nationwide_user_seeds.sql','utf8');
 await db.exec(regionalMigration.slice(regionalMigration.indexOf('alter table public.cadastru_buildings drop constraint'),regionalMigration.indexOf('-- Retain the installed')));

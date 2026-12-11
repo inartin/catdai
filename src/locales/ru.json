@@ -314,6 +314,7 @@
   "form.cadastralRoomUsage": "Использование помещения",
   "form.cadastralUseMode": "Режим использования",
   "form.cadastralBoundaryType": "Тип границ",
+  "form.cadastralAssociationName": "Название садоводческого товарищества",
   "form.cadastralLandUse": "Использование земли",
   "form.cadastralLandSlope": "Уклон",
   "form.cadastralSoilQuality": "Бонитет почвы (балло-гектары)",

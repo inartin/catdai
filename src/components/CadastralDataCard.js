@@ -86,17 +86,7 @@ export default function CadastralDataCard({
       cadastral.apartment?.notes ||
       cadastral.apartment?.restrictions
   );
-  const hasBuildingDetails = Boolean(
-    cadastral.building?.classifier ||
-      cadastral.building?.total_floors ||
-      cadastral.building?.condition ||
-      cadastral.building?.construction_year ||
-      cadastral.building?.wall_material ||
-      cadastral.building?.water ||
-      cadastral.building?.sewage ||
-      cadastral.building?.gas ||
-      cadastral.building?.electricity
-  );
+  const hasBuildingDetails = buildingRows.some(([, , value]) => Boolean(value));
   // Optional registry enrichment can fail after the property was found.
   // An echoed search number alone does not establish a usable result.
   const hasPropertyResult = lands.some((property) => property?.cadastral_number)
@@ -127,7 +117,8 @@ export default function CadastralDataCard({
   const isCadastralNumberLocked = hasLockedDetails && cadastral.locked_sections?.cadastral_number === true;
   const isVisibleLockedField = (section, field) => (
     (section === "apartment" && field === "floor") ||
-    (section === "building" && field === "classifier")
+    (section === "building" && field === "classifier") ||
+    field === "association_name"
   );
   const lockedValueClass = `select-none blur-sm${onLockedClick ? " cursor-pointer" : ""}`;
   const lockedActionProps = onLockedClick ? {

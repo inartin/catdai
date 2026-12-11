@@ -167,6 +167,7 @@ export default function CadastruExamplePage({ type, lang }) {
                 <CadastruResultMapCard location={snapshot.location} cardFooter={cardHint(`map.${type}`)}>
                   <CadastruParcelMap location={snapshot.location} cadastral={snapshot.cadastral}
                     footprintSketchLabel={copy.footprintSketchLabel}
+                    showConstructionLabels={type !== "apartment"}
                     fallback={<CadastruExampleMap address={copy.address} imageName={mapImageName} fitOnMobile={type === "apartment"} />} />
                 </CadastruResultMapCard>
               </CadastralDataCard>

@@ -48,6 +48,13 @@ export function hasDuplicateFootprintArea(property) {
 
 export function cadastruPropertyDetails(cadastral, { lang, t, locked = false }) {
   const unit = cadastral.apartment;
+  const parcels = Array.isArray(cadastral.lands) ? cadastral.lands : [];
+  const displayedAssociations = new Set(parcels.map((parcel) => parcel?.association_name));
+  const constructionAssociation = (name) => {
+    if (!name || displayedAssociations.has(name)) return null;
+    displayedAssociations.add(name);
+    return name;
+  };
   const nonResidential = isCadastruNonResidential(unit);
   const usageInTitle = nonResidential && !locked && unit.room_usage;
   const unitTitle = nonResidential
@@ -85,6 +92,8 @@ export function cadastruPropertyDetails(cadastral, { lang, t, locked = false }) 
       ["area", t("form.cadastralArea"), property?.area],
       ["area_m2", t("form.cadastralAreaM2"), !locked && kind === "construction" && hasDuplicateFootprintArea(property)
         ? null : formatSquareMeters(property?.area_m2)],
+      ["association_name", t("form.cadastralAssociationName"), kind === "land"
+        ? property?.association_name : constructionAssociation(property?.association_name)],
       ["object_type", t("form.cadastralObjectType"), property?.object_type],
       ["type", t("form.cadastralType"), property?.type],
       ["destination", t("form.cadastralDestination"), property?.destination],
@@ -145,6 +154,8 @@ export function cadastruPropertyDetails(cadastral, { lang, t, locked = false }) 
       ["restrictions", t("form.cadastralRestrictions"), property?.restrictions],
     ],
   });
+  const constructions = Array.isArray(cadastral.buildings) ? cadastral.buildings : [];
+  const buildings = constructions.map((item) => propertyRows(item, "construction"));
   return {
     displayAddress,
     unitTitle,
@@ -168,6 +179,8 @@ export function cadastruPropertyDetails(cadastral, { lang, t, locked = false }) 
       ["restrictions", t("form.cadastralRestrictions"), cadastral.apartment?.restrictions],
     ],
     buildingRows: [
+      ["association_name", t("form.cadastralAssociationName"),
+        constructionAssociation(cadastral.building?.association_name || unit?.association_name)],
       ["classifier", t("form.cadastralClassifier"), cadastral.building?.classifier],
       ["total_floors", t("form.cadastralTotalFloors"), cadastral.building?.total_floors],
       ["condition", t("form.cadastralCondition"), cadastral.building?.condition],
@@ -178,7 +191,7 @@ export function cadastruPropertyDetails(cadastral, { lang, t, locked = false }) 
       ["gas", t("form.cadastralGas"), cadastral.building?.gas],
       ["electricity", t("form.cadastralElectricity"), cadastral.building?.electricity],
     ],
-    lands: (Array.isArray(cadastral.lands) ? cadastral.lands : []).map((item) => propertyRows(item, "land")),
-    buildings: (Array.isArray(cadastral.buildings) ? cadastral.buildings : []).map((item) => propertyRows(item, "construction")),
+    lands: parcels.map((item) => propertyRows(item, "land")),
+    buildings,
   };
 }

@@ -211,6 +211,49 @@ assertPaidAndBlurred(gardenDetails.lands[0].rows, lockedGardenDetails.lands[0].r
   "distance_to_locality_edge_m", "distance_to_paved_road_m", "distance_to_water_source_m",
 ], lockedGardenHtml);
 
+const orchardParcel = {
+  cadastral_number: "5516110.453",
+  lands: [{ cadastral_number: "5516110.453", association_name: "Ialvila" }],
+  buildings: [{
+    cadastral_number: "5516110.453.01", association_name: "Ialvila", building_use: "Utilizare sezonieră",
+    heating: "Sobe", wall_material: "piatra de calcar (cotelet)", roof_material: "ardezie (foi din asbociment)",
+  }, { cadastral_number: "5516110.453.02", association_name: "Ialvila" }],
+};
+const orchardHtml = renderToStaticMarkup(React.createElement(card, { cadastral: orchardParcel }));
+const orchardDetails = cadastruPropertyDetails(orchardParcel, { lang: "en", t });
+const visibleAssociation = /Gardening association name<\/span><span(?![^>]*blur-sm)[^>]*>Ialvila<\/span>/g;
+assert.equal((orchardHtml.match(visibleAssociation) || []).length, 1);
+assert.equal(orchardDetails.lands[0].rows.find(([field]) => field === "association_name")[2], "Ialvila");
+assert(orchardDetails.buildings.every(({ rows }) => !rows.find(([field]) => field === "association_name")[2]));
+const orchardTechnicalFields = ["building_use", "heating", "wall_material", "roof_material"];
+for (const field of orchardTechnicalFields) assert(orchardHtml.includes(orchardParcel.buildings[0][field]));
+for (const options of [{ numberLookup: true }, { maskCadastralNumber: true }]) {
+  const orchardPreview = buildCadastruPreviewPayload(orchardParcel, "no_credit", options);
+  const lockedOrchardHtml = renderToStaticMarkup(React.createElement(card, { cadastral: orchardPreview }));
+  const lockedOrchardDetails = cadastruPropertyDetails(orchardPreview, { lang: "en", t, locked: true });
+  assert.equal(orchardPreview.lands[0].association_name, "Ialvila");
+  assert.equal(orchardPreview.buildings[0].association_name, "Ialvila");
+  assert.equal((lockedOrchardHtml.match(visibleAssociation) || []).length, 1);
+  assertPaidAndBlurred(orchardDetails.buildings[0].rows, lockedOrchardDetails.buildings[0].rows,
+    orchardTechnicalFields, lockedOrchardHtml);
+}
+
+const constructionsOnly = { ...orchardParcel, lands: [] };
+const constructionsOnlyHtml = renderToStaticMarkup(React.createElement(card, { cadastral: constructionsOnly }));
+assert.equal((constructionsOnlyHtml.match(visibleAssociation) || []).length, 1);
+for (const section of ["building", "apartment"]) {
+  const apartment = {
+    cadastral_number: "5516110.453.01.001", apartment: { area_m2: "42" },
+  };
+  apartment[section] = { ...apartment[section], association_name: "Ialvila" };
+  for (const cadastral of [apartment, buildCadastruPreviewPayload(apartment)]) {
+    const html = renderToStaticMarkup(React.createElement(card, { cadastral }));
+    assert.equal((html.match(visibleAssociation) || []).length, 1);
+    const details = cadastruPropertyDetails(cadastral, { lang: "en", t });
+    assert.equal(details.buildingRows.find(([field]) => field === "association_name")[2], "Ialvila");
+  }
+}
+
 const localityOnlyParcel = { cadastral_number: "3153208.081",
   lands: [{ cadastral_number: "3153208.081", area: "0.14 ha" }] };
 const localityOnlyPreview = buildCadastruPreviewPayload(localityOnlyParcel, "no_credit", { numberLookup: true, savedCity: "Stăuceni" });

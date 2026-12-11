@@ -447,6 +447,7 @@
   "form.cadastralRoomUsage": "Unit use",
   "form.cadastralUseMode": "Land use",
   "form.cadastralBoundaryType": "Boundary type",
+  "form.cadastralAssociationName": "Gardening association name",
   "form.cadastralLandUse": "Land use",
   "form.cadastralLandSlope": "Slope",
   "form.cadastralSoilQuality": "Soil quality (grade-hectares)",

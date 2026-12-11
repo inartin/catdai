@@ -618,7 +618,7 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
             const confirmationRequired = response.status === 422 && failure?.error === "address_confirmation_required";
             const addressCorrections = confirmationRequired && Array.isArray(failure.address_suggestions)
               ? failure.address_suggestions.filter((value) => {
-                if (!value || value.road_type !== body.road_type || typeof value.street !== "string"
+                if (!value || !roadTypes.some(({ value: type }) => type === value.road_type) || typeof value.street !== "string"
                   || value.street.length > STREET_MAX_LENGTH || typeof value.house_number !== "string"
                   || !HOUSE_NUMBER_PATTERN.test(value.house_number)) return false;
                 const withoutApartment = body.apartment_number && value.city === body.city
@@ -630,6 +630,9 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
                   ? typeof value.apartment_number === "string" && isApartmentNumber(value.apartment_number)
                     && normalizeApartmentNumber(value.apartment_number) === normalizeApartmentNumber(body.apartment_number)
                   : !value.apartment_number;
+                if (value.road_type !== body.road_type) {
+                  return value.city === body.city && value.house_number === body.house_number && sameApartment;
+                }
                 return withoutApartment || (alternativeAddress && sameApartment);
               }).slice(0, 3)
               : failure?.error === "address_fields_conflict" && Array.isArray(failure.corrections)
@@ -657,6 +660,7 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
               requestedCity: body.city,
               requestedApartmentNumber: body.apartment_number || "",
               requestedStreet: body.street,
+              requestedRoadType: body.road_type,
               requestedRoad: t(roadTypes.find(({ value }) => value === body.road_type)?.fullLabel),
               suggestionRecoveryToken: failure?.suggestion_recovery_token || null,
               confirmationRequired,
@@ -980,10 +984,15 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
 
   const suggestionChoices = [
     ...(state.addressCorrections || []).map((correction) => ({
-      key: `address:${correction.city}:${correction.street}:${correction.house_number}`,
+      key: `address:${correction.city}:${correction.road_type}:${correction.street}:${correction.house_number}`,
       value: correction,
       label: state.confirmationRequired && correction.city !== state.requestedCity
         ? t("cadastru.searchSuggestedLocality", { city: correction.city, street: correction.street, house: correction.house_number })
+        : state.confirmationRequired && state.requestedRoadType && correction.road_type !== state.requestedRoadType
+        ? t("cadastru.useRoadTypeSuggestion", {
+          road: t(roadTypes.find(({ value }) => value === correction.road_type).fullLabel),
+          street: `${correction.street} ${correction.house_number}`,
+        })
         : state.confirmationRequired && state.requestedApartmentNumber && !correction.apartment_number
         ? t("cadastru.searchWithoutApartment")
         : state.confirmationRequired ? t("cadastru.searchSuggestedHouse", { house: correction.house_number })

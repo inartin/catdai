@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
 import crypto from 'node:crypto';
+import { isApartmentNumber, normalizeApartmentNumber } from '../src/lib/cadastru-apartment-number.js';
+import { isCadastruNonResidential } from '../src/lib/cadastru-property-details.js';
+import { CONSTRUCTION_CADASTRAL_RE } from '../src/lib/validation.js';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { transform, loadBindings } = require('next/dist/build/swc');
@@ -63,7 +66,9 @@ async function harness(file, path, stored = {}, lang = 'ro') {
     '@/context/LanguageContext': { useTranslation: () => ({ lang, t: (key, params = {}) => Object.entries(params).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), translations[lang][key] || key) }) },
     '@/context/AuthContext': { useAuth: () => ({ isAuthenticated: Boolean(authSession), loading: false,
       session: authSession, clearAuthError: noop }) },
-    '@/lib/validation': { matchCity: () => null, validateCadastralNumber: (value) => ({ valid: value === number }) },
+    '@/lib/cadastru-apartment-number': { isApartmentNumber, normalizeApartmentNumber },
+    '@/lib/cadastru-property-details': { isCadastruNonResidential },
+    '@/lib/validation': { CONSTRUCTION_CADASTRAL_RE, matchCity: () => null, validateCadastralNumber: (value) => ({ valid: value === number }) },
     '@/lib/cadastru-favorites': { getCadastruFavoritePath: () => null, getSavedCadastruAddress: () => null },
     '@/lib/cadastru-valuation-handoff': { resolveValuationDistrict: () => null,
       buildFullAccessAddressResultParams: (data) => new URLSearchParams({ source: 'address', cadastral_number: data.cadastral_number }) },
@@ -175,3 +180,23 @@ for (const lang of ['ro', 'ru', 'en']) {
   assert(!walk(tree).some(n => n.type === 'button' && ('data-cadastru-building-attempt' in n.props || 'data-cadastru-suggestion' in n.props)));
 }
 console.log('Verified alternatives retain their distinct copy, confirmation action and recovery tracking in RO/RU/EN.');
+
+for (const lang of ['ro', 'ru', 'en']) {
+  const input = { city: 'Puhăceni', road_type: 'strada', street: 'Alexandru Plămădeală', house_number: '3' };
+  const correction = { ...input, road_type: 'str-la' };
+  const page = await harness(pageFile, `/${lang}/cadastru/rezultat?source=address&lookup=1`,
+    { [addressKey]: JSON.stringify(input) }, lang);
+  page.render();
+  await page.finish({ error: 'address_confirmation_required',
+    address_suggestions: [{ ...correction, house_number: '4' }, correction] }, 422);
+  const buttons = walk(page.render()).filter(n => n.type === 'button' && 'data-cadastru-suggestion' in n.props);
+  assert.equal(buttons.length, 1);
+  assert(textOf(buttons[0]).includes(translations[lang]['cadastru.roadTypeLaneFull']));
+  assert(textOf(buttons[0]).includes('Alexandru Plămădeală 3'));
+  buttons[0].props.onClick();
+  page.render();
+  const body = page.requests.at(-1).body;
+  for (const [name, value] of Object.entries(correction)) assert.equal(body[name], value);
+  assert.equal(body.apartment_number, undefined);
+}
+console.log('RO/RU/EN verified road-type choices display the full new road name and retry the same house.');

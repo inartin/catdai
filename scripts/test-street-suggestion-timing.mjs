@@ -30,7 +30,7 @@ const m=new vm.SourceTextModule(code,{context});
 const modules=new Map();
 async function loadClient(file){if(modules.has(file))return modules.get(file);const result=new vm.SourceTextModule(await fs.readFile(file,'utf8'),{context,identifier:file});modules.set(file,result);return result;}
 await m.link(async(name,parent)=>{
- if(name==='@/lib/cadastru-address-suggestions-client')return loadClient(path.resolve('src/lib/cadastru-address-suggestions-client.js'));
+ if(name.startsWith('@/lib/'))return loadClient(path.resolve('src',name.slice(2)+'.js'));
  if(name.startsWith('.'))return loadClient(path.resolve(path.dirname(parent.identifier),`${name}.js`));
  const values=name==='react'?{useState,useEffect,useRef}:{jsx,jsxs:jsx,Fragment:'fragment'};return new vm.SyntheticModule(Object.keys(values),function(){for(const [k,v]of Object.entries(values))this.setExport(k,v);},{context});
 });await m.evaluate();

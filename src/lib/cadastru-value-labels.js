@@ -23,6 +23,8 @@ const ENGLISH = new Map(Object.entries({
   "Panouri": "Panels", "Blocuri de beton": "Concrete blocks", "Lemn": "Timber",
   "Centralizată": "Centralized", "Centralizat": "Centralized", "Autonomă": "Independent",
   "Autonom": "Independent", "Locală": "Local", "Local": "Local",
+  "Casă individuală de locuit": "Single-family dwelling", "Separată": "Detached",
+  "Termopan": "Double-glazed", "Simplu": "Basic",
 }).map(([source, label]) => [normalize(source), label]));
 
 const CATEGORY_FIELDS = new Set(["toilet", "bathroom", "is_last_floor", "object_type", "type",
@@ -30,7 +32,8 @@ const CATEGORY_FIELDS = new Set(["toilet", "bathroom", "is_last_floor", "object_
   "ownership_type", "real_rights", "notes", "restrictions", "classifier", "condition", "wall_material", "water", "sewage", "gas", "electricity",
   "located_in_basement", "located_in_semi_basement", "located_on_first_floor", "located_on_second_floor",
   "located_on_third_floor", "located_on_fourth_floor_or_above", "located_in_attic", "heating", "autonomous_exit",
-  "basement", "semi_basement", "attic", "built_in_garage", "roof_material"]);
+  "basement", "semi_basement", "attic", "built_in_garage", "roof_material",
+  "actual_use", "construction_type", "garage", "sauna", "windows", "exterior_finish"]);
 
 const REGISTRY_STATUS_FIELDS = new Set(["real_rights", "notes", "restrictions"]);
 

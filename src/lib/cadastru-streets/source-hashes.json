@@ -3,6 +3,6 @@
   "street-resolver.js": "5a005b8282b5348f322804748cf836ad9cc34ee4c4735914ab383e469e9906cb",
   "data/localities.json": "c6027372423dbc07b0be2fd0e8424dced39eb393131833458b7b9396eac6fb9a",
   "supported-cities.js": "e9263cb7333f62c4472fb5c4fc79255bbb8fc7e3a471ad64658d351151a9d4ff",
-  "data/streets.json": "5217c58320092ad9b1b953c6f1d22ecf7821253224dd33b5630701bb2264f662",
-  "data/street-corrections.json": "465dce0ef799571c869cd85d2e42b40a22e826ee4766577673f2ffa4c5bea1ba"
+  "data/streets.json": "562021e7ba00e5a8e159e2b951562dc556a106f2d49467ad3e257d4801327074",
+  "data/street-corrections.json": "fa33d1d2ce1d0adeb084584976f59a925caabe7a36858193c7b9f3c1f5351fc6"
 }

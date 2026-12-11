@@ -94,6 +94,8 @@ export function CadastruMapAttribution({ className }) {
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
       {" · "}
       <a href="https://map.md/" target="_blank" rel="noreferrer">© map.md</a>
+      {" · "}
+      <a href="https://eservicii.gov.md/asp/cadastru/" target="_blank" rel="noreferrer">ASP</a>
     </p>
   );
 }

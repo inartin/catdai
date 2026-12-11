@@ -22,6 +22,7 @@ export function isCadastruNonResidential(unit) {
 export function cadastruDisplayAddress(cadastral) {
   return cadastral?.apartment?.address
     || cadastral?.building?.address
+    || (cadastral?.source === "geodata_evaluation_wms" ? cadastral.matched_address : null)
     || cadastral?.lands?.[0]?.address
     || cadastral?.buildings?.[0]?.address
     || cadastral?.location?.display_name
@@ -91,6 +92,7 @@ export function cadastruPropertyDetails(cadastral, { lang, t, locked = false }) 
       ["boundary_type", t("form.cadastralBoundaryType"), property?.boundary_type],
       ...(kind === "land" ? [
         ["land_use", t("form.cadastralLandUse"), property?.land_use],
+        ["actual_use", t("form.cadastralActualUse"), property?.actual_use],
         ["slope", t("form.cadastralLandSlope"), property?.slope],
         ["access_road", t("form.cadastralAccessRoad"), property?.access_road],
         ["street_position", t("form.cadastralStreetPosition"), property?.street_position],
@@ -103,6 +105,7 @@ export function cadastruPropertyDetails(cadastral, { lang, t, locked = false }) 
       ["building_use", t("form.cadastralBuildingUse"), kind === "construction" ? property?.building_use : null],
       ...(kind === "construction" ? [
         ["classifier", t("form.cadastralClassifier"), property?.classifier],
+        ["construction_type", t("form.cadastralConstructionType"), property?.construction_type],
         ["footprint_area_m2", t("form.cadastralFootprintArea"), formatSquareMeters(property?.footprint_area_m2)],
         ["interior_area_m2", t("form.cadastralInteriorArea"), formatSquareMeters(property?.interior_area_m2)],
         ["exterior_area_m2", t("form.cadastralExteriorArea"), formatSquareMeters(property?.exterior_area_m2)],
@@ -112,8 +115,12 @@ export function cadastruPropertyDetails(cadastral, { lang, t, locked = false }) 
         ["semi_basement", t("form.cadastralSemiBasement"), property?.semi_basement],
         ["attic", t("form.cadastralAttic"), property?.attic],
         ["built_in_garage", t("form.cadastralBuiltInGarage"), property?.built_in_garage],
+        ["garage", t("form.cadastralGarage"), property?.garage],
+        ["sauna", t("form.cadastralSauna"), property?.sauna],
         ["wall_material", t("form.cadastralWallMaterial"), property?.wall_material],
         ["roof_material", t("form.cadastralRoofMaterial"), property?.roof_material],
+        ["windows", t("form.cadastralWindows"), property?.windows],
+        ["exterior_finish", t("form.cadastralExteriorFinish"), property?.exterior_finish],
         ["electricity", t("form.cadastralElectricitySupply"), property?.electricity],
         ["water", t("form.cadastralWater"), property?.water],
         ["sewage", t("form.cadastralSewage"), property?.sewage],

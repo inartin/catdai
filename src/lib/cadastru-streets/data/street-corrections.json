@@ -118,6 +118,12 @@
     "aliases": ["Stradela Ghica-Vodă"]
   },
   {
+    "city": "Puhăceni",
+    "road_type": "str-la",
+    "street": "Alexandru Plămădeală",
+    "aliases": ["Stradela Alexandru Plămădeală"]
+  },
+  {
     "city": "Chișinău",
     "road_type": "str",
     "street": "Mihail Lomonosov",
@@ -446,5 +452,761 @@
     "road_type": "bd",
     "street": "Dacia",
     "aliases": ["Дачи"]
+  },
+  {
+    "city": "Soroca (Soroca)",
+    "road_type": "str",
+    "street": "Dimitrie Cantemir",
+    "aliases": ["Dmitrie Cantemir"],
+    "merge_streets": ["Dmitrie Cantemir"]
+  },
+  {
+    "city": "Chișinău",
+    "road_type": "str",
+    "street": "Vasile Kovtun",
+    "aliases": ["V. Kovtun"],
+    "merge_streets": ["V. Kovtun"]
+  },
+  {
+    "city": "Chișinău",
+    "road_type": "str-la",
+    "street": "Vasile Kovtun",
+    "aliases": ["V. Kovtun"],
+    "merge_streets": ["V. Kovtun"]
+  },
+  {
+    "city": "Alexeevca (Svetlîi / Unitatea Teritorială Autonomă Găgăuzia)",
+    "road_type": "str",
+    "street": "Serghei Lazo",
+    "aliases": ["S.Lazo"],
+    "merge_streets": ["S.Lazo"]
+  },
+  {
+    "city": "Baurci (Unitatea Teritorială Autonomă Găgăuzia)",
+    "road_type": "str",
+    "street": "Karl Marx",
+    "aliases": ["K. Marx"],
+    "merge_streets": ["K. Marx"]
+  },
+  {
+    "city": "Baurci (Unitatea Teritorială Autonomă Găgăuzia)",
+    "road_type": "str",
+    "street": "Serghei Lazo",
+    "aliases": ["S. Lazo"],
+    "merge_streets": ["S. Lazo"]
+  },
+  {
+    "city": "Baurci (Unitatea Teritorială Autonomă Găgăuzia)",
+    "road_type": "str",
+    "street": "Zoia Kosmodemianskaia",
+    "aliases": ["Z. Kosmodemianskaia"],
+    "merge_streets": ["Z. Kosmodemianskaia"]
+  },
+  {
+    "city": "Beșalma",
+    "road_type": "str",
+    "street": "Dumitru Caracioban",
+    "aliases": ["D.Caracioban"],
+    "merge_streets": ["D.Caracioban"]
+  },
+  {
+    "city": "Bilicenii Vechi",
+    "road_type": "str",
+    "street": "Valentin Mereniuc",
+    "aliases": ["V. Mereniuc"],
+    "merge_streets": ["V. Mereniuc"]
+  },
+  {
+    "city": "Camencea",
+    "road_type": "str",
+    "street": "Gheorghe Asachi",
+    "aliases": ["G.Asachi"],
+    "merge_streets": ["G.Asachi"]
+  },
+  {
+    "city": "Camencea",
+    "road_type": "str",
+    "street": "Ion Creangă",
+    "aliases": ["I.Creangă"],
+    "merge_streets": ["I.Creangă"]
+  },
+  {
+    "city": "Camencea",
+    "road_type": "str",
+    "street": "Sfîntul Gheorghe",
+    "aliases": ["Sf. Gheorghe"],
+    "merge_streets": ["Sf. Gheorghe"]
+  },
+  {
+    "city": "Cărpineanca",
+    "road_type": "str",
+    "street": "Mihai Eminescu",
+    "aliases": ["M.Eminescu"],
+    "merge_streets": ["M.Eminescu"]
+  },
+  {
+    "city": "Ceadîr-Lunga",
+    "road_type": "str",
+    "street": "Alecu Russo",
+    "aliases": ["A.Russo"],
+    "merge_streets": ["A.Russo"]
+  },
+  {
+    "city": "Ceadîr-Lunga",
+    "road_type": "str",
+    "street": "Friedrich Engels",
+    "aliases": ["F.Engels"],
+    "merge_streets": ["F.Engels"]
+  },
+  {
+    "city": "Ceadîr-Lunga",
+    "road_type": "str",
+    "street": "Ion Soltîs",
+    "aliases": ["I.Soltîs"],
+    "merge_streets": ["I.Soltîs"]
+  },
+  {
+    "city": "Ceadîr-Lunga",
+    "road_type": "str",
+    "street": "Karl Marx",
+    "aliases": ["K. Marx"],
+    "merge_streets": ["K. Marx"]
+  },
+  {
+    "city": "Ceadîr-Lunga",
+    "road_type": "str",
+    "street": "Serghei Lazo",
+    "aliases": ["S. Lazo"],
+    "merge_streets": ["S. Lazo"]
+  },
+  {
+    "city": "Ceadîr-Lunga",
+    "road_type": "str-la",
+    "street": "Ion Soltîs",
+    "aliases": ["I.Soltîs"],
+    "merge_streets": ["I.Soltîs"]
+  },
+  {
+    "city": "Ceadîr-Lunga",
+    "road_type": "str-la",
+    "street": "Karl Marx",
+    "aliases": ["K. Marx"],
+    "merge_streets": ["K. Marx"]
+  },
+  {
+    "city": "Ceadîr-Lunga",
+    "road_type": "str-la",
+    "street": "Piotr Cazmalî",
+    "aliases": ["P. Cazmalî"],
+    "merge_streets": ["P. Cazmalî"]
+  },
+  {
+    "city": "Chiriet-Lunga",
+    "road_type": "str",
+    "street": "Karl Marx",
+    "aliases": ["K.Marx"],
+    "merge_streets": ["K.Marx"]
+  },
+  {
+    "city": "Chiriet-Lunga",
+    "road_type": "str",
+    "street": "Serghei Lazo",
+    "aliases": ["S.Lazo"],
+    "merge_streets": ["S.Lazo"]
+  },
+  {
+    "city": "Chirileni (Ungheni)",
+    "road_type": "str",
+    "street": "Mihai Eminescu",
+    "aliases": ["M. Eminescu"],
+    "merge_streets": ["M. Eminescu"]
+  },
+  {
+    "city": "Chirileni (Ungheni)",
+    "road_type": "str-la",
+    "street": "Mihai Eminescu",
+    "aliases": ["M. Eminescu"],
+    "merge_streets": ["M. Eminescu"]
+  },
+  {
+    "city": "Chirsova",
+    "road_type": "str",
+    "street": "Mihail Tanasoglo",
+    "aliases": ["M. Tanasoglo"],
+    "merge_streets": ["M. Tanasoglo"]
+  },
+  {
+    "city": "Ciocîlteni",
+    "road_type": "str",
+    "street": "Boris Glușco",
+    "aliases": ["B.Glușco"],
+    "merge_streets": ["B.Glușco"]
+  },
+  {
+    "city": "Ciocîlteni",
+    "road_type": "str",
+    "street": "Ion Creangă",
+    "aliases": ["I.Creangă"],
+    "merge_streets": ["I.Creangă"]
+  },
+  {
+    "city": "Ciocîlteni",
+    "road_type": "str",
+    "street": "Mihai Eminescu",
+    "aliases": ["M.Eminescu"],
+    "merge_streets": ["M.Eminescu"]
+  },
+  {
+    "city": "Ciocîlteni",
+    "road_type": "str",
+    "street": "Sfântul Dumitru",
+    "aliases": ["Sf. Dumitru"],
+    "merge_streets": ["Sf. Dumitru"]
+  },
+  {
+    "city": "Ciocîlteni",
+    "road_type": "str",
+    "street": "Sfântul Nicolae",
+    "aliases": ["Sf. Nicolae"],
+    "merge_streets": ["Sf. Nicolae"]
+  },
+  {
+    "city": "Comrat",
+    "road_type": "str",
+    "street": "Dmitrii Mavrodi",
+    "aliases": ["D.Mavrodi"],
+    "merge_streets": ["D.Mavrodi"]
+  },
+  {
+    "city": "Comrat",
+    "road_type": "str",
+    "street": "Maria Marunevici",
+    "aliases": ["M. Marunevici"],
+    "merge_streets": ["M. Marunevici"]
+  },
+  {
+    "city": "Comrat",
+    "road_type": "str",
+    "street": "Semion Pometco",
+    "aliases": ["S.Pometco"],
+    "merge_streets": ["S.Pometco"]
+  },
+  {
+    "city": "Comrat",
+    "road_type": "str",
+    "street": "Serghei Lazo",
+    "aliases": ["S.Lazo"],
+    "merge_streets": ["S.Lazo"]
+  },
+  {
+    "city": "Congaz",
+    "road_type": "str",
+    "street": "Anton Buiuclî",
+    "aliases": ["A. Buiuclî"],
+    "merge_streets": ["A. Buiuclî"]
+  },
+  {
+    "city": "Congaz",
+    "road_type": "str",
+    "street": "Iurii Gagarin",
+    "aliases": ["Iu. Gagarin"],
+    "merge_streets": ["Iu. Gagarin"]
+  },
+  {
+    "city": "Congaz",
+    "road_type": "str",
+    "street": "Ivan Miciurin",
+    "aliases": ["I. Miciurin"],
+    "merge_streets": ["I. Miciurin"]
+  },
+  {
+    "city": "Congaz",
+    "road_type": "str",
+    "street": "Lev Tolstoi",
+    "aliases": ["L. Tolstoi"],
+    "merge_streets": ["L. Tolstoi"]
+  },
+  {
+    "city": "Congaz",
+    "road_type": "str",
+    "street": "Serghei Lazo",
+    "aliases": ["S. Lazo"],
+    "merge_streets": ["S. Lazo"]
+  },
+  {
+    "city": "Congaz",
+    "road_type": "str-la",
+    "street": "Ivan Miciurin",
+    "aliases": ["I. Miciurin"],
+    "merge_streets": ["I. Miciurin"]
+  },
+  {
+    "city": "Copceac (Unitatea Teritorială Autonomă Găgăuzia)",
+    "road_type": "str",
+    "street": "Boris Glavan",
+    "aliases": ["B. Glavan"],
+    "merge_streets": ["B. Glavan"]
+  },
+  {
+    "city": "Copceac (Unitatea Teritorială Autonomă Găgăuzia)",
+    "road_type": "str",
+    "street": "Serghei Lazo",
+    "aliases": ["S. Lazo"],
+    "merge_streets": ["S. Lazo"]
+  },
+  {
+    "city": "Corbu",
+    "road_type": "str",
+    "street": "Dimitire Cantemir",
+    "aliases": ["D.Cantemir"],
+    "merge_streets": ["D.Cantemir"]
+  },
+  {
+    "city": "Cosăuți",
+    "road_type": "str",
+    "street": "Academician Eugen Popușoi",
+    "aliases": ["Ac. Eugen Popușoi"],
+    "merge_streets": ["Ac. Eugen Popușoi"]
+  },
+  {
+    "city": "Cosăuți",
+    "road_type": "str",
+    "street": "Mihai Eminescu",
+    "aliases": ["M. Eminescu"],
+    "merge_streets": ["M. Eminescu"]
+  },
+  {
+    "city": "Cosăuți",
+    "road_type": "str",
+    "street": "Nicolae Testemițeanu",
+    "aliases": ["N. Testemițeanu"],
+    "merge_streets": ["N. Testemițeanu"]
+  },
+  {
+    "city": "Costuleni",
+    "road_type": "str",
+    "street": "Sfântul Dumitru",
+    "aliases": ["Sf. Dumitru"],
+    "merge_streets": ["Sf. Dumitru"]
+  },
+  {
+    "city": "Donici",
+    "road_type": "str",
+    "street": "Gheorghe Asachi",
+    "aliases": ["Gh.Asachi"],
+    "merge_streets": ["Gh.Asachi"]
+  },
+  {
+    "city": "Găvănoasa",
+    "road_type": "str",
+    "street": "Mihai Eminescu",
+    "aliases": ["M. Eminescu"],
+    "merge_streets": ["M. Eminescu"]
+  },
+  {
+    "city": "Găvănoasa",
+    "road_type": "str",
+    "street": "Mihai Viteazul",
+    "aliases": ["M. Viteazul"],
+    "merge_streets": ["M. Viteazul"]
+  },
+  {
+    "city": "Găvănoasa",
+    "road_type": "str",
+    "street": "Ștefan Neaga",
+    "aliases": ["St. Neaga"],
+    "merge_streets": ["St. Neaga"]
+  },
+  {
+    "city": "Găvănoasa",
+    "road_type": "str",
+    "street": "Vasile Alecsandri",
+    "aliases": ["V. Alecsandri"],
+    "merge_streets": ["V. Alecsandri"]
+  },
+  {
+    "city": "Găvănoasa",
+    "road_type": "str",
+    "street": "Vasile Lupu",
+    "aliases": ["V. Lupu"],
+    "merge_streets": ["V. Lupu"]
+  },
+  {
+    "city": "Glinjeni (Șoldănești)",
+    "road_type": "str",
+    "street": "Mihai Eminescu",
+    "aliases": ["M. Eminescu"],
+    "merge_streets": ["M. Eminescu"]
+  },
+  {
+    "city": "Hincăuți",
+    "road_type": "str",
+    "street": "Sfîntul Ion",
+    "aliases": ["Sf. Ion"],
+    "merge_streets": ["Sf. Ion"]
+  },
+  {
+    "city": "Hincăuți",
+    "road_type": "str",
+    "street": "Sfîntul Treime",
+    "aliases": ["Sf. Treime"],
+    "merge_streets": ["Sf. Treime"]
+  },
+  {
+    "city": "Hincăuți",
+    "road_type": "str",
+    "street": "Sfîntul Vasile",
+    "aliases": ["Sf. Vasile"],
+    "merge_streets": ["Sf. Vasile"]
+  },
+  {
+    "city": "Hincăuți",
+    "road_type": "str",
+    "street": "Sfîntul Vinere",
+    "aliases": ["Sf. Vinere"],
+    "merge_streets": ["Sf. Vinere"]
+  },
+  {
+    "city": "Hincăuți",
+    "road_type": "str-la",
+    "street": "Sfîntul Ion",
+    "aliases": ["Sf. Ion"],
+    "merge_streets": ["Sf. Ion"]
+  },
+  {
+    "city": "Hîrbovățul Nou",
+    "road_type": "str",
+    "street": "Ion Creangă",
+    "aliases": ["I. Creangă"],
+    "merge_streets": ["I. Creangă"]
+  },
+  {
+    "city": "Lucășeuca",
+    "road_type": "str",
+    "street": "Grigore Vieru",
+    "aliases": ["Gr. Vieru"],
+    "merge_streets": ["Gr. Vieru"]
+  },
+  {
+    "city": "Manta",
+    "road_type": "str",
+    "street": "Dimitrie Cantemir",
+    "aliases": ["D. Cantemir"],
+    "merge_streets": ["D. Cantemir"]
+  },
+  {
+    "city": "Mitoc",
+    "road_type": "str",
+    "street": "Dimitrie Cantemir",
+    "aliases": ["D. Cantemir"],
+    "merge_streets": ["D. Cantemir"]
+  },
+  {
+    "city": "Onești (Strășeni)",
+    "road_type": "str",
+    "street": "Alexei Mateevici",
+    "aliases": ["A. Mateevici"],
+    "merge_streets": ["A. Mateevici"]
+  },
+  {
+    "city": "Onești (Strășeni)",
+    "road_type": "str",
+    "street": "Ion Creangă",
+    "aliases": ["I.Creangă"],
+    "merge_streets": ["I.Creangă"]
+  },
+  {
+    "city": "Onești (Strășeni)",
+    "road_type": "str",
+    "street": "Mihai Eminescu",
+    "aliases": ["M. Eminescu"],
+    "merge_streets": ["M. Eminescu"]
+  },
+  {
+    "city": "Onești (Strășeni)",
+    "road_type": "str",
+    "street": "Vasile Lupu",
+    "aliases": ["V. Lupu"],
+    "merge_streets": ["V. Lupu"]
+  },
+  {
+    "city": "Parcani (Soroca)",
+    "road_type": "str",
+    "street": "Alexei Mateevici",
+    "aliases": ["A. Mateevici"],
+    "merge_streets": ["A. Mateevici"]
+  },
+  {
+    "city": "Parcani (Soroca)",
+    "road_type": "str",
+    "street": "Ion Creangă",
+    "aliases": ["I. Creangă"],
+    "merge_streets": ["I. Creangă"]
+  },
+  {
+    "city": "Parcani (Soroca)",
+    "road_type": "str",
+    "street": "Mihai Eminescu",
+    "aliases": ["M. Eminescu"],
+    "merge_streets": ["M. Eminescu"]
+  },
+  {
+    "city": "Rublenița",
+    "road_type": "str",
+    "street": "Alecu Russo",
+    "aliases": ["A. Russo"],
+    "merge_streets": ["A. Russo"]
+  },
+  {
+    "city": "Rublenița",
+    "road_type": "str",
+    "street": "Alexei Mateevici",
+    "aliases": ["A. Mateevici"],
+    "merge_streets": ["A. Mateevici"]
+  },
+  {
+    "city": "Rublenița",
+    "road_type": "str",
+    "street": "Ion Creangă",
+    "aliases": ["I. Creangă"],
+    "merge_streets": ["I. Creangă"]
+  },
+  {
+    "city": "Rublenița",
+    "road_type": "str",
+    "street": "Mihai Eminescu",
+    "aliases": ["M. Eminescu"],
+    "merge_streets": ["M. Eminescu"]
+  },
+  {
+    "city": "Rublenița",
+    "road_type": "str",
+    "street": "Petru Rareș",
+    "aliases": ["P. Rareș"],
+    "merge_streets": ["P. Rareș"]
+  },
+  {
+    "city": "Rublenița",
+    "road_type": "str",
+    "street": "Petru Zadnipru",
+    "aliases": ["P. Zadnipru"],
+    "merge_streets": ["P. Zadnipru"]
+  },
+  {
+    "city": "Rublenița",
+    "road_type": "str",
+    "street": "Vasile Alecsandri",
+    "aliases": ["V. Alecsandri"],
+    "merge_streets": ["V. Alecsandri"]
+  },
+  {
+    "city": "Sămănanca",
+    "road_type": "str",
+    "street": "Mihai Eminescu",
+    "aliases": ["M.Eminescu"],
+    "merge_streets": ["M.Eminescu"]
+  },
+  {
+    "city": "Soroca (Soroca)",
+    "road_type": "str",
+    "street": "Alexandru Cosmescu",
+    "aliases": ["A. Cosmescu"],
+    "merge_streets": ["A. Cosmescu"]
+  },
+  {
+    "city": "Soroca (Soroca)",
+    "road_type": "str",
+    "street": "Constantin Moruzi",
+    "aliases": ["C. Moruzi"],
+    "merge_streets": ["C. Moruzi"]
+  },
+  {
+    "city": "Soroca (Soroca)",
+    "road_type": "str",
+    "street": "Nicolae Șoltuz",
+    "aliases": ["N.Soltuz"],
+    "merge_streets": ["N.Soltuz"]
+  },
+  {
+    "city": "Soroca (Soroca)",
+    "road_type": "str",
+    "street": "Serghei Lazo",
+    "aliases": ["S.Lazo"],
+    "merge_streets": ["S.Lazo"]
+  },
+  {
+    "city": "Soroca (Soroca)",
+    "road_type": "str",
+    "street": "Vasile Stroescu",
+    "aliases": ["V.Stroescu"],
+    "merge_streets": ["V.Stroescu"]
+  },
+  {
+    "city": "Soroca (Soroca)",
+    "road_type": "str-la",
+    "street": "Constantin Moruzi",
+    "aliases": ["C. Moruzi"],
+    "merge_streets": ["C. Moruzi"]
+  },
+  {
+    "city": "Soroca (Soroca)",
+    "road_type": "str-la",
+    "street": "Serghei Lazo",
+    "aliases": ["S.Lazo"],
+    "merge_streets": ["S.Lazo"]
+  },
+  {
+    "city": "Soroca (Soroca)",
+    "road_type": "str-la",
+    "street": "Vasile Stroescu",
+    "aliases": ["V. Stroescu"],
+    "merge_streets": ["V. Stroescu"]
+  },
+  {
+    "city": "Step-Soci",
+    "road_type": "str",
+    "street": "Ivan Miciurin",
+    "aliases": ["I. Miciurin"],
+    "merge_streets": ["I. Miciurin"]
+  },
+  {
+    "city": "Taraclia (Taraclia)",
+    "road_type": "str",
+    "street": "Mihail Serebreac",
+    "aliases": ["M. Serebreac"],
+    "merge_streets": ["M. Serebreac"]
+  },
+  {
+    "city": "Taraclia (Taraclia)",
+    "road_type": "str",
+    "street": "Novo-Pazarscaia",
+    "aliases": ["N. Pazarscaia"],
+    "merge_streets": ["N. Pazarscaia"]
+  },
+  {
+    "city": "Taraclia (Taraclia)",
+    "road_type": "str",
+    "street": "Olimpii Panova",
+    "aliases": ["O. Panova"],
+    "merge_streets": ["O. Panova"]
+  },
+  {
+    "city": "Teleșeu",
+    "road_type": "str",
+    "street": "Alexandru Plămădeală",
+    "aliases": ["A. Plămădeală"],
+    "merge_streets": ["A. Plămădeală"]
+  },
+  {
+    "city": "Teleșeu",
+    "road_type": "str",
+    "street": "Alexei Mateevici",
+    "aliases": ["A. Mateevici"],
+    "merge_streets": ["A. Mateevici"]
+  },
+  {
+    "city": "Teleșeu",
+    "road_type": "str",
+    "street": "Mihail Kogălniceanu",
+    "aliases": ["M.Kogălniceanu"],
+    "merge_streets": ["M.Kogălniceanu"]
+  },
+  {
+    "city": "Teleșeu",
+    "road_type": "str",
+    "street": "Mihail Sadoveanu",
+    "aliases": ["M. Sadoveanu"],
+    "merge_streets": ["M. Sadoveanu"]
+  },
+  {
+    "city": "Teleșeu",
+    "road_type": "str",
+    "street": "Vasile Alecsandri",
+    "aliases": ["V.Alecsandri"],
+    "merge_streets": ["V.Alecsandri"]
+  },
+  {
+    "city": "Tomai (Unitatea Teritorială Autonomă Găgăuzia)",
+    "road_type": "str",
+    "street": "Karl Marx",
+    "aliases": ["K. Marx"],
+    "merge_streets": ["K. Marx"]
+  },
+  {
+    "city": "Tomai (Unitatea Teritorială Autonomă Găgăuzia)",
+    "road_type": "str",
+    "street": "Serghei Lazo",
+    "aliases": ["S. Lazo"],
+    "merge_streets": ["S. Lazo"]
+  },
+  {
+    "city": "Trestieni",
+    "road_type": "str",
+    "street": "Taras Șevcenco",
+    "aliases": ["T. Șevcenco"],
+    "merge_streets": ["T. Șevcenco"]
+  },
+  {
+    "city": "Vadul lui Isac",
+    "road_type": "str",
+    "street": "Mihail Sadoveanu",
+    "aliases": ["M. Sadoveanu"],
+    "merge_streets": ["M. Sadoveanu"]
+  },
+  {
+    "city": "Vadul lui Isac",
+    "road_type": "str-la",
+    "street": "Alexandru Donici",
+    "aliases": ["A. Donici"],
+    "merge_streets": ["A. Donici"]
+  },
+  {
+    "city": "Vădeni",
+    "road_type": "str",
+    "street": "Alexei Mateevici",
+    "aliases": ["A. Mateevici"],
+    "merge_streets": ["A. Mateevici"]
+  },
+  {
+    "city": "Voloave",
+    "road_type": "str",
+    "street": "Alexei Mateevici",
+    "aliases": ["A. Mateevici"],
+    "merge_streets": ["A. Mateevici"]
+  },
+  {
+    "city": "Voloave",
+    "road_type": "str",
+    "street": "Ion Creangă",
+    "aliases": ["I. Creangă"],
+    "merge_streets": ["I. Creangă"]
+  },
+  {
+    "city": "Voloave",
+    "road_type": "str",
+    "street": "Mihai Eminescu",
+    "aliases": ["M. Eminescu"],
+    "merge_streets": ["M. Eminescu"]
+  },
+  {
+    "city": "Vulcănești (Unitatea Teritorială Autonomă Găgăuzia)",
+    "road_type": "str",
+    "street": "Rosa Luxemburg",
+    "aliases": ["R. Luxemburg"],
+    "merge_streets": ["R. Luxemburg"]
+  },
+  {
+    "city": "Vulcănești (Unitatea Teritorială Autonomă Găgăuzia)",
+    "road_type": "str",
+    "street": "Serghei Lazo",
+    "aliases": ["S. Lazo"],
+    "merge_streets": ["S. Lazo"]
+  },
+  {
+    "city": "Vulcănești (Unitatea Teritorială Autonomă Găgăuzia)",
+    "road_type": "str-la",
+    "street": "Serghei Lazo",
+    "aliases": ["S. Lazo"],
+    "merge_streets": ["S. Lazo"]
   }
 ]

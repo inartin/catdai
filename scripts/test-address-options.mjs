@@ -15,19 +15,20 @@ const createLookup=m.namespace.createStreetOptionLookup;
 const cache=new Map();let calls=0,mode='success';
 const read=async key=>cache.has(key)?{value:cache.get(key)}:null;
 const write=async (key,value,ttl)=>{cache.set(key,value);assert(ttl>0);};
+const providerOnlyStreet = 'Inventar Provider Test Only';
 const fetchStreets=async ({city,query})=>{calls++;await Promise.resolve();
  if(mode==='failure')throw Error('unavailable');
- if(mode==='wrong-city')return {city:'Ungheni',streets:[{street:'Luceafărul',road_type:'strada'}]};
+ if(mode==='wrong-city')return {city:'Ungheni',streets:[{street:providerOnlyStreet,road_type:'strada'}]};
  if(mode==='empty')return {city,streets:[]};
- return {city,streets:[{street:'Luceafărul',road_type:'strada'}, {street:'Luceafărul',road_type:'invalid'}]};};
+ return {city,streets:[{street:providerOnlyStreet,road_type:'strada'}, {street:providerOnlyStreet,road_type:'invalid'}]};};
 const lookup=createLookup({read,write,fetchStreets});
-assert.equal(search('Stăuceni','luceafarul').length,0,'this street is absent from the OSM catalogue');
-const [missing,same]=await Promise.all([lookup('Stăuceni','luceafarul'),lookup('Stăuceni','luceafarul')]);
-assert.equal(calls,1);assert.equal(missing[0].street,'Luceafărul');assert.equal(same.length,1);assert.equal(missing[0].road_type,'strada');
-await lookup('Stăuceni','luceafarul');assert.equal(calls,1,'shared cache avoids repeat provider calls');
+assert.equal(search('Stăuceni',providerOnlyStreet).length,0,'the mock provider street is absent from the local catalogue');
+const [missing,same]=await Promise.all([lookup('Stăuceni',providerOnlyStreet),lookup('Stăuceni',providerOnlyStreet)]);
+assert.equal(calls,1);assert.equal(missing[0].street,providerOnlyStreet);assert.equal(same.length,1);assert.equal(missing[0].road_type,'strada');
+await lookup('Stăuceni',providerOnlyStreet);assert.equal(calls,1,'shared cache avoids repeat provider calls');
 await lookup('Chișinău','Dacia');assert.equal(calls,1,'existing catalogue streets stay local');
-cache.clear();mode='wrong-city';assert.equal((await lookup('Stăuceni','luceafarul')).length,0);assert.equal(cache.size,0);
-mode='failure';assert.equal((await lookup('Stăuceni','luceafarul')).length,0);assert.equal(cache.size,0,'outages are never cached');
+cache.clear();mode='wrong-city';assert.equal((await lookup('Stăuceni',providerOnlyStreet)).length,0);assert.equal(cache.size,0);
+mode='failure';assert.equal((await lookup('Stăuceni',providerOnlyStreet)).length,0);assert.equal(cache.size,0,'outages are never cached');
 mode='empty';assert.equal((await lookup('Stăuceni','missing-street')).length,0);assert.equal(cache.size,1);
 console.log('Street fallback: missing OSM street, type/locality validation, cache coalescing and outage handling passed.');
 
@@ -160,3 +161,36 @@ assert.equal(fixtureNumbers({ city: 'Chișinău', road_type: 'str-la', street: '
 assert.equal(fixtureNumbers({ city: 'Chișinău', road_type: 'str-la', street: 'Nikolai Zelinski' }), null,
   'similar names without a reviewed alias in that road type are never merged');
 console.log('Reviewed alias deduplication: one Zelinski option, full alias coverage, retained house inventories, source freshness and locality/type isolation passed.');
+
+const kovtunCatalogue = JSON.parse(await fs.readFile(root + '/cadastru-streets/data/chisinau-addresses.json', 'utf8'));
+for (const query of ['V. Kovtun', 'Vasile Kovtun']) {
+  const kovtunOptions = search('Chișinău', query).filter(row => row.street.endsWith('Kovtun'));
+  assert.deepEqual(Array.from(kovtunOptions, row => row.road_type).sort(), ['str-la', 'strada']);
+  assert(kovtunOptions.every(row => row.street === 'Vasile Kovtun'));
+  assert.deepEqual(match(catalogue.streets, query).filter(row => row.street.endsWith('Kovtun')), kovtunOptions);
+  for (const {road_type} of kovtunOptions) {
+    const expected = kovtunCatalogue.streets
+      .filter(row => row.road_type === road_type && ['V. Kovtun', 'Vasile Kovtun'].includes(row.street))
+      .flatMap(row => row.numbers);
+    assert(expected.length > 0);
+    assert.deepEqual(new Set(getNumbers({city:'Chișinău',road_type,street:query}).numbers), new Set(expected));
+  }
+}
+console.log('Kovtun: both spellings show one choice per road type and keep the saved numbers for each.');
+
+const aspOptions = search('Anenii Noi', 'Uzinelor').filter(row => row.street === 'Uzinelor');
+assert.deepEqual(Array.from(aspOptions, row => row.road_type).sort(), ['str-la', 'strada']);
+assert.equal(resolveTyped('str-la Uzinelor', aspOptions).address.road_type, 'str-la');
+assert.deepEqual(match(getCatalogue('Anenii Noi').streets, 'Uzinelor').filter(row => row.street === 'Uzinelor'), aspOptions);
+const beforeAspLookup = calls;
+assert((await lookup('Anenii Noi', 'Uzinelor')).some(row => row.road_type === 'str-la'));
+assert.equal(calls, beforeAspLookup, 'imported ASP streets are served locally');
+console.log('ASP streets: separate road types and local dropdown and API suggestions passed.');
+
+const puhaceniOptions = search('Puhăceni', 'Alexandru Plamadeala');
+assert.equal(puhaceniOptions.filter(row => row.street === 'Alexandru Plămădeală').length, 2);
+assert(puhaceniOptions.some(row => row.road_type === 'strada' && row.label === 'Strada Alexandru Plămădeală'));
+assert(puhaceniOptions.some(row => row.road_type === 'str-la' && row.label === 'Stradela Alexandru Plămădeală'));
+assert.deepEqual(match(getCatalogue('Puhăceni').streets, 'Alexandru Plamadeala'), puhaceniOptions);
+assert.equal(resolveTyped('Stradela Alexandru Plămădeală', puhaceniOptions).address.road_type, 'str-la');
+console.log('Puhăceni autocomplete offers both road types through the browser catalogue and API.');

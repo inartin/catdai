@@ -290,7 +290,7 @@ async function handlePost(request, { learned } = {}) {
         })), {allowLearning:true}) : null;
     return NextResponse.json({ error: "address_confirmation_required", address_suggestions: suggestions,
       ...(token ? { suggestion_recovery_token: token } : {}),
-      message: "Could not confirm the requested address. Please confirm a registry-matched alternative." }, { status: 422 });
+      message: "Could not confirm the requested address. Please confirm the verified address." }, { status: 422 });
   };
   const publicPayload = (payload) => {
     const { district_lookup_checked, building_bundles, ...data } = payload;

@@ -370,13 +370,13 @@ async function handlePost(request, { learned } = {}) {
   const stored = skipCache ? null : await getCadastruRecordByAddress(lookupAddress, { structuredAddress, requireUnitDetails: true, allowExpired: true });
   const shouldRefreshStoredDistrict = Boolean(stored && city === "Chișinău" && apartmentNumber &&
     !stored.payload?.district && !stored.payload?.form_fields?.district && !stored.payload?.district_lookup_checked);
-  const respondWithStored = async () => {
-    await checkLearnedAddress(learned, stored.payload);
-    const payload = withResolution(withCadastruFreshness(stored));
+  const respondWithStored = async (entry = stored) => {
+    await checkLearnedAddress(learned, entry.payload);
+    const payload = withResolution(withCadastruFreshness(entry));
     const payloadResultType = classifyAddressPayload(payload);
     const evaluationToken = await recordAddressSearch(payload, "cache",
-      payloadResultType === "land_only" ? payloadResultType : stored.resultType || payloadResultType);
-    const creditResponse = await consumeCadastruCredit(payload, stored.lookupSource, evaluationToken);
+      payloadResultType === "land_only" ? payloadResultType : entry.resultType || payloadResultType);
+    const creditResponse = await consumeCadastruCredit(payload, entry.lookupSource, evaluationToken);
     await recoverSuggestion(payload, "cache");
     if (creditResponse) return creditResponse;
     const response = NextResponse.json({ ...publicPayload(payload), cadastru_evaluation_token: evaluationToken, review_usage_id: reviewUsageId });
@@ -472,6 +472,12 @@ async function handlePost(request, { learned } = {}) {
     }
     failedUsageEventId = error?.usageEventId || null;
     externalUnavailable = ["service_unavailable", "external_cadastru_timeout", "external_cadastru_unreachable"].includes(error?.code);
+    if (externalUnavailable && !skipCache && !apartmentNumber) {
+      const savedParcel = await getCadastruRecordByAddress(lookupAddress, {
+        structuredAddress, allowExpired: true, allowSavedParcelFallback: true,
+      });
+      if (savedParcel) return respondWithStored(savedParcel);
+    }
     const details = {
       code: error?.code || error?.name || "external_cadastru_failed",
       status: error?.status || null,

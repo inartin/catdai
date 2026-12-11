@@ -337,3 +337,75 @@ assert.equal(data.buildings[0].exterior_area_m2, "52.6");
 data = await (await lookup({ cadastral_number: leovaNumber })).json();
 assert.equal(fetches, beforeLeova + 1, "the recovered parcel is reused");
 assert.equal(data.lands[0].area_m2, "611");
+
+{
+  const parcelNumber = "6470101.147";
+  const officialAddress = "r-nul Orhei, sat. Teleșeu, str. Donici 84";
+  const searchAddress = "Teleșeu, str. Donici 84";
+  const structured = { city: "Teleșeu", street: "Strada Donici", houseNumber: "84", apartmentNumber: "" };
+  const fields = { city: "Teleșeu", road_type: "strada", street: "Donici", house_number: "84" };
+  const parcelPayload = {
+    status: "success", source: "geodata_fndg_wms", address_source: "eservicii_gov_md",
+    cadastral_number: parcelNumber, matched_address: officialAddress,
+    lands: [{ cadastral_number: parcelNumber, address: officialAddress, area: "0.12 ha",
+      estimated_value_lei: "15 399", map_geometry: shape }],
+  };
+  await storage.persistCadastruRecord(parcelPayload, { officialFetch: true, lookupSource: "api" });
+  assert.equal(await storage.getCadastruRecordByAddress(searchAddress, { structuredAddress: structured }), null,
+    "a single saved number does not replace a complete address result");
+
+  let upstreamError = { code: "service_unavailable", status: 503, fallbackEligible: true };
+  const route = await load("src/app/api/cadastru/address/route.js", {
+    ...overrides,
+    "@/lib/cadastru-address-search": { getVerifiedAddressAlternative: () => null,
+      findCadastralByAddress: async () => assert.fail("disabled local fallback") },
+    "@/lib/cadastru-external-api": {
+      fetchExternalCadastruAddressData: async () => { throw Object.assign(new Error("Address provider unavailable"), upstreamError); },
+      fetchExternalStreetSuggestions: async () => ({ streets: [] }),
+    },
+  });
+  const addressLookup = (extra = {}) => route.POST(new Request("http://localhost/api/cadastru/address", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...fields, search_context: "cadastru", ...extra }),
+  }));
+  allowed = true;
+  const result = await addressLookup();
+  const report = await result.json();
+  assert.equal(result.status, 200);
+  assert.equal(report.cadastral_number, parcelNumber);
+  assert.equal(report.matched_address, officialAddress);
+  assert.equal(report.partial, true);
+  assert.equal(report.registry_unavailable, true);
+  assert.deepEqual(report.lands[0].map_geometry, shape);
+  assert.equal(report.lands[0].estimated_value_lei, "15 399");
+
+  allowed = false;
+  const preview = await (await addressLookup()).json();
+  assert.equal(preview.lands[0].map_geometry, undefined, "the saved fallback keeps map access controls");
+  assert.match(preview.lands[0].estimated_value_lei, /^[|]+$/);
+  allowed = true;
+  for (const change of [{ skip_cache: true }, { apartment_number: "1" }, { house_number: "84/1" }]) {
+    assert.equal((await addressLookup(change)).status, 503);
+  }
+
+  const fallback = { structuredAddress: structured, allowSavedParcelFallback: true, allowExpired: true };
+  const row = tables.cadastru_records.find((record) => record.cadastral_number === parcelNumber);
+  for (const different of [null, "r-nul Orhei, sat. Teleșeu, str-la Donici 84",
+    "r-nul Orhei, sat. Teleșeu, str. Donici 84/1", "r-nul Orhei, sat. Donici, str. Donici 84"]) {
+    row.raw_payload.lands[0].address = different;
+    assert.equal(await storage.getCadastruRecordByAddress(searchAddress, fallback), null);
+  }
+  row.raw_payload.lands[0].address = officialAddress;
+
+  upstreamError = { code: "not_found", status: 404, fallbackEligible: false };
+  assert.equal((await addressLookup()).status, 404, "a provider miss retains its own result");
+
+  const otherNumber = "6470101.148";
+  await storage.persistCadastruRecord({ ...parcelPayload, cadastral_number: otherNumber,
+    lands: [{ ...parcelPayload.lands[0], cadastral_number: otherNumber }] }, { officialFetch: true });
+  assert.equal(await storage.getCadastruRecordByAddress(searchAddress, fallback), null,
+    "two verified saved parcels cannot be reduced to one address hit");
+  assert.equal(await storage.getCadastruRecordByAddress(searchAddress, { structuredAddress: structured }), null,
+    "the outage never writes a partial address alias");
+  console.log("Teleșeu regression passed: exact saved parcel, outage-only recovery, masking and ambiguity safeguards.");
+}

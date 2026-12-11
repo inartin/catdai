@@ -52,6 +52,7 @@ const RECORD_COLUMNS = [
 
 const RESULT_TYPES = new Set(["no_data", "address_only", "land_only", "apartment_only", "full_data"]);
 const LOOKUP_SOURCES = new Set(["api", "local"]);
+const VERIFIED_PARCEL_SOURCES = new Set(["cadastru_md_detail", "geodata_wfs", "geodata_evaluation_wms", "geodata_fndg_wms"]);
 
 // These legacy resolver sources guessed an apartment's cadastral identity.
 function hasDerivedIdentity(payload) {
@@ -252,7 +253,9 @@ export function recordMatchesStructuredAddress(row, normalizedAddress, structure
   const parsed = parseAddressParts(row.full_address);
   const house = cleanText(row.house_number || parsed.houseNumber, 40);
   const apartment = normalizeApartmentNumber(parsed.apartmentNumber || row.apartment_number);
-  if (house.replace(/\s*([/-])\s*/g, "$1").toUpperCase() !== cleanText(structuredAddress.houseNumber, 40).replace(/\s*([/-])\s*/g, "$1").toUpperCase()) return false;
+  const requestedHouse = cleanText(structuredAddress.houseNumber, 40);
+  if (!house || !requestedHouse || house.replace(/\s*([/-])\s*/g, "$1").toUpperCase()
+    !== requestedHouse.replace(/\s*([/-])\s*/g, "$1").toUpperCase()) return false;
   if (apartment !== normalizeApartmentNumber(structuredAddress.apartmentNumber)) return false;
   const street = normalizeStreetPart(structuredAddress.street);
   const streets = [row.street, parsed.street, parseAddressParts(row.address_ro).street, parseAddressParts(row.address_ru).street];
@@ -865,6 +868,19 @@ async function resolveAddressEntry(entry, options = {}) {
   return composeBuildingEntry(entry);
 }
 
+function matchesVerifiedSavedParcel(row, structuredAddress) {
+  const payload = row.raw_payload;
+  const number = parcelPropertyKey(row.cadastral_number);
+  if (!number || !/^\d{7}\.\d{1,4}$/.test(number)
+    || payload?.location_only || !VERIFIED_PARCEL_SOURCES.has(payload?.source)) return false;
+  const parcels = (Array.isArray(payload.lands) ? payload.lands : [])
+    .filter((land) => parcelPropertyKey(land?.cadastral_number) === number);
+  if (parcels.length !== 1) return false;
+  const [parcel] = parcels;
+  return validMapGeometry(parcel.map_geometry)
+    && recordMatchesStructuredAddress({ full_address: parcel.address }, undefined, structuredAddress);
+}
+
 export async function getCadastruRecordByAddress(rawAddress, options = {}) {
   const normalized = normalizeCadastruAddressForDb(rawAddress);
   if (!normalized) return null;
@@ -883,7 +899,7 @@ export async function getCadastruRecordByAddress(rawAddress, options = {}) {
       return resolveAddressEntry(entry, options);
     }
     const structured = options.structuredAddress || {};
-    if (!structured.city || !structured.houseNumber) return null;
+    if (!structured.city || !structured.houseNumber || (!structured.apartmentNumber && !options.allowSavedParcelFallback)) return null;
     let query = supabaseAdmin.from("cadastru_records").select(RECORD_COLUMNS)
       .eq("city", structured.city).eq("house_number", structured.houseNumber);
     const apartmentNumber = normalizeApartmentNumber(structured.apartmentNumber);
@@ -895,8 +911,16 @@ export async function getCadastruRecordByAddress(rawAddress, options = {}) {
     logDbError("structured address lookup failed", error);
     const matches = (data || []).filter((row) => !hasDerivedIdentity(row) && !hasDerivedIdentity(row.raw_payload) && (!options.requireUnitDetails || !row.raw_payload?.unit_list_entry)
       && (options.allowExpired || isFreshCadastru(recordExpiry(row))) && recordMatchesStructuredAddress(row, normalized, structured));
-    // An address without an apartment can describe several parcels/buildings. Only an exact saved aggregate is safe.
-    if (!structured.apartmentNumber || matches.length !== 1) return null;
+    if (!apartmentNumber) {
+      // During an outage, one exact saved parcel can supply a partial response.
+      // Keep number results out of the complete address cache.
+      if (!options.allowSavedParcelFallback || data?.length >= 100) return null;
+      const parcels = matches.filter((row) => matchesVerifiedSavedParcel(row, structured));
+      if (parcels.length !== 1) return null;
+      const entry = await composeBuildingEntry(recordEntry(parcels[0]));
+      return { ...entry, payload: { ...entry.payload, partial: true, registry_unavailable: true } };
+    }
+    if (matches.length !== 1) return null;
     const entry = recordEntry(matches[0]);
     await saveAddressAlias(rawAddress, entry);
     return composeBuildingEntry(entry);

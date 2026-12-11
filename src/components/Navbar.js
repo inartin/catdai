@@ -12,6 +12,7 @@ import CloseIcon from "@/components/icons/CloseIcon";
 import MenuIcon from "@/components/icons/MenuIcon";
 import Tooltip from "@/components/Tooltip";
 import { formatLocalizedDate, normalizeLocalizedDateText } from "@/lib/localized-date";
+import catdaiLogo from "../../public/logo/catdai-web.webp";
 
 const NOTIFICATION_POLL_INTERVAL_MS = 60_000;
 
@@ -405,8 +406,10 @@ export default function Navbar({ showControls = true, homeHref = "/" }) {
           onClick={handleLogoClick}
           >
           <img
-            src="/icon0.svg"
+            src={catdaiLogo.src}
             alt=""
+            width={catdaiLogo.width}
+            height={catdaiLogo.height}
             className="h-9 w-auto object-contain sm:h-11"
           />
           <span className="hidden text-base font-semibold tracking-tight min-[400px]:inline sm:text-lg">Cât Dai?</span>

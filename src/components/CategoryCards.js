@@ -9,10 +9,11 @@ import { useMarketTrends } from "@/lib/useMarketTrends";
 import { DISTRICTS_BY_CITY } from "@/lib/validation";
 import CloseIcon from "@/components/icons/CloseIcon";
 import { ArrowRight } from "@/components/icons/ArrowsIcons";
+import realEstateImage from "../../public/images/cd-imobil.webp";
+import catdaiLogo from "../../public/logo/catdai-web.webp";
 
 const TREND_ARROWS = { up: "↑", down: "↓", stable: "→" };
 const TREND_COLORS = { up: "text-emerald-400/40", down: "text-red-400/40", stable: "text-gray-300/40" };
-const REAL_ESTATE_IMAGE = "/images/cd-imobil.webp";
 const CHISINAU_DISTRICTS = DISTRICTS_BY_CITY["Chișinău"] || [];
 const MARKET_SERIES = {
   constructii_noi: {
@@ -143,7 +144,7 @@ function MarketImagePanel({ t }) {
       </span>
       <div
         className="h-44 w-full rounded-xl bg-cover bg-bottom bg-no-repeat shadow-inner sm:h-52"
-        style={{ backgroundImage: `url(${REAL_ESTATE_IMAGE})` }}
+        style={{ backgroundImage: `url(${realEstateImage.src})` }}
       />
     </div>
   );
@@ -364,7 +365,7 @@ function MobileMarketTrendPanel({ t, lang, priceData, trendData }) {
       <div
         className="absolute inset-0 bg-no-repeat opacity-45 blur-[1.5px]"
         style={{
-          backgroundImage: `url(${REAL_ESTATE_IMAGE})`,
+          backgroundImage: `url(${realEstateImage.src})`,
           backgroundPosition: "calc(50% + 20px) 4rem",
           backgroundSize: "140% auto",
         }}
@@ -504,7 +505,7 @@ function LandingTrendCharts({ t, lang, trendData, showLogo = false }) {
             className="pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center text-gray-900"
             style={{ opacity: 0.06 }}
           >
-            <img src="/icon0.svg" alt="" className="h-16 w-auto" />
+            <img src={catdaiLogo.src} alt="" className="h-16 w-auto" />
             <span className="mt-1 whitespace-nowrap text-[11px] font-bold tracking-wide">
               catdai.md
             </span>

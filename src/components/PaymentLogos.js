@@ -1,23 +1,28 @@
 import Image from "next/image";
+import maib from "../../public/brands/maib.png";
+import mastercard from "../../public/brands/mastercard.svg";
+import mia from "../../public/brands/mia_clean.svg";
+import paddle from "../../public/brands/paddle.svg";
+import visa from "../../public/brands/visa_blue.svg";
 
 // Size the visible marks evenly, allowing for transparent padding in the source images.
 const paymentLogos = [
   {
-    src: "/brands/mastercard.svg",
+    src: mastercard,
     alt: "Mastercard",
     width: 152,
     height: 108,
     className: "w-[42px]",
   },
   {
-    src: "/brands/visa_blue.svg",
+    src: visa,
     alt: "Visa",
     width: 3385,
     height: 2078,
     className: "w-[78px]",
   },
   {
-    src: "/brands/maib.png",
+    src: maib,
     alt: "maib",
     width: 156,
     height: 44,
@@ -26,7 +31,7 @@ const paymentLogos = [
     footerOnly: true,
   },
   {
-    src: "/brands/mia_clean.svg",
+    src: mia,
     alt: "MIA",
     width: 245,
     height: 59,
@@ -34,7 +39,7 @@ const paymentLogos = [
     provider: "maib",
   },
   {
-    src: "/brands/paddle.svg",
+    src: paddle,
     alt: "Paddle",
     width: 175,
     height: 51,

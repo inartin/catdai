@@ -35,3 +35,4 @@ export function localityAliases(city) {const row=byCity.get(normalizeLocality(ci
 // Internal qualifiers identify the settlement; provider queries use its public name.
 export function localitySearchName(city) { return byCity.get(normalizeLocality(city))?.ro || city; }
 export function localitySearchContext(city) { return byCity.get(normalizeLocality(city))?.ancestors.map(row => row.ro).join(', ') || ''; }
+export function localityCode(city) { return byCity.get(normalizeLocality(city))?.id; }

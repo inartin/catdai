@@ -6,6 +6,8 @@ Given-name abbreviations such as `G. Coșbuc`, `I.L. Caragiale`, and `Gh. Asachi
 
 The reviewed Chișinău strada alias `N. Zelinschi` resolves to `Nikolai Zelinski` before cache access and worker requests, including retries without an apartment. House suffixes remain exact and the alias does not establish apartment identity.
 
+The backend resolves reviewed variants before cache and worker access. In Teleșeu, strada `Alexandru Donici` and `A. Donici` share the cadastral name `Donici`. In Budești, `Михай Садовяну` resolves to `Mihail Sadoveanu`. Chișinău boulevard input `Alba-Iulia` resolves to strada `Alba Iulia` without a prompt. The request keeps the submitted spelling, while the resolved address and worker request use the corrected type. This input rule does not change how official road types are verified.
+
 ## Pasted addresses in the street field
 
 Before cache access or provider calls, the shared resolver checks for pasted road markers and a trailing house number. Cleanup requires an exact, unique dictionary street in the selected city/type; complete numbered names such as `31 August 1989` are checked first. Matching house numbers are redundant and are removed with `street_resolution.status: "cleaned"`. Numeric and single Latin-letter slash suffixes are supported; `Nuferilor 22 /d` with house `22/D` is redundant, while house `22` returns an explicit conflict with `22/D` and `22` as choices. Unknown names retain the original lookup.

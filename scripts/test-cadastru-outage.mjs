@@ -434,6 +434,11 @@ assert.equal(data.lands[0].area_m2, "611");
   assert.equal(report.registry_unavailable, true);
   assert.deepEqual(report.lands[0].map_geometry, shape);
   assert.equal(report.lands[0].estimated_value_lei, "15 399");
+  for (const street of ["Alexandru Donici", "A. Donici"]) {
+    const alias = await (await addressLookup({ street })).json();
+    assert.equal(alias.cadastral_number, parcelNumber);
+    assert.equal(alias.resolved_address, "Teleșeu, str Donici 84");
+  }
 
   allowed = false;
   const preview = await (await addressLookup()).json();
@@ -464,4 +469,40 @@ assert.equal(data.lands[0].area_m2, "611");
   assert.equal(await storage.getCadastruRecordByAddress(searchAddress, { structuredAddress: structured }), null,
     "the outage never writes a partial address alias");
   console.log("Teleșeu regression passed: exact saved parcel, outage-only recovery, masking and ambiguity safeguards.");
+}
+
+// Reviewed input variants resolve before a worker call and use the canonical cache key.
+{
+  const queries = [];
+  const request = fields => new Request("http://localhost/api/cadastru/address", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...fields, search_context: "cadastru" }),
+  });
+  const correctedRoute = await load("src/app/api/cadastru/address/route.js", {
+    ...overrides,
+    "@/lib/cadastru-address-search": { getVerifiedAddressAlternative: () => null,
+      findCadastralByAddress: async () => assert.fail("disabled local fallback") },
+    "@/lib/cadastru-external-api": { fetchExternalStreetSuggestions: async () => ({ streets: [] }),
+      fetchExternalCadastruAddressData: async fields => {
+        queries.push(fields);
+        return { cadastral_number: "0100510.030.03.009", apartment: {
+          address: "mun. Chișinău, str. Alba-Iulia 113, ap. 49", area_m2: "51.7",
+        } };
+      } },
+  });
+  const original = { city: "Chișinău", road_type: "bulevard", street: "Alba-Iulia",
+    house_number: "113", apartment_number: "49" };
+  const corrected = { ...original, road_type: "strada", street: "Alba Iulia" };
+  const result = await (await correctedRoute.POST(request(original))).json();
+  assert.deepEqual(clone(queries), [corrected]);
+  assert.equal(result.request_address, "Chișinău, bd Alba-Iulia 113 ap 49");
+  assert.equal(result.resolved_address, "Chișinău, str Alba Iulia 113 ap 49");
+  assert.equal(result.resolved_road_type, "str");
+  assert.equal(result.road_type_suggestions, undefined);
+  const fromCache = await (await correctedRoute.POST(request(corrected))).json();
+  assert.equal(fromCache.cadastral_number, result.cadastral_number);
+  assert.equal(queries.length, 1);
+  await correctedRoute.POST(request({ ...original, road_type: "bd", skip_cache: true }));
+  assert.deepEqual(clone(queries), [corrected, corrected]);
+  console.log("Alba-Iulia resolves before cache and worker lookup with the original apartment.");
 }

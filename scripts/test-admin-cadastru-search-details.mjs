@@ -5,6 +5,7 @@ import fs from "node:fs/promises";
 import vm from "node:vm";
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 
 const userId = "11111111-1111-4111-8111-111111111111";
 const lookupId = "22222222-2222-4222-8222-222222222222";
@@ -21,7 +22,7 @@ const main = { id: 20, service: "cadastru_address", status: "success", user_id: 
 const secondary = { ...main, id: 21, service: "cadastru_nearby", endpoint: "/v1/public-transport",
   request_payload: { address: "Decebal 63" }, created_at: "2026-10-16T10:00:10Z" };
 
-const context = vm.createContext({ console: { error() {} }, Date });
+const context = vm.createContext({ console: { error() {} }, Date, URLSearchParams });
 const cache = new Map();
 const mocks = { "node:crypto": { default: crypto } };
 async function load(file, extra = "") {
@@ -32,6 +33,7 @@ async function load(file, extra = "") {
     if (mocks[name]) return new vm.SyntheticModule(Object.keys(mocks[name]), function () {
       for (const [key, value] of Object.entries(mocks[name])) this.setExport(key, value);
     }, { context });
+    if (name.startsWith("./")) return load(join(dirname(file), name));
     assert.ok(name.startsWith("@/lib/"), name);
     return load(`src/lib/${name.slice(6)}.js`);
   });
@@ -187,6 +189,37 @@ assert.equal(nodes(tree, (node) => node.type === "th" && node.props.children ===
 assert.equal(nodes(tree, (node) => node.type === "td" && node.props.children === "7").length, 1);
 assert.equal(nodes(tree, (node) => node.type === "td" && node.props.children === "3").length, 1);
 assert.equal(nodes(tree, (node) => node.type === "td" && node.props.children === "Yes").length, 1);
+const addressLink = nodes(tree, (node) => node.type === "a")[0];
+const addressUrl = new URL(addressLink.props.href);
+assert.equal(addressUrl.origin, "https://catdai.md");
+assert.equal(addressUrl.pathname, "/ro/cadastru/rezultat");
+assert.deepEqual(Object.fromEntries(addressUrl.searchParams), { source: "address", ...search.search_request, lookup: "1" });
+assert.equal(addressLink.props.target, "_blank");
+assert.equal(addressLink.props.children.type, "svg");
+for (const handler of [addressLink.props.onClick, addressLink.props.onKeyDown]) {
+  let stopped = false;
+  handler({ stopPropagation() { stopped = true; } });
+  assert.equal(stopped, true, "The link does not toggle search details");
+}
+const numberTree = render(CadastruSearchTable, { ...props, rows: [numberSearch] }, []);
+assert.deepEqual(Object.fromEntries(new URL(nodes(numberTree, (node) => node.type === "a")[0].props.href).searchParams),
+  { cadastral_number: numberSearch.cadastral_number, source: "number" });
+const textOnlyRows = [
+  { ...search, search_request: null, search_address: "Călărași, str Grigore Vieru 1", result_type: "no_data",
+    result_nearby: true, result_map: true },
+  { ...search, id: search.id + 1, search_request: null, search_address: "Bahmut, loc.st.c.f., șos. Viilor 45/A, ap. 4/B",
+    result_type: "error" },
+  { ...search, id: search.id + 2, search_request: null, search_address: "Călărași, str Grigore Vieru" },
+  { ...search, id: search.id + 3, search_request: null, search_address: "Călărași, str Grigore Vieru 1 ap unknown" },
+];
+const textOnlyTree = render(CadastruSearchTable, { ...props, rows: textOnlyRows }, []);
+const textOnlyLinks = nodes(textOnlyTree, (node) => node.type === "a").map(({ props }) =>
+  Object.fromEntries(new URL(props.href).searchParams));
+assert.deepEqual(textOnlyLinks, [
+  { source: "address", city: "Călărași", road_type: "strada", street: "Grigore Vieru", house_number: "1", lookup: "1" },
+  { source: "address", city: "Bahmut, loc.st.c.f.", road_type: "sos", street: "Viilor", house_number: "45/A",
+    apartment_number: "4/B", lookup: "1" },
+]);
 let badge = nodes(tree, (node) => node.type === "span" && node.props.children === "1/4")[0];
 assert.ok(badge.props.className.includes("text-green-700"));
 const recoveredRow = { ...search, result_type: "no_data", result_cadastru: true,
@@ -204,7 +237,7 @@ assert.equal(row.props["aria-expanded"], false);
 row.props.onKeyDown({ key: "Enter", preventDefault() {} });
 tree = render(CadastruSearchTable, props);
 assert.equal(nodes(tree, (node) => node.type === CadastruSearchDetails).length, 1);
-assert.equal(nodes(tree, (node) => node.type === "td" && node.props.colSpan === 11).length, 1);
+assert.equal(nodes(tree, (node) => node.type === "td" && node.props.colSpan === nodes(tree, (item) => item.type === "th").length).length, 1);
 let stopped = false;
 nodes(tree, (node) => node.type === "button")[0].props.onClick({ stopPropagation() { stopped = true; } });
 assert.equal(deleted, search.id);

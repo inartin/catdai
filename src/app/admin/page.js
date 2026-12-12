@@ -9,6 +9,9 @@ import Tooltip from "@/components/Tooltip";
 import { groupExternalApiEvents } from "@/lib/admin-external-api-groups";
 import { cadastruResultSummary } from "@/lib/cadastru-result-categories";
 import { cadastruExampleClickSources } from "@/lib/cadastru-example";
+import { isApartmentNumber } from "@/lib/cadastru-apartment-number";
+import { getCadastruFavoritePath } from "@/lib/cadastru-favorites";
+import { parseCadastruSearchAddress } from "@/lib/cadastru-street-input";
 import AdminUserCredits from "@/components/AdminUserCredits";
 import ProfileTransactionsTable from "@/components/ProfileTransactionsTable";
 import AdminWorkerStatus from "@/components/admin/AdminWorkerStatus";
@@ -929,6 +932,21 @@ function CadastruSearchDetails({ row, userName }) {
   );
 }
 
+function liveCadastruSearchUrl(row) {
+  const isAddress = row.search_type === "address";
+  let path = getCadastruFavoritePath({
+    lang: "ro",
+    savedAddress: isAddress ? row.search_request : null,
+    cadastralNumber: row.search_type === "number" ? row.cadastral_number : null,
+  });
+  if (!path && isAddress) {
+    const address = parseCadastruSearchAddress(row.search_address);
+    if (address?.apartment_number && !isApartmentNumber(address.apartment_number)) return null;
+    path = getCadastruFavoritePath({ lang: "ro", savedAddress: address });
+  }
+  return path ? `https://catdai.md${path}&${isAddress ? "lookup=1" : "source=number"}` : null;
+}
+
 function CadastruSearchTable({ rows, onDelete, deletingId, userName }) {
   const [expandedSearchId, setExpandedSearchId] = useState(null);
   if (!rows?.length) {
@@ -960,6 +978,7 @@ function CadastruSearchTable({ rows, onDelete, deletingId, userName }) {
         <tbody className="divide-y divide-gray-100">
           {rows.map((row) => {
             const isExpanded = expandedSearchId === row.id;
+            const resultUrl = liveCadastruSearchUrl(row);
             const resultSummary = cadastruResultSummary(row);
             const { recovered } = resultSummary;
             const originalStatus = row.result_type === "error" ? "Failed" : row.result_type === "no_data" ? "No result" : "Success";
@@ -1002,9 +1021,25 @@ function CadastruSearchTable({ rows, onDelete, deletingId, userName }) {
                     ) : "-"}
                   </td>
                   <td className="max-w-xs break-words px-4 py-3 text-gray-600">
-                    {row.search_type === "address"
-                      ? row.search_address || row.cadastral_number || "-"
-                      : row.cadastral_number || "-"}
+                    <div className="flex items-start gap-2">
+                      <span className="min-w-0">
+                        {row.search_type === "address"
+                          ? row.search_address || row.cadastral_number || "-"
+                          : row.cadastral_number || "-"}
+                      </span>
+                      {resultUrl && (
+                        <a href={resultUrl} target="_blank" rel="noreferrer"
+                          aria-label="Open live Cadastru result in a new tab" title="Open live Cadastru result"
+                          onClick={(event) => event.stopPropagation()}
+                          onKeyDown={(event) => event.stopPropagation()}
+                          className="inline-flex shrink-0 cursor-pointer rounded p-0.5 text-gray-500 hover:text-primary focus-visible:outline-primary">
+                          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-4">
+                            <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
+                          </svg>
+                        </a>
+                      )}
+                    </div>
                     <SuggestionActivity activity={row.suggestion_activity} />
                   </td>
                   <td className="px-4 py-3 text-gray-600 whitespace-nowrap">

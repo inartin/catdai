@@ -75,6 +75,15 @@ function initialsDistance(input, name, allowUnabbreviated = false) {
   return expanded || allowUnabbreviated ? edits : Infinity;
 }
 
+function matchesCyrillicShortName(input, alias) {
+  const words = alias.split(" ");
+  if (words.length !== 3 || !words.every((word) => /^\p{Script=Cyrillic}+$/u.test(word))) return false;
+  const [first, last] = words.slice(1);
+  const near = (typed, known) => known.length >= 6 && Math.abs(typed.length - known.length) <= 1
+    && typed.slice(0, 2) === known.slice(0, 2) && distance(typed, known) <= 1;
+  return (near(input[0], first) && near(input[1], last)) || (near(input[0], last) && near(input[1], first));
+}
+
 export function createStreetResolver(entries) {
   const scopes = new Map();
   for (const entry of entries) {
@@ -142,7 +151,14 @@ export function createStreetResolver(entries) {
         return Math.abs(name.length - input.length) <= 2 ? distance(input, name) : Infinity;
       })),
     })).filter((entry) => entry.distance <= 2).sort((a, b) => a.distance - b.distance || a.street.localeCompare(b.street));
-    if (!ranked.length) return unchanged;
+    if (!ranked.length) {
+      const words = input.split(" ");
+      if (words.length !== 2 || words[0] === words[1] || !words.every((word) => /^\p{Script=Cyrillic}{6,}$/u.test(word))) return unchanged;
+      const shortNames = [...scope.values()].filter((entry) => [...entry.names].some((alias) => matchesCyrillicShortName(words, alias)));
+      if (shortNames.length === 1) return result(shortNames[0], "abbreviation");
+      if (shortNames.length > 1) return { status: "ambiguous", street, suggestions: shortNames.map((entry) => entry.street).sort().slice(0, 3) };
+      return unchanged;
+    }
     // Two edits or another nearby street require a choice, even with one suggestion.
     if (ranked.length > 1 || ranked[0].distance > 1) {
       return { status: "ambiguous", street, suggestions: ranked.slice(0, 3).map((x) => x.street) };
@@ -151,12 +167,15 @@ export function createStreetResolver(entries) {
   };
 }
 
+const reviewedStreets = readData("street-corrections.json");
+const inputRoadCorrections = reviewedStreets.filter(entry => entry.input_road_types?.length);
+
 export const resolveStreet = createStreetResolver([
   ...readData("streets.json").streets,
-  ...readData("street-corrections.json"),
+  ...reviewedStreets,
 ]);
 
-export function inspectStreetAddress({ city, roadType, street, houseNumber }) {
+export function inspectStreetAddress({ city, roadType, street, houseNumber, correctRoadType = false }) {
   const unchanged = { status: "unchanged", street };
   const leadingMarker = String(street || "").trim().match(/^(?:stradela|strădela|str-la|переулок|strada|str|bulevardul|bulevard|bd|bul|улица|ул|бульвар|бул|проспект|пр|[șşs]oseaua|[șşs]os|шоссе)(?=[.,\s])/iu)?.[0];
   if (leadingMarker && roadKey(leadingMarker) !== roadKey(roadType)) {
@@ -177,14 +196,25 @@ export function inspectStreetAddress({ city, roadType, street, houseNumber }) {
   candidate = candidate.replace(new RegExp(`^(?:${markers})(?:[.,]\\s*|\\s+)`, "iu"), "")
     .replace(new RegExp(`[,;\\s]+(?:${markers})\\.?$`, "iu"), "")
     .replace(/^[,;\s]+|[,;\s]+$/g, "");
-  const resolved = resolveStreet({ city, roadType, street: candidate, exactOnly: true });
+  let resolved = resolveStreet({ city, roadType, street: candidate, exactOnly: true });
   // A marker for another road type must not disappear through name normalization.
   if (/^(?:stradela|strădela|str-la|переулок|strada|str|bulevardul|bulevard|bd|bul|улица|ул|бульвар|бул|проспект|пр|soseaua|șoseaua|sos|шоссе|aleea|al|аллея)(?:[.,]|\s)/iu.test(candidate)) return unchanged;
+  // Only reviewed input labels may change road type. Official matches and
+  // streets present under the requested type keep their original scopes.
+  let correctedRoad;
+  if (correctRoadType && resolved.status === "unresolved") {
+    const matches = inputRoadCorrections.filter(entry =>
+      entry.city === resolveSupportedCity(city) && entry.input_road_types.includes(roadKey(roadType))
+      && [entry.street, ...entry.aliases].some(name => normalizeStreetName(name) === normalizeStreetName(candidate)));
+    if (matches.length !== 1) return unchanged;
+    correctedRoad = matches[0].road_type;
+    resolved = resolveStreet({ city, roadType: correctedRoad, street: candidate, exactOnly: true });
+  }
   if (resolved.status !== "exact") return unchanged;
   const requestedHouseNumber = String(houseNumber || "").replace(/\s*([/-])\s*/g, "$1").toUpperCase();
   if (house && embeddedHouseNumber !== requestedHouseNumber) {
     return { status: "conflict", street: resolved.street, embeddedHouseNumber,
       corrections: [embeddedHouseNumber, requestedHouseNumber].map((number) => ({ street: resolved.street, house_number: number })) };
   }
-  return { status: "cleaned", street: resolved.street };
+  return { status: "cleaned", street: resolved.street, ...(correctedRoad ? { roadType: correctedRoad } : {}) };
 }

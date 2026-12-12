@@ -1,8 +1,8 @@
 {
-  "locality-catalogue.js": "1dc7ee16d3254db20895c7016f53e9af104da0f62b11a7b231994bfd4969ade8",
-  "street-resolver.js": "5a005b8282b5348f322804748cf836ad9cc34ee4c4735914ab383e469e9906cb",
+  "locality-catalogue.js": "e9b9493e3c3f5aad1863b0e95f619a5d398b4c053d543819f8e80d0192d0fdf8",
+  "street-resolver.js": "33434c2b012b816bc7670b5a1cb260010443ac06608e602f0a37a3b9a0f43ff2",
   "data/localities.json": "c6027372423dbc07b0be2fd0e8424dced39eb393131833458b7b9396eac6fb9a",
   "supported-cities.js": "e9263cb7333f62c4472fb5c4fc79255bbb8fc7e3a471ad64658d351151a9d4ff",
-  "data/streets.json": "562021e7ba00e5a8e159e2b951562dc556a106f2d49467ad3e257d4801327074",
-  "data/street-corrections.json": "fa33d1d2ce1d0adeb084584976f59a925caabe7a36858193c7b9f3c1f5351fc6"
+  "data/streets.json": "af7a25100c2e1460145e2b8f4b6690a7aa7626d97647d5f9ceb8ef9ff00be877",
+  "data/street-corrections.json": "bdea863f4ef57e20c10ef25dfc16b07aff6e287e933d8ed1a600ea0ec728bd5e"
 }

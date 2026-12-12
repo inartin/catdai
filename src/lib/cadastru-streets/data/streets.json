@@ -320350,19 +320350,6 @@
     {
       "city": "Teleșeu",
       "road_type": "str",
-      "street": "Alexandru Donici",
-      "aliases": [
-        "Strada Alexandru Donici",
-        "улица Александру Донича"
-      ],
-      "osm_way_ids": [
-        185827054,
-        683527086
-      ]
-    },
-    {
-      "city": "Teleșeu",
-      "road_type": "str",
       "street": "Alexandru Plămădeală",
       "aliases": [
         "Strada Alexandru Plămădeală",
@@ -320476,6 +320463,20 @@
       ],
       "osm_way_ids": [
         683841681
+      ]
+    },
+    {
+      "city": "Teleșeu",
+      "road_type": "str",
+      "street": "Donici",
+      "aliases": [
+        "Alexandru Donici",
+        "Strada Alexandru Donici",
+        "улица Александру Донича"
+      ],
+      "osm_way_ids": [
+        185827054,
+        683527086
       ]
     },
     {
@@ -438116,15 +438117,6 @@
     {
       "city": "Teleșeu",
       "road_type": "str",
-      "street": "Donici",
-      "aliases": [],
-      "asp_ids": [
-        "6470:8"
-      ]
-    },
-    {
-      "city": "Teleșeu",
-      "road_type": "str",
       "street": "Frunze",
       "aliases": [],
       "asp_ids": [
@@ -474066,12 +474058,12 @@
     "fetched_at": "2026-12-10T20:31:33.818Z",
     "sha256": "29a00754b524580f0e579e6bd9039b137a69e6db55ab4ac9f124fbd90ce1b07c",
     "source_rows": 38532,
-    "matched_rows": 25876,
-    "added_rows": 11702,
-    "added_streets": 11677,
+    "matched_rows": 25877,
+    "added_rows": 11701,
+    "added_streets": 11676,
     "asp_localities_with_streets": 1408,
     "street_lists": 1687,
-    "total_streets": 41256,
+    "total_streets": 41255,
     "covered_localities": 1433,
     "skipped": {
       "placeholder": 794,

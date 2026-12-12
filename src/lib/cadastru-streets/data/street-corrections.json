@@ -1,6 +1,19 @@
 [
   {
     "city": "Chișinău",
+    "road_type": "str",
+    "street": "Alba Iulia",
+    "aliases": ["Alba-Iulia"],
+    "input_road_types": ["bd"]
+  },
+  {
+    "city": "Budesti",
+    "road_type": "str",
+    "street": "Mihail Sadoveanu",
+    "aliases": ["Михай Садовяну"]
+  },
+  {
+    "city": "Chișinău",
     "road_type": "sos",
     "street": "Hâncești",
     "aliases": ["Hîncești", "Soseul Hincesti", "Soseul Hâncești"]
@@ -1089,6 +1102,13 @@
     "street": "Olimpii Panova",
     "aliases": ["O. Panova"],
     "merge_streets": ["O. Panova"]
+  },
+  {
+    "city": "Teleșeu",
+    "road_type": "str",
+    "street": "Donici",
+    "aliases": ["A. Donici", "Alexandru Donici"],
+    "merge_streets": ["Alexandru Donici"]
   },
   {
     "city": "Teleșeu",

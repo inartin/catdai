@@ -47,7 +47,7 @@ function normalizeSpaces(value) {
 }
 
 function normalizeRoadType(value) {
-  if (value === "bulevard") return "bd";
+  if (value === "bulevard" || value === "bd") return "bd";
   if (value === "str-la") return "str-la";
   if (["sos", "sos.", "șoseaua", "şoseaua", "soseaua", "шоссе"].includes(String(value || "").trim().toLowerCase())) return "sos";
   return "str";
@@ -160,7 +160,7 @@ async function handlePost(request, { learned } = {}) {
   }
 
   const city = resolveCadastruSupportedCity(body.city || "Chișinău") || normalizeSpaces(body.city);
-  const roadType = normalizeRoadType(body.road_type);
+  const requestedRoadType = normalizeRoadType(body.road_type);
   const street = normalizeSpaces(body.street);
   const houseNumber = normalizeSpaces(body.house_number).replace(/\s*([/-])\s*/g, "$1").toUpperCase();
   const apartmentNumber = normalizeApartmentNumber(body.apartment_number);
@@ -192,9 +192,13 @@ async function handlePost(request, { learned } = {}) {
   }
 
   const rawAddress = normalizeSpaces(
-    `${city}, ${roadType} ${street} ${houseNumber}${apartmentNumber ? ` ap ${apartmentNumber}` : ""}`
+    `${city}, ${requestedRoadType} ${street} ${houseNumber}${apartmentNumber ? ` ap ${apartmentNumber}` : ""}`
   );
-  const streetInput = inspectStreetAddress({ city, roadType, street, houseNumber });
+  const streetInput = inspectStreetAddress({ city, roadType: requestedRoadType, street, houseNumber, correctRoadType: true });
+  const roadType = streetInput.roadType || requestedRoadType;
+  const lookupRoadType = streetInput.roadType
+    ? ({ str: "strada", bd: "bulevard" }[roadType] || roadType)
+    : body.road_type;
   if (streetInput.status === "conflict") {
     return NextResponse.json({ error: "address_fields_conflict", field: "house_number",
       embedded_house_number: streetInput.embeddedHouseNumber, house_number: houseNumber,
@@ -258,6 +262,7 @@ async function handlePost(request, { learned } = {}) {
     method: "address",
     request_address: rawAddress,
     resolved_address: lookupAddress,
+    ...(streetInput.roadType ? { resolved_road_type: roadType } : {}),
     street_resolution: { status: resolution.status, original: street, resolved: resolution.street },
   });
   const addressConfirmationResponse = (error) => {
@@ -299,7 +304,7 @@ async function handlePost(request, { learned } = {}) {
   const skipCache = body?.skip_cache === true || body?.skipcache === true;
   const structuredAddress = buildStructuredAddress({
     city,
-    roadType: body.road_type,
+    roadType: lookupRoadType,
     street: resolution.street,
     houseNumber,
     apartmentNumber,
@@ -387,7 +392,7 @@ async function handlePost(request, { learned } = {}) {
     if (shouldRefreshStoredDistrict || cadastruNeedsRefresh(stored)) {
       if (stored.payload.cadastral_number) scheduleCadastruNumberRefresh(stored);
       else scheduleCadastruRefresh(`address:${lookupAddress}`, async () => {
-        const payload = await fetchExternalCadastruAddressData({ city, road_type: body.road_type,
+        const payload = await fetchExternalCadastruAddressData({ city, road_type: lookupRoadType,
           street: resolution.street, house_number: houseNumber,
           ...(apartmentNumber ? { apartment_number: apartmentNumber } : {}),
         }, { trackUsage: false });
@@ -407,7 +412,7 @@ async function handlePost(request, { learned } = {}) {
     const lookupSource = verifiedAlternative ? "local" : "api";
     const lookupResult = verifiedAlternative || await fetchExternalCadastruAddressData({
       city,
-      road_type: body.road_type,
+      road_type: lookupRoadType,
       street: resolution.street,
       house_number: houseNumber,
       ...(apartmentNumber ? { apartment_number: apartmentNumber } : {}),

@@ -47,6 +47,7 @@ const mocks = {
     },
   },
   "@/lib/cadastru-evaluation-tracking": { readCadastruEvaluationToken: () => null },
+  "@/lib/admin-cadastru-result-categories": { loadCadastruResultCategories: async (searches) => searches },
 };
 const context = vm.createContext({ console: { error() {} }, URL });
 const modules = new Map();
@@ -84,7 +85,7 @@ assert.deepEqual(queries[0].range, [0, 50], "Fetch one lookahead row without rea
 assert.deepEqual(queries[0].orders, [["created_at", false], ["id", false]], "Stable newest-first ordering");
 assert.ok(queries[0].columns.includes("search_address"));
 assert.ok(queries[0].columns.includes("valuation_completed_at"));
-assert.ok(!queries[0].columns.includes("search_request"), "Only table display fields are returned");
+assert.ok(queries[0].columns.includes("search_request"), "The table receives exact address inputs for live result links");
 
 rows = Array.from({ length: 51 }, (_, index) => ({ id: 100 - index, user_id: userId }));
 const firstPage = await (await get(`userId=${userId}`)).json();

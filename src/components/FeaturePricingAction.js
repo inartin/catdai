@@ -118,7 +118,6 @@ export default function FeaturePricingAction({
   const selectedProductKey = isSingleOffer ? offer.product_key : "extra_pack";
   const selectedMaibProduct = maibProduct(selectedProductKey);
   const isCadastruProduct = isSingleOffer && selectedProductKey === "cadastru_lookup_single";
-  const isEvaluationProduct = isSingleOffer && ["sale_estimate_single", "rent_estimate_single"].includes(selectedProductKey);
   const isSaleEvaluationProduct = isSingleOffer && selectedProductKey === "sale_estimate_single";
   const featureContent = isSingleOffer ? FEATURE_PURCHASE_CONTENT[selectedProductKey] : null;
   const isPaywallOffer = Boolean(featureContent && (variant === "paywall" || variant === "cadastru"));
@@ -245,8 +244,8 @@ export default function FeaturePricingAction({
     {useMobileDock && (
       <MobilePurchaseDrawer
         analytics={analytics}
-        title={isEvaluationProduct ? t("result.mobilePurchaseTitle") : offerTitle}
-        price={isEvaluationProduct ? formatMdl(packageOffer.price_mdl, lang, "MDL") : null}
+        title={isSaleEvaluationProduct ? t("result.mobilePurchaseTitle") : offerTitle}
+        price={isSaleEvaluationProduct ? formatMdl(packageOffer.price_mdl, lang, "MDL") : null}
         onCheckout={startCheckout}
         disabled={authLoading || checkoutPending}
         pending={checkoutPending}

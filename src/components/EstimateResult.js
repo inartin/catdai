@@ -938,19 +938,8 @@ function ListingsPreviewCard({ listing }) {
   );
 }
 
-function RentLevelListingCard({ label, listing, fallbackValue, tone = "emerald", ctaLabel, className = "", locked = false, onLockedClick }) {
+function RentLevelListingCard({ label, listing, fallbackValue, tone = "emerald", ctaLabel, className = "" }) {
   const toneClass = tone === "amber" ? "text-amber-600" : "text-emerald-600";
-
-  if (locked) {
-    return (
-      <div className={`flex min-h-36 flex-col items-center justify-center p-5 text-center sm:min-h-56 sm:p-6 ${className}`}>
-        <p className="mb-1 text-sm text-gray-400">{label}</p>
-        <p className={`text-xl font-bold ${toneClass}`}>
-          <LockedValue onClick={onLockedClick} text="€9.999" className={toneClass} />
-        </p>
-      </div>
-    );
-  }
 
   if (!listing) {
     return (
@@ -1587,7 +1576,7 @@ function RentTaxToggle({ checked, onChange }) {
   );
 }
 
-function RentListingPriceComparison({ listing, marketRate, locked, onLockedClick }) {
+function RentListingPriceComparison({ listing, marketRate }) {
   const { t, lang } = useTranslation();
   const currency = listing.currency.toUpperCase();
   const canCompare = currency === "EUR" && Number(listing.asking_price) > 0;
@@ -1606,9 +1595,7 @@ function RentListingPriceComparison({ listing, marketRate, locked, onLockedClick
         <div className="min-w-0 p-4 sm:p-6">
           <p className="text-sm font-medium text-gray-500">{t("result.rentEstimatedMonthly")}</p>
           <p className="mt-2 text-3xl font-bold tracking-tight text-gray-900 sm:text-5xl">
-            {locked ? (
-              <LockedValue onClick={onLockedClick} text="€999" />
-            ) : formatNullablePrice(marketRate)}
+            {formatNullablePrice(marketRate)}
           </p>
           <p className="mt-1 text-sm text-gray-500">{t("result.rentPerMonth")}</p>
         </div>
@@ -1622,13 +1609,7 @@ function RentListingPriceComparison({ listing, marketRate, locked, onLockedClick
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-y border-gray-100 px-4 py-3 sm:px-6">
         <p className="text-sm font-semibold text-gray-700">
-          {!canCompare ? t("result.listingComparisonUnavailable") : locked ? (
-            <LockedTextTokens
-              text={t("result.listingRentDifference", { difference: "__DIFFERENCE__" })}
-              replacements={{ __DIFFERENCE__: "€99 (99.9%)" }}
-              onClick={onLockedClick}
-            />
-          ) : percent !== null ? t(verdictKey, {
+          {!canCompare ? t("result.listingComparisonUnavailable") : percent !== null ? t(verdictKey, {
             amount: formatPrice(Math.abs(delta)),
             percent: Math.abs(percent).toFixed(1),
           }) : null}
@@ -1645,60 +1626,7 @@ function RentListingPriceComparison({ listing, marketRate, locked, onLockedClick
 
 function RentEstimateResult({ data, onReset, compactLayout = false }) {
   const { t, lang } = useTranslation();
-  const { isAuthenticated, clearAuthError } = useAuth();
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [authModalCopyKey, setAuthModalCopyKey] = useState("result.loginToSeeFullAnalysis");
-  const [authModalShowAuthOptions, setAuthModalShowAuthOptions] = useState(true);
-
-  const isSnapshot = data.snapshot?.immutable === true;
-  const isReadOnlyResult = isSnapshot || data.shared_link?.locked === true;
-  const isPaid = data.full_access === true || data.access_tier === "paid";
-  const freeMonthlyLimitReached = data.access_limit?.reason === "free_monthly_limit_reached";
-  const paidEvaluationLimitReached = data.access_limit?.reason === "paid_evaluation_limit_reached";
-  const purchaseOffer = !isPaid ? data.access_limit?.purchase || {
-    product_key: "rent_estimate_single",
-  } : null;
-  const authModalPurchaseOffer = purchaseOffer;
-  const isPurchaseModal = Boolean(authModalPurchaseOffer && (authModalCopyKey === "result.freeMonthlyLimitReached" || authModalCopyKey === "payment.buyAccess"));
-  const paidFeatureCreditRequired = !!purchaseOffer && !freeMonthlyLimitReached && !paidEvaluationLimitReached;
-  const lockedSections = data.locked_sections || {};
-  const hideRentLevels = !isPaid && lockedSections.rent_levels !== false;
-  const hideMarketEstimate = !isPaid && lockedSections.market_estimate === true;
-  const hideMarketStatsValues = !isPaid && lockedSections.market_stats_values !== false;
-  const hideDistrictComparisonValues = !isPaid && lockedSections.district_comparison_values !== false;
-
-  const openAuthModal = useCallback((copyKey = "result.loginToSeeFullAnalysis", options = {}) => {
-    if (isAuthenticated && !options.force) return;
-    setAuthModalCopyKey(typeof copyKey === "string" ? copyKey : "result.loginToSeeFullAnalysis");
-    setAuthModalShowAuthOptions(options.showAuthOptions !== false);
-    clearAuthError();
-    setIsAuthModalOpen(true);
-  }, [clearAuthError, isAuthenticated]);
-
-  const closeAuthModal = useCallback(() => setIsAuthModalOpen(false), []);
-
-  const openFullAnalysisAuthModal = useCallback(() => {
-    if (freeMonthlyLimitReached) {
-      openAuthModal("result.freeMonthlyLimitReached", {
-        force: true,
-        showAuthOptions: false,
-      });
-      return;
-    }
-
-    if ((paidFeatureCreditRequired || paidEvaluationLimitReached) && isAuthenticated) {
-      openAuthModal("payment.buyAccess", {
-        force: true,
-        showAuthOptions: false,
-      });
-      return;
-    }
-
-    openAuthModal("payment.buyAccess", {
-      force: true,
-      showAuthOptions: false,
-    });
-  }, [freeMonthlyLimitReached, isAuthenticated, openAuthModal, paidEvaluationLimitReached, paidFeatureCreditRequired]);
+  const isReadOnlyResult = data.snapshot?.immutable === true || data.shared_link?.locked === true;
 
   const estimate = data.estimate || {};
   const range = data.range || {};
@@ -1767,22 +1695,9 @@ function RentEstimateResult({ data, onReset, compactLayout = false }) {
     }
     return buildEvaluationUrl(params);
   };
-  const lockedTooltipKey = "payment.buyAccess";
 
   return (
-    <LockedTooltipContext.Provider value={lockedTooltipKey}>
     <div className={compactLayout ? "animate-fade-in flex w-full min-w-0 flex-col gap-5" : "animate-fade-in flex w-full min-w-0 flex-col gap-6"}>
-      <AuthRequiredModal
-        open={isAuthModalOpen}
-        copyKey={authModalCopyKey}
-        showAuthOptions={isPurchaseModal ? false : authModalShowAuthOptions}
-        variant={isPurchaseModal ? "paywall" : "default"}
-        onClose={closeAuthModal}
-      >
-        {isPurchaseModal ? (
-          <FeaturePricingAction offer={authModalPurchaseOffer} variant="paywall" trackPopupOpen />
-        ) : null}
-      </AuthRequiredModal>
       <div className={`w-full min-w-0 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8 ${listing
         ? `grid gap-5 ${splitListingHeader ? "lg:grid-cols-2 lg:items-start lg:gap-6" : ""}`
         : "flex flex-col gap-5 lg:flex-row lg:items-start"
@@ -1853,8 +1768,6 @@ function RentEstimateResult({ data, onReset, compactLayout = false }) {
               history={listing.price_history}
               currency={listing.currency}
               className={`mt-5 border-t border-gray-100 pt-4 ${splitListingHeader ? "lg:mt-4 lg:border-t-0 lg:pt-0" : ""}`}
-              locked={!isPaid && lockedSections.listing_price_history === true}
-              onLockedClick={openFullAnalysisAuthModal}
             />
           )}
         </div>
@@ -1870,17 +1783,12 @@ function RentEstimateResult({ data, onReset, compactLayout = false }) {
           <RentListingPriceComparison
             listing={listing}
             marketRate={estimate.market_rate}
-            locked={hideMarketEstimate}
-            onLockedClick={openFullAnalysisAuthModal}
           />
           <ValuationEvidenceSummary
             evidence={data.valuation_evidence}
             comparableCount={stats.comparable_count}
             className="m-4 text-left sm:m-6"
           />
-          {purchaseOffer && !compactLayout && (
-            <FeaturePricingAction offer={purchaseOffer} variant="inline" className="m-6 hidden lg:block" />
-          )}
         </div>
       ) : (
         <div className="grid w-full min-w-0 grid-cols-2 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm sm:grid-cols-3">
@@ -1891,25 +1799,16 @@ function RentEstimateResult({ data, onReset, compactLayout = false }) {
             tone="emerald"
             ctaLabel={t("result.viewListingCta")}
             className="order-2 border-r border-gray-100 sm:order-1"
-            locked={hideRentLevels}
-            onLockedClick={openFullAnalysisAuthModal}
           />
 
           <div className="order-1 col-span-2 flex min-h-56 flex-col items-center justify-center border-b border-gray-100 p-6 text-center sm:order-2 sm:col-span-1 sm:border-b-0 sm:border-r sm:p-8">
             <p className="mb-2 text-base text-gray-400 sm:text-sm">{t("result.rentEstimatedMonthly")}</p>
             <p className="text-6xl font-bold tracking-tight text-gray-900">
-              {hideMarketEstimate ? (
-                <LockedValue onClick={openFullAnalysisAuthModal} text="€9.999" className="text-gray-900" />
-              ) : (
-                formatPrice(estimate.market_rate)
-              )}
+              {formatPrice(estimate.market_rate)}
             </p>
             <p className="mt-2 text-base text-gray-500">
               {t("result.rentPerMonth")}
             </p>
-            {purchaseOffer && !compactLayout && (
-              <FeaturePricingAction offer={purchaseOffer} variant="inline" className="mt-5 hidden w-full lg:block" />
-            )}
           </div>
 
           <RentLevelListingCard
@@ -1919,8 +1818,6 @@ function RentEstimateResult({ data, onReset, compactLayout = false }) {
             tone="amber"
             ctaLabel={t("result.viewListingCta")}
             className="order-3 sm:order-3"
-            locked={hideRentLevels}
-            onLockedClick={openFullAnalysisAuthModal}
           />
           <ValuationEvidenceSummary
             evidence={data.valuation_evidence}
@@ -1931,12 +1828,6 @@ function RentEstimateResult({ data, onReset, compactLayout = false }) {
       )}
 
       {!compactLayout && !listing && <BuyRentEstimateAction data={data} />}
-
-      {!isPaid && freeMonthlyLimitReached && (
-        <p className="text-sm text-gray-600 px-1">
-          {t("result.freeMonthlyLimitReachedLine")}
-        </p>
-      )}
 
       <div className="flex w-full min-w-0 flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
@@ -1971,8 +1862,6 @@ function RentEstimateResult({ data, onReset, compactLayout = false }) {
             currentDistricts={districts}
             valueKey="median_price"
             buildHref={buildRentDistrictHref}
-            blurValues={hideDistrictComparisonValues}
-            onLockedClick={openFullAnalysisAuthModal}
           />
 
           <div className="w-full min-w-0 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
@@ -1985,39 +1874,25 @@ function RentEstimateResult({ data, onReset, compactLayout = false }) {
               <div>
                 <p className="mb-1 text-sm text-gray-400">{t("result.avgPricePerM2")}</p>
                 <p className="text-xl font-bold text-gray-900">
-                  {hideMarketStatsValues ? (
-                    <LockedValue onClick={openFullAnalysisAuthModal} text="€999/m²" className="text-gray-900" />
-                  ) : (
-                    formatPrice(stats.avg_price_per_m2)
-                  )}
+                  {formatPrice(stats.avg_price_per_m2)}
                 </p>
               </div>
               <div>
                 <p className="mb-1 text-sm text-gray-400">{t("result.medianPricePerM2")}</p>
                 <p className="text-xl font-bold text-gray-900">
-                  {hideMarketStatsValues ? (
-                    <LockedValue onClick={openFullAnalysisAuthModal} text="€999/m²" className="text-gray-900" />
-                  ) : (
-                    formatPrice(stats.median_price_per_m2)
-                  )}
+                  {formatPrice(stats.median_price_per_m2)}
                 </p>
               </div>
               <div>
                 <p className="mb-1 text-sm text-gray-400">{t("result.avgMonthlyRent")}</p>
                 <p className="text-xl font-bold text-gray-900">
-                  {hideMarketStatsValues ? (
-                    <LockedValue onClick={openFullAnalysisAuthModal} text="€9.999" className="text-gray-900" />
-                  ) : (
-                    formatPrice(stats.avg_price)
-                  )}
+                  {formatPrice(stats.avg_price)}
                 </p>
               </div>
             </div>
-            {!hideMarketStatsValues && (
-              <p className="mt-4 text-sm text-gray-400">
-                {t("result.rentRange", { low: formatPrice(range.low), high: formatPrice(range.high) })}
-              </p>
-            )}
+            <p className="mt-4 text-sm text-gray-400">
+              {t("result.rentRange", { low: formatPrice(range.low), high: formatPrice(range.high) })}
+            </p>
           </div>
         </div>
 
@@ -2027,8 +1902,6 @@ function RentEstimateResult({ data, onReset, compactLayout = false }) {
             count={duplicateItems.length}
             listings={duplicateItems}
             sectionRef={duplicatesSectionRef}
-            locked={!isPaid || duplicates?.locked === true}
-            onLockedClick={openFullAnalysisAuthModal}
           />
           {listings.length > 0 && (
             <RelevantListingsPreview
@@ -2039,9 +1912,6 @@ function RentEstimateResult({ data, onReset, compactLayout = false }) {
             />
           )}
           {!listing && !isReadOnlyResult && onReset && <EditCriteriaButton onClick={onReset} compactLayout={compactLayout} />}
-          {purchaseOffer ? (
-            <FeaturePricingAction offer={purchaseOffer} mobileDock={!compactLayout} />
-          ) : null}
         </aside>
       </div>
 
@@ -2051,7 +1921,6 @@ function RentEstimateResult({ data, onReset, compactLayout = false }) {
         </InfoCallout>
       )}
     </div>
-    </LockedTooltipContext.Provider>
   );
 }
 

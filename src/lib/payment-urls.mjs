@@ -2,6 +2,13 @@ import { getCanonicalSiteUrl } from './seo.js';
 import { featureResultPath } from './guest-checkout.mjs';
 
 const freeProducts = new Map([
+  ['rent_estimate_single', {
+    result: 'evaluare',
+    type: 'rent',
+    englishPath: false,
+    landing: 'estimeaza?type=rent',
+    error: 'The rent estimate is free.',
+  }],
   ['yield_calculator_single', {
     result: 'calculator',
     landing: 'calculator',
@@ -22,11 +29,12 @@ export function freeFeatureCheckoutRedirect(productKey, returnTo, lang) {
   const product = typeof productKey === 'string' && freeProducts.get(productKey.trim());
   if (!product) return null;
   const path = featureResultPath(returnTo);
-  const pathname = path && new URL(path, 'https://catdai.local').pathname;
-  if (pathname && pathname.replace(/^\/(?:ro\/|ru\/|en\/)?/, '').replace(/\/$/, '') === product.result) {
-    return paymentAppLink(path);
+  const url = path && new URL(path, 'https://catdai.local');
+  const result = url && url.pathname.replace(/^\/(?:ro\/|ru\/|en\/)?/, '').replace(/\/$/, '');
+  if (result === product.result && (!product.type || (url.searchParams.get('type') || url.searchParams.get('mode')) === product.type)) {
+    return paymentAppLink(product.englishPath === false ? path.replace(/^\/en\//, '/') : path);
   }
-  const prefix = lang === 'ru' || lang === 'en' ? `/${lang}` : '';
+  const prefix = lang === 'ru' || (lang === 'en' && product.englishPath !== false) ? `/${lang}` : '';
   return paymentAppLink(`${prefix}/${product.landing}`);
 }
 

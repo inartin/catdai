@@ -13,7 +13,6 @@ export const PAYMENT_FEATURE_KEYS = [
 
 const SINGLE_PRODUCT_BY_FEATURE = {
   sale_estimate: "sale_estimate_single",
-  rent_estimate: "rent_estimate_single",
   listing_analysis: "listing_analysis_single",
   cadastru_lookup: "cadastru_lookup_single",
   pdf_report: "pdf_report_single",
@@ -195,14 +194,9 @@ export function getPaymentProduct(productKey) {
 
 export function getEvaluationPurchaseOffer(featureKey) {
   const normalizedFeatureKey = String(featureKey || "").trim();
-  const productKey = normalizedFeatureKey === "rent_estimate"
-    ? SINGLE_PRODUCT_BY_FEATURE.rent_estimate
-    : normalizedFeatureKey === "sale_estimate"
-      ? SINGLE_PRODUCT_BY_FEATURE.sale_estimate
-      : null;
-  if (!productKey) return null;
+  if (normalizedFeatureKey !== "sale_estimate") return null;
 
-  const product = getPaymentProduct(productKey);
+  const product = getPaymentProduct(SINGLE_PRODUCT_BY_FEATURE.sale_estimate);
   if (!product?.amountEur || !product?.amountMdl) return null;
 
   return {

@@ -2,7 +2,7 @@
 
 ## Routes and presentation
 - `/ro/cumparare-sau-chirie`, `/ru/cumparare-sau-chirie`, `/en/cumparare-sau-chirie` have localized server metadata, self-canonicals, reciprocal language alternates, sitemap entries and WebApplication JSON-LD. The unprefixed route is noindex.
-- Free, browser-local calculator linked from the footer and unlocked sale/rent estimates.
+- Free, browser-local calculator linked from the footer, sale estimates with full access and rent estimates.
 - Two primary questions: compare buying with rent; find a home price that fits the current rental budget. A secondary text button opens renovation of an already-owned home to move in and stop renting.
 - Compare mode shows monthly payments, total cash paid over 5-30 years, then home ownership and remaining principal/loan duration. Total rent is explicitly money paid, not savings or wealth. Buying payments are not labeled a loss: principal buys the home.
 - Total-payment comparison uses horizontal stacked bars on one shared EUR scale: down payment/principal, interest and other costs for buying; rent and other costs for renting. Segment labels include amounts; zero segments are omitted. The end-state panel uses home icons and loan-principal repayment progress, with remaining debt and term. Cash purchases show no loan. In renovation mode, the renting alternative retains the already-owned unrenovated home.

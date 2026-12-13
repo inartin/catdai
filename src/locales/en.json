@@ -403,6 +403,7 @@
   "form.submit": "Generate estimate",
   "form.submitHint": "Free preview · Full analysis {price}",
   "form.submitHintNoPrice": "Free preview · Full analysis requires payment",
+  "form.rentSubmitHint": "Free rent estimate · No account needed",
   "form.cadastralAutofillPrompt": "Have the cadastral number? Fill in the details automatically.",
   "form.locationSection": "Location",
   "form.optionalBadge": "Optional",

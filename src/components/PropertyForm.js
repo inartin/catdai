@@ -257,7 +257,7 @@ export default function PropertyForm({ onBack, initialValues, onSubmit, onValidS
   const initialLastFloor = isTrueValue(initialValues?.last_floor);
   const [estimateMode, setEstimateMode] = useState(isCalculatorMode ? "sale" : initialValues?.type === "rent" || initialValues?.mode === "rent" ? "rent" : "sale");
   const isRentMode = !isCalculatorMode && estimateMode === "rent";
-  const evaluationOffer = paymentConfig.evaluationOffers?.[estimateMode];
+  const evaluationOffer = paymentConfig.evaluationOffers?.sale;
   const evaluationPrice = paymentConfig.provider === "paddle" ? evaluationOffer?.price_eur : evaluationOffer?.price_mdl;
   const formattedEvaluationPrice = evaluationPrice > 0
     ? evaluationPrice.toLocaleString(lang === "ru" ? "ru-RU" : lang === "en" ? "en-US" : "ro-MD", {
@@ -1071,9 +1071,9 @@ export default function PropertyForm({ onBack, initialValues, onSubmit, onValidS
 
         {!isCalculatorMode && (
           <p className="mt-2 text-center text-xs text-gray-500">
-            {formattedEvaluationPrice
-              ? t("form.submitHint", { price: formattedEvaluationPrice })
-              : t("form.submitHintNoPrice")}
+            {isRentMode
+              ? t("form.rentSubmitHint")
+              : t(formattedEvaluationPrice ? "form.submitHint" : "form.submitHintNoPrice", { price: formattedEvaluationPrice })}
           </p>
         )}
 

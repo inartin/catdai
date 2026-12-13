@@ -17,17 +17,15 @@ async function resultFunction(file, name, globals = {}, asyncFunction = false) {
   assert(start >= 0);
   return vm.runInNewContext(`(${source.slice(start, source.indexOf('\n}', start) + 2)})`, globals);
 }
-for (const [file, name] of [
-  ['src/app/api/estimate/route.js', 'buildEstimateAccessPayload'],
-  ['src/app/api/estimate-rent/route.js', 'buildRentEstimateAccessPayload'],
-]) {
-  const build = await resultFunction(file, name, { buildEstimatePreview: () => ({}), buildRentEstimatePreview: () => ({}) });
-  for (const source of ['paid_credit', 'free_monthly']) {
-    const access = { hasFullAccess: true, access: { tier: 'free' }, accessSource: source, paidCreditUsage: { source, usage_event_id: 'owned-unlock' } };
-    assert.equal(build({}, access).review_usage_id, source === 'paid_credit' ? 'owned-unlock' : null);
-  }
-  assert.equal(build({}, { hasFullAccess: false, access: {}, sharedLink: null }).review_usage_id, undefined);
+const buildSaleAccessPayload = await resultFunction('src/app/api/estimate/route.js', 'buildEstimateAccessPayload', {
+  buildEstimatePreview: () => ({}),
+});
+for (const source of ['paid_credit', 'free_monthly']) {
+  const access = { hasFullAccess: true, access: { tier: 'free' }, accessSource: source, paidCreditUsage: { source, usage_event_id: 'owned-unlock' } };
+  assert.equal(buildSaleAccessPayload({}, access).review_usage_id, source === 'paid_credit' ? 'owned-unlock' : null);
 }
+assert.equal(buildSaleAccessPayload({}, { hasFullAccess: false, access: {}, sharedLink: null }).review_usage_id, undefined);
+
 const listingData = { estimate_type: 'rent', estimate: { market_rate: 400 } };
 const comparison = { external_id: '105784182', asking_price: 420, currency: 'EUR' };
 const buildListingEstimatePayload = await resultFunction('src/lib/listing-analysis-estimate.js', 'buildListingEstimatePayload');
@@ -36,7 +34,7 @@ const resolveRentalListing = await resultFunction('src/app/api/estimate-rent/rou
 }, true);
 for (const userId of [null, 'registered-user']) {
   const listingEstimate = { access: { tier: 'free', user_id: userId }, comparison };
-  const { access, payload } = await resolveRentalListing({}, {}, {}, listingData, listingEstimate);
+  const { access, payload } = await resolveRentalListing({}, {}, listingData, listingEstimate);
   assert.equal(access.user_id, userId);
   assert.equal(payload.estimate, listingData.estimate);
   assert.equal(payload.listing_comparison, comparison);
@@ -51,13 +49,45 @@ const resolveCalculator = await resultFunction('src/app/api/estimate-rent/route.
 const calculatorData = { estimate: { market_rate: 400 }, relevant_listings: [{ id: 'comparable' }] };
 for (const headers of [{}, { Authorization: 'Bearer registered-user' }]) {
   const request = new Request('https://catdai.test/api/estimate-rent', { headers });
-  const { payload } = await resolveCalculator(request, { calculator_usage: { apartment_price: 70000 } }, {}, calculatorData);
+  const { payload } = await resolveCalculator(request, { calculator_usage: { apartment_price: 70000 } }, calculatorData);
   assert.equal(payload.full_access, true);
   assert.equal(payload.estimate, calculatorData.estimate);
   assert.equal(payload.relevant_listings, calculatorData.relevant_listings);
   assert.equal(Object.keys(payload.locked_sections).length, 0);
   assert.equal(payload.review_usage_id, undefined);
   assert.equal(payload.paid_credit_usage, undefined);
+}
+
+const resolveRent = await resultFunction('src/app/api/estimate-rent/route.js', 'resolveRentResponse', {
+  async resolveAccessTier(request) {
+    const userId = request.headers.get('authorization')?.slice(7) || null;
+    if (userId === 'auth-failed') throw new Error('Auth unavailable');
+    return { tier: 'free', user_id: userId };
+  },
+}, true);
+const rentData = {
+  estimate: { market_rate: 400, low: 325, high: 500 },
+  market_stats: { avg_price: 420 },
+  district_comparison: [{ district: 'Centru', median_price: 420 }],
+  relevant_listings: [{ id: 'comparable' }],
+};
+const sharedLink = { slug: 'shared-rent', locked: true };
+for (const userId of [null, 'registered-user', 'auth-failed']) {
+  const request = new Request('https://catdai.test/api/estimate-rent', {
+    headers: userId ? { Authorization: `Bearer ${userId}` } : {},
+  });
+  for (const shared of [null, sharedLink]) {
+    const { access, payload } = await resolveRent(request, {}, rentData, null, shared);
+    assert.equal(access.user_id, userId === 'auth-failed' ? null : userId);
+    assert.equal(payload.full_access, true);
+    assert.equal(payload.access_source, 'free_rent_estimate');
+    assert.equal(payload.shared_link, shared ?? undefined);
+    for (const key of Object.keys(rentData)) assert.equal(payload[key], rentData[key]);
+    assert.equal(Object.keys(payload.locked_sections).length, 0);
+    for (const key of ['review_usage_id', 'free_monthly_usage', 'paid_credit_usage', 'access_limit']) {
+      assert.equal(payload[key], undefined);
+    }
+  }
 }
 
 await db.exec(`create schema auth; create table auth.users(id uuid primary key);

@@ -9,7 +9,7 @@ export async function GET() {
     environment: environment(),
     evaluationOffers: {
       sale: getEvaluationPurchaseOffer('sale_estimate'),
-      rent: getEvaluationPurchaseOffer('rent_estimate'),
+      rent: null,
     },
   }, { headers: { 'Cache-Control': 'no-store' } });
 }

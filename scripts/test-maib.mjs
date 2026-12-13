@@ -239,6 +239,15 @@ for(const mode of ['development','production']) for(const provider of ['maib','p
   assert.equal(redirectedTo, paymentAppLink('/ru/anunt?listing_id=105784182'));
   await entry.default({searchParams:Promise.resolve({product_key:'listing_analysis_single',lang:'ru',return_to:'/ru/evaluare?rooms=2'})});
   assert.equal(redirectedTo, paymentAppLink('/ru/verifica-anunt'));
+  for (const [return_to, expected] of [
+    ['/en/evaluare?type=rent&rooms=2', '/evaluare?type=rent&rooms=2'],
+    ['/ru/evaluare?mode=rent', '/ru/evaluare?mode=rent'],
+    ['/en/evaluare?type=sale&rooms=2', '/estimeaza?type=rent'],
+    ['//example.com/evaluare?type=rent', '/estimeaza?type=rent'],
+  ]) {
+    await entry.default({searchParams:Promise.resolve({product_key:'rent_estimate_single',lang:'en',return_to})});
+    assert.equal(redirectedTo, paymentAppLink(expected));
+  }
 }
 delete process.env.PAYMENT_PROVIDER;
 let insertSnapshot, existingSnapshot=null, createUser=null, bankCreates=0, bankPayload, expectedBankAmount=99;
@@ -264,7 +273,7 @@ const create=await loadRoute('src/app/api/payments/maib/create/route.js',{
 const createRequest=(payload)=>new Request('https://catdai.test/api/payments/maib/create',{method:'POST',body:JSON.stringify(payload)});
 assert.equal((await create.POST(createRequest({}))).status,401);
 createUser={id:crypto.randomUUID()};
-for (const product_key of ['yield_calculator_single', 'listing_analysis_single']) {
+for (const product_key of ['rent_estimate_single', 'yield_calculator_single', 'listing_analysis_single']) {
   assert.equal((await create.POST(createRequest({product_key,request_key:id}))).status,410);
 }
 assert.equal((await create.POST(createRequest({product_key:'invalid',request_key:id}))).status,400);
@@ -497,7 +506,7 @@ const paddleCreate=await loadRoute('src/app/api/payments/paddle/create/route.js'
     createPaddleTransaction:async()=>({raw:{},transaction:{id:'txn_test',items:[{price:{id:'pri_test'}}],checkout:{url:'https://catdai.md/payment/paddle/checkout?_ptxn=txn_test'}}})},
 });
 process.env.PAYMENT_PROVIDER='paddle';
-for (const product_key of ['yield_calculator_single', 'listing_analysis_single']) {
+for (const product_key of ['rent_estimate_single', 'yield_calculator_single', 'listing_analysis_single']) {
   const retiredPaddleRequest = new Request('https://catdai.test/api/payments/paddle/create', {
     method: 'POST', headers: { Authorization: 'Bearer test' },
     body: JSON.stringify({ product_key }),

@@ -1,31 +1,16 @@
 import { getStatisticsVisitor, shouldCollectStatistics, withStatisticsContext } from "@/lib/statistics-context";
 import crypto from "node:crypto";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { isPaidAccessTier, resolveAccessTier } from "@/lib/access-tier";
-import { authorizedPdfEvaluation } from '@/lib/pdf-report-access';
+import { resolveAccessTier } from "@/lib/access-tier";
 import { getSharedCache, setSharedCache } from "@/lib/cache";
 import { logCalculatorUsageEvent } from "@/lib/calculator-usage-events";
-import {
-  consumeFreeMonthlyFeatureUsage,
-  FREE_MONTHLY_FEATURE_LIMIT,
-  makeMonthlyFeatureUsageKey,
-} from "@/lib/free-monthly-feature-usage";
-import { persistPaidEvaluationSnapshot } from "@/lib/evaluation-snapshots";
 import { buildListingEstimatePayload, resolveListingEstimate } from "@/lib/listing-analysis-estimate";
-import {
-  consumePaidFeatureCredit,
-  getPaidFeatureUsageEvent,
-  getUserFeatureCreditBalance,
-  makePaidFeatureUsageKey,
-} from "@/lib/paid-feature-usage";
-import { getEvaluationPurchaseOffer } from "@/lib/payment-products";
 import { rateLimit } from "@/lib/rate-limit";
 import { shouldPersistRuntimeData } from "@/lib/runtime-persistence";
 import { DISTRICTS_BY_CITY, matchBuildingType, matchCity, matchDistrict, validateEstimateInput } from "@/lib/validation";
 import { NextResponse } from "next/server";
 
 const limiter = rateLimit({ interval: 60_000, limit: 30 });
-const RENT_EVALUATION_FEATURE_KEY = "rent_estimate";
 const ESTIMATE_RENT_CACHE_PREFIX = "catdai:estimate-rent:v8:";
 const ESTIMATE_RENT_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 const ESTIMATE_RENT_CACHE_TTL_SECONDS = 12 * 60 * 60;
@@ -419,223 +404,7 @@ async function enrichRentEstimate(params, data) {
   };
 }
 
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
-}
-
-function buildRentDistrictComparisonPreview(items) {
-  const districts = Array.isArray(items) ? items : [];
-  const medians = districts
-    .map((item) => Number(item?.median_price))
-    .filter((value) => Number.isFinite(value) && value > 0);
-
-  const maxMedian = medians.length > 0 ? Math.max(...medians) : null;
-
-  return districts.map((item) => {
-    const district = item?.district || null;
-    const median = Number(item?.median_price);
-
-    if (!district) return null;
-
-    const relativeWidthPct =
-      Number.isFinite(median) && median > 0 && maxMedian && maxMedian > 0
-        ? clamp((median / maxMedian) * 100, 8, 100)
-        : 8;
-
-    return {
-      district,
-      relative_width_pct: relativeWidthPct,
-    };
-  }).filter(Boolean);
-}
-
-function buildRentEstimatePreview(payload, { hideMarketEstimate = false } = {}) {
-  const estimate = payload.estimate || {};
-  return {
-    ...payload,
-    estimate: {
-      ...estimate,
-      market_rate: hideMarketEstimate ? null : estimate.market_rate,
-      price_per_m2: null,
-      low: null,
-      high: null,
-    },
-    range: {
-      low: null,
-      high: null,
-    },
-    market_stats: {
-      ...(payload.market_stats || {}),
-      avg_price: null,
-      avg_price_per_m2: null,
-      median_price_per_m2: null,
-      min_price_per_m2: null,
-      max_price_per_m2: null,
-      p10_price_per_m2: null,
-      p90_price_per_m2: null,
-    },
-    district_coefficient: null,
-    district_comparison: buildRentDistrictComparisonPreview(payload.district_comparison),
-    rent_level_listings: {},
-    relevant_listings: [],
-    locked_sections: {
-      ...(hideMarketEstimate ? { market_estimate: true } : {}),
-      rent_levels: true,
-      market_stats_values: true,
-      district_comparison_values: true,
-      listing_details: true,
-    },
-  };
-}
-
-function buildRentUsageMetadata({ params, body }) {
-  return {
-    feature: "full_rent_evaluation",
-    params,
-    evaluation_group_id: body.evaluation_group_id || null,
-    log_id: body.log_id || null,
-    language: body.language || null,
-  };
-}
-
-async function resolveRentEstimateAccess(request, body, params) {
-  const access = await resolveAccessTier(request);
-  if (body.pdf_report_key) {
-    const allowed = await authorizedPdfEvaluation({ userId: access.user_id, reportKey: body.pdf_report_key, estimateType: 'rent', params });
-    return { access, hasFullAccess: allowed, accessSource: allowed ? 'pdf_report' : null };
-  }
-  let hasFullAccess = isPaidAccessTier(access.tier);
-  let accessSource = hasFullAccess ? "paid" : null;
-  let freeMonthlyUsage = null;
-  let paidCreditUsage = null;
-  let paidCreditBalance = null;
-  let sharedLink = null;
-
-  if (!hasFullAccess && body.share_slug) {
-    const { data: shareData } = await supabaseAdmin
-      .from("shared_links")
-      .select("params, sharer_is_paid")
-      .eq("slug", String(body.share_slug))
-      .maybeSingle();
-    if (!shareData || !shareParamsMatchRentParams(shareData.params, params)) {
-      throw new Error("invalid_share_params");
-    }
-    if (shareData?.sharer_is_paid) {
-      hasFullAccess = true;
-      accessSource = "shared_paid";
-    }
-    sharedLink = { slug: String(body.share_slug), locked: true };
-  }
-
-  if (!hasFullAccess && access.user_id) {
-    const paidKey = makePaidFeatureUsageKey(RENT_EVALUATION_FEATURE_KEY, params);
-    const existingPaidUsage = await getPaidFeatureUsageEvent({
-      userId: access.user_id,
-      featureKey: RENT_EVALUATION_FEATURE_KEY,
-      idempotencyKey: paidKey,
-    });
-    if (existingPaidUsage) {
-      paidCreditUsage = {
-        allowed: true,
-        reason: "already_consumed",
-        source: existingPaidUsage.source,
-        usage_event_id: existingPaidUsage.id,
-        remaining_uses: null,
-      };
-      hasFullAccess = true;
-      accessSource = "paid_credit";
-    } else {
-      const metadata = buildRentUsageMetadata({ params, body });
-      freeMonthlyUsage = await consumeFreeMonthlyFeatureUsage({
-        userId: access.user_id,
-        featureKey: RENT_EVALUATION_FEATURE_KEY,
-        idempotencyKey: makeMonthlyFeatureUsageKey(RENT_EVALUATION_FEATURE_KEY, params),
-        metadata,
-        limit: FREE_MONTHLY_FEATURE_LIMIT,
-      });
-
-      if (freeMonthlyUsage.allowed) {
-        hasFullAccess = true;
-        accessSource = freeMonthlyUsage.source || "free_monthly";
-      } else if (freeMonthlyUsage.reason === "free_monthly_limit_reached") {
-        paidCreditUsage = await consumePaidFeatureCredit({
-          userId: access.user_id,
-          featureKey: RENT_EVALUATION_FEATURE_KEY,
-          idempotencyKey: paidKey,
-          metadata,
-        });
-        if (paidCreditUsage.allowed) {
-          hasFullAccess = true;
-          accessSource = "paid_credit";
-        }
-      }
-    }
-  }
-
-  if (!hasFullAccess && access.user_id) {
-    paidCreditBalance = await getUserFeatureCreditBalance({
-      userId: access.user_id,
-      featureKey: RENT_EVALUATION_FEATURE_KEY,
-    });
-  }
-
-  return { access, hasFullAccess, accessSource, freeMonthlyUsage, paidCreditUsage, paidCreditBalance, sharedLink };
-}
-
-function buildRentEstimateAccessPayload(data, estimateAccess) {
-  const usage = estimateAccess.freeMonthlyUsage;
-  const paidEvaluationLimitReached = Number(estimateAccess.paidCreditBalance?.total_granted) > 0;
-  if (estimateAccess.hasFullAccess) {
-    return {
-      ...data,
-      access_tier: estimateAccess.access.tier,
-      full_access: true,
-      access_source: estimateAccess.accessSource,
-      review_usage_id: estimateAccess.paidCreditUsage?.source === "paid_credit" ? estimateAccess.paidCreditUsage.usage_event_id : null,
-      free_monthly_usage: usage
-        ? {
-          limit: usage.limit,
-          remaining: usage.remaining_uses,
-          reset_at: usage.reset_at,
-        }
-        : null,
-      paid_credit_usage: estimateAccess.paidCreditUsage
-        ? {
-          remaining: estimateAccess.paidCreditUsage.remaining_uses,
-        }
-        : null,
-      locked_sections: {},
-      ...(estimateAccess.sharedLink ? { shared_link: estimateAccess.sharedLink } : {}),
-    };
-  }
-
-  const preview = buildRentEstimatePreview(data, {
-    hideMarketEstimate: !estimateAccess.access?.user_id || estimateAccess.access?.is_guest,
-  });
-
-  return {
-    ...preview,
-    access_tier: "free",
-    full_access: false,
-    ...(estimateAccess.sharedLink ? { shared_link: estimateAccess.sharedLink } : {}),
-    access_limit: paidEvaluationLimitReached
-      ? {
-        reason: "paid_evaluation_limit_reached",
-        purchase: getEvaluationPurchaseOffer(RENT_EVALUATION_FEATURE_KEY),
-      }
-      : usage?.reason === "free_monthly_limit_reached"
-      ? {
-        reason: usage.reason,
-        limit: usage.limit,
-        remaining: usage.remaining_uses,
-        reset_at: usage.reset_at,
-        purchase: getEvaluationPurchaseOffer(RENT_EVALUATION_FEATURE_KEY),
-      }
-      : null,
-  };
-}
-
-async function resolveRentResponse(request, body, params, rawData, listingEstimate) {
+async function resolveRentResponse(request, body, rawData, listingEstimate, sharedLink) {
   if (listingEstimate) {
     return {
       access: listingEstimate.access,
@@ -643,45 +412,23 @@ async function resolveRentResponse(request, body, params, rawData, listingEstima
     };
   }
 
-  if (body.calculator_usage) {
-    return {
-      access: { tier: "free", user_id: null },
-      payload: {
-        ...rawData,
-        access_tier: "free",
-        full_access: true,
-        access_source: "free_calculator",
-        locked_sections: {},
-      },
-    };
-  }
+  const anonymousAccess = { tier: "free", user_id: null };
+  const isCalculator = Boolean(body.calculator_usage);
+  const access = isCalculator
+    ? anonymousAccess
+    : await resolveAccessTier(request).catch(() => anonymousAccess);
 
-  const estimateAccess = await resolveRentEstimateAccess(request, body, params);
   return {
-    access: estimateAccess.access,
-    estimateAccess,
-    payload: buildRentEstimateAccessPayload(rawData, estimateAccess),
+    access,
+    payload: {
+      ...rawData,
+      access_tier: "free",
+      full_access: true,
+      access_source: isCalculator ? "free_calculator" : "free_rent_estimate",
+      locked_sections: {},
+      ...(sharedLink ? { shared_link: sharedLink } : {}),
+    },
   };
-}
-
-async function persistRentEvaluationSnapshot(rentResponse, params) {
-  const estimateAccess = rentResponse?.estimateAccess;
-  const usageEventId = estimateAccess?.paidCreditUsage?.usage_event_id;
-  const userId = estimateAccess?.access?.user_id;
-  if (estimateAccess?.accessSource !== "paid_credit" || !usageEventId || !userId) return;
-
-  try {
-    await persistPaidEvaluationSnapshot({
-      usageEventId,
-      userId,
-      featureKey: RENT_EVALUATION_FEATURE_KEY,
-      estimateType: "rent",
-      params,
-      result: rentResponse.payload,
-    });
-  } catch (error) {
-    console.error("[estimate-rent] paid snapshot persist failed:", error?.message || String(error));
-  }
 }
 
 async function handlePost(request) {
@@ -770,93 +517,68 @@ async function handlePost(request) {
     p_balconies_count: v.balconies_count ?? null,
   };
 
+  let sharedLink = null;
+  if (body.share_slug && !listingEstimate && !body.calculator_usage) {
+    const slug = String(body.share_slug);
+    const { data: shareData } = await supabaseAdmin
+      .from("shared_links")
+      .select("params")
+      .eq("slug", slug)
+      .maybeSingle();
+    if (!shareData || !shareParamsMatchRentParams(shareData.params, params)) {
+      return NextResponse.json({ error: "invalid_share_params" }, { status: 404 });
+    }
+    sharedLink = { slug, locked: true };
+  }
+
   const requestStart = Date.now();
   const cacheKey = makeEstimateRentCacheKey(params);
   const cachedData = await getCachedEstimateRent(cacheKey);
-  if (cachedData) {
-    let rentResponse;
-    try {
-      rentResponse = await resolveRentResponse(request, body, params, cachedData, listingEstimate);
-    } catch (accessError) {
-      console.error("[estimate-rent] free monthly access check failed:", accessError?.message || String(accessError));
+  let result = cachedData;
+  let rpcTimeMs;
+  if (!cachedData) {
+    const rpcStart = Date.now();
+    const { data, error } = await supabaseAdmin.rpc("estimate_rent", params);
+    rpcTimeMs = Date.now() - rpcStart;
+
+    if (error) {
+      logRpcError(error, params, rpcTimeMs);
       return NextResponse.json(
-        { error: "free_monthly_limit_check_failed" },
+        { error: "Failed to compute rent estimate" },
         { status: 500 }
       );
     }
-    trackRentEstimate({
-      body,
-      access: rentResponse.access,
-      data: cachedData,
-      ip,
-      params,
-      responseTimeMs: Date.now() - requestStart,
-      validationData: v,
-    });
-    await logCalculatorUsageEvent(request, {
-      calculator_usage: listingEstimate ? null : body.calculator_usage,
-      data: cachedData,
-      params,
-    });
-    await persistRentEvaluationSnapshot(rentResponse, params);
 
-    const res = NextResponse.json(rentResponse.payload);
-    res.headers.set("X-RateLimit-Remaining", String(remaining));
-    res.headers.set("X-Estimate-Cache", "HIT");
-    return res;
+    if (data?.error) {
+      return NextResponse.json(
+        { error: data.error, message: data.message },
+        { status: 422 }
+      );
+    }
+
+    result = await enrichRentEstimate(params, data);
+    await setCachedEstimateRent(cacheKey, result);
   }
 
-  const rpcStart = Date.now();
-  const { data, error } = await supabaseAdmin.rpc("estimate_rent", params);
-  const responseTimeMs = Date.now() - rpcStart;
-
-  if (error) {
-    logRpcError(error, params, responseTimeMs);
-    return NextResponse.json(
-      { error: "Failed to compute rent estimate" },
-      { status: 500 }
-    );
-  }
-
-  if (data?.error) {
-    return NextResponse.json(
-      { error: data.error, message: data.message },
-      { status: 422 }
-    );
-  }
-
-  const enrichedData = await enrichRentEstimate(params, data);
-
-  await setCachedEstimateRent(cacheKey, enrichedData);
-  let rentResponse;
-  try {
-    rentResponse = await resolveRentResponse(request, body, params, enrichedData, listingEstimate);
-  } catch (accessError) {
-    console.error("[estimate-rent] free monthly access check failed:", accessError?.message || String(accessError));
-    return NextResponse.json(
-      { error: "free_monthly_limit_check_failed" },
-      { status: 500 }
-    );
-  }
+  const { access, payload } = await resolveRentResponse(request, body, result, listingEstimate, sharedLink);
   trackRentEstimate({
     body,
-    access: rentResponse.access,
-    data: enrichedData,
+    access,
+    data: result,
     ip,
     params,
-    responseTimeMs,
+    responseTimeMs: rpcTimeMs ?? Date.now() - requestStart,
     validationData: v,
   });
   await logCalculatorUsageEvent(request, {
     calculator_usage: listingEstimate ? null : body.calculator_usage,
-    data: enrichedData,
+    data: result,
     params,
   });
-  await persistRentEvaluationSnapshot(rentResponse, params);
 
-  const res = NextResponse.json(rentResponse.payload);
+  const res = NextResponse.json(payload);
   res.headers.set("X-RateLimit-Remaining", String(remaining));
-  res.headers.set("X-Estimate-Cache", "MISS");
+  res.headers.set("X-Estimate-Cache", cachedData ? "HIT" : "MISS");
   return res;
 }
 

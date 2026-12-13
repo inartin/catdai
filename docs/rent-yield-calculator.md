@@ -7,7 +7,7 @@ Free to use with or without an account.
 - `/calculator` shows the starting form.
 - Submitting the form keeps the same route and appends `rezultat=1` plus the selected criteria in the query string.
 - Result URLs stay on `/calculator?rezultat=1...`.
-- Result mode calls `/api/estimate-rent` with the property criteria and `calculator_usage`. It returns full results with `access_source: "free_calculator"` and uses no credits. The standalone rent evaluation keeps its existing access checks.
+- Result mode calls `/api/estimate-rent` with the property criteria and `calculator_usage`. It returns full results with `access_source: "free_calculator"` and uses no credits. Standalone rent estimation is also free without an account.
 
 ## Form
 - Reuses `PropertyForm` with the `rentYieldCalculator` variant.

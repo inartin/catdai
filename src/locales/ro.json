@@ -268,6 +268,7 @@
   "form.submit": "Generează estimarea",
   "form.submitHint": "Previzualizare gratuită · Analiza completă {price}",
   "form.submitHintNoPrice": "Previzualizare gratuită · Analiza completă contra cost",
+  "form.rentSubmitHint": "Estimare gratuită a chiriei · Fără cont",
   "form.cityOnlyNotice": "Momentan disponibil doar pentru Chișinău și Durlești",
   "form.socialProof": "Analiză bazată pe anunțuri reale din {city}",
   "form.linkAnalyzerPrompt": "Ai deja un anunț de pe 999.md?",

@@ -189,6 +189,12 @@ assert.equal(nodes(tree, (node) => node.type === "th" && node.props.children ===
 assert.equal(nodes(tree, (node) => node.type === "td" && node.props.children === "7").length, 1);
 assert.equal(nodes(tree, (node) => node.type === "td" && node.props.children === "3").length, 1);
 assert.equal(nodes(tree, (node) => node.type === "td" && node.props.children === "Yes").length, 1);
+const paidTree = render(CadastruSearchTable, { ...props, rows: [{ ...search, paid: true }] }, []);
+assert.match(nodes(paidTree, (node) => node.type === "tr" && node.props.role === "button")[0].props.className, /bg-emerald-50/);
+assert.equal(nodes(paidTree, (node) => node.type === "span" && node.props.children === "Paid").length, 1);
+assert.equal(nodes(tree, (node) => node.type === "span" && node.props.children === "Paid").length, 0);
+const unavailableTree = render(CadastruSearchTable, { ...props, rows: [{ ...search, paid: null }] }, []);
+assert.equal(nodes(unavailableTree, (node) => node.props.role === "status").length, 1);
 const addressLink = nodes(tree, (node) => node.type === "a")[0];
 const addressUrl = new URL(addressLink.props.href);
 assert.equal(addressUrl.origin, "https://catdai.md");

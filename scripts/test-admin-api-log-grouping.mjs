@@ -177,6 +177,10 @@ const uiContext = vm.createContext({ console, Date, URLSearchParams,
   window: { confirm: () => { confirmations++; return false; } } });
 const uiMocks = {
   "@/lib/cadastru-result-categories": { cadastruResultSummary: () => ({ categories: [], count: 0, cadastru: false }) },
+  "@/lib/cadastru-example": { cadastruExampleClickSources: () => [] },
+  "@/lib/cadastru-apartment-number": { isApartmentNumber: () => false },
+  "@/lib/cadastru-favorites": { getCadastruFavoritePath: noop },
+  "@/lib/cadastru-street-input": { parseCadastruSearchAddress: noop },
   "@/lib/admin-periods": periods.namespace,
   "@/components/admin/AdminUserCell": { default: ({ row, name }) => name || row.user_name || row.user_id || "Anonymous", VisitorTags: () => null },
   react: { Fragment: "Fragment", useCallback: (fn) => fn, useEffect: noop,
@@ -341,12 +345,9 @@ mocks["@/lib/supabase-admin"] = { supabaseAdmin: { from(table) {
   return builder;
 } } };
 mocks["@/lib/admin-auth"] = { requireAdminApiAuth: () => null };
-// Category hydration is exercised by test-cadastru-result-categories.mjs.
-mocks["@/lib/admin-cadastru-result-categories"] = { loadCadastruResultCategories: async (rows) => rows };
+mocks["@/lib/admin-cadastru-search-rows"] = { loadAdminCadastruSearchRows: async (rows) => rows };
 mocks["@/lib/admin-guest-visitors"] = { loadGuestVisitors: async () => new Map() };
-mocks["@/lib/admin-cadastru-favorites"] = { loadCadastruFavorites: async (rows) => rows };
-mocks["@/lib/admin-cadastru-suggestion-activity"] = { countCadastruSuggestionRecoveries: async () => 0, loadCadastruSuggestionActivity: async (rows) => rows };
-mocks["@/lib/cadastru-share-statistics"] = { loadCadastruShareStatistics: async (rows) => rows };
+mocks["@/lib/admin-cadastru-suggestion-activity"] = { countCadastruSuggestionRecoveries: async () => 0 };
 mocks["next/server"] = { NextResponse: {} };
 const { buildExternalApiUsageStats, fetchCadastruSearchEvents, buildCadastruSearchStats } = await load("src/app/api/admin/stats/route.js",
   "\nexport { buildExternalApiUsageStats, fetchCadastruSearchEvents, buildCadastruSearchStats };");

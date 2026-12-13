@@ -955,6 +955,9 @@ function CadastruSearchTable({ rows, onDelete, deletingId, userName }) {
 
   return (
     <div className="overflow-x-auto">
+      {rows.some((row) => row.paid === null) && (
+        <p role="status" className="px-4 py-2 text-xs text-gray-500">Payment status unavailable for some searches</p>
+      )}
       <table className="w-full min-w-[78rem] table-fixed text-sm">
         <colgroup>
           <col className="w-52" /><col className="w-24" /><col className="w-28" /><col />
@@ -978,6 +981,8 @@ function CadastruSearchTable({ rows, onDelete, deletingId, userName }) {
         <tbody className="divide-y divide-gray-100">
           {rows.map((row) => {
             const isExpanded = expandedSearchId === row.id;
+            const rowColor = row.paid ? "bg-emerald-50 hover:bg-emerald-100" :
+              isExpanded ? "bg-sky-50 hover:bg-sky-50" : "hover:bg-gray-50";
             const resultUrl = liveCadastruSearchUrl(row);
             const resultSummary = cadastruResultSummary(row);
             const { recovered } = resultSummary;
@@ -992,7 +997,7 @@ function CadastruSearchTable({ rows, onDelete, deletingId, userName }) {
                       toggleExpanded();
                     }
                   }}
-                  className={`cursor-pointer ${isExpanded ? "bg-sky-50 hover:bg-sky-50" : "hover:bg-gray-50"}`}>
+                  className={`cursor-pointer ${rowColor}`}>
                   <td className="px-4 py-3 text-gray-600 whitespace-nowrap">
                     <span aria-hidden="true" className={`mr-2 ${isExpanded ? "text-sky-600" : "text-gray-400"}`}>{isExpanded ? "▾" : "▸"}</span>
                     {fmtDateTime(row.created_at)}
@@ -1040,6 +1045,7 @@ function CadastruSearchTable({ rows, onDelete, deletingId, userName }) {
                         </a>
                       )}
                     </div>
+                    {row.paid && <span className="mt-1 inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Paid</span>}
                     <SuggestionActivity activity={row.suggestion_activity} />
                   </td>
                   <td className="px-4 py-3 text-gray-600 whitespace-nowrap">

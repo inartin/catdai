@@ -12,8 +12,38 @@ let favorites = [];
 let favoritesError = null;
 let shareStatsError = null;
 let shareStats = [];
+let paymentStatusError = null;
+const paymentChecks = [];
+const paymentRows = { maib_payment_orders: [], user_feature_usage_events: [], guest_checkout_accounts: [] };
+const checkoutLookup = "cadastru_delivery->metadata->>lookup_id";
+const usageLookup = "metadata->>lookup_id";
+const day = (day) => `2026-12-${day}T00:00:00Z`;
 const queries = [];
 const json = (data, { status = 200 } = {}) => Response.json(data, { status });
+
+function paymentQuery(table) {
+  const query = { table, filters: [] };
+  paymentChecks.push(query);
+  let data = paymentRows[table];
+  const field = (column) => [checkoutLookup, usageLookup].includes(column) ? "lookup_id" : column;
+  const result = () => ({ data, error: paymentStatusError });
+  const builder = {
+    select(columns) { query.columns = columns; return builder; },
+    eq(column, value) { data = data.filter((row) => row[column] === value); return builder; },
+    in(column, values) {
+      query.filters.push([column, Array.from(values)]);
+      data = data.filter((row) => values.includes(row[field(column)]));
+      return builder;
+    },
+    gte(column, value) { data = data.filter((row) => Date.parse(row[column]) >= Date.parse(value)); return builder; },
+    not(column, operator, value) { assert.equal(operator, "is"); data = data.filter((row) => row[column] !== value); return builder; },
+    order() { return builder; },
+    range(from, to) { data = data.slice(from, to + 1); return result(); },
+    then(resolve) { return Promise.resolve(result()).then(resolve); },
+  };
+  return builder;
+}
+
 const mocks = {
   "next/server": { NextResponse: { json } },
   "@/lib/admin-auth": {
@@ -27,16 +57,19 @@ const mocks = {
         return { data: shareStats, error: shareStatsError };
       },
       from(table) {
+        if (Object.hasOwn(paymentRows, table)) return paymentQuery(table);
         const query = { table, orders: [] };
         queries.push(query);
         const builder = {
           select(columns) { query.columns = columns; return builder; },
           eq(column, value) { query.filter = [column, value]; return builder; },
           in(column, value) { query.filter = [column, Array.from(value)]; return builder; },
+          not() { return builder; },
           is(column, value) { assert.equal(column, "duplicate_of"); assert.equal(value, null); return builder; },
           order(column, options) { query.orders.push([column, options.ascending]); return builder; },
           range(from, to) {
             query.range = [from, to];
+            if (table === "external_api_usage_events") return { data: [], error: null };
             return table === "user_favorites"
               ? { data: favorites.slice(from, to + 1), error: favoritesError }
               : { data: rows, error: databaseError };
@@ -87,13 +120,30 @@ assert.ok(queries[0].columns.includes("search_address"));
 assert.ok(queries[0].columns.includes("valuation_completed_at"));
 assert.ok(queries[0].columns.includes("search_request"), "The table receives exact address inputs for live result links");
 
-rows = Array.from({ length: 51 }, (_, index) => ({ id: 100 - index, user_id: userId }));
+rows = Array.from({ length: 51 }, (_, index) => ({ id: 100 - index, user_id: userId, lookup_id: `lookup-${index}`, created_at: day("02") }));
+const order = (id, fields = {}) => ({ id: `order-${id}`, lookup_id: `lookup-${id}`, user_id: userId,
+  product_key: "cadastru_lookup_single", environment: "production", status: "paid", paid_at: day("03"), ...fields });
+const usage = (id, fields = {}) => ({ id: `usage-${id}`, lookup_id: `lookup-${id}`, user_id: userId,
+  feature_key: "cadastru_lookup", source: "paid_credit", created_at: day("03"), ...fields });
+paymentRows.maib_payment_orders = [order(0), order(50)];
+paymentRows.user_feature_usage_events = [usage(0, { maib_order_id: "order-0" })];
 const firstPage = await (await get(`userId=${userId}`)).json();
 assert.equal(firstPage.searches.length, 50);
 assert.equal(firstPage.hasMore, true);
 assert.equal(firstPage.searches.at(-1).id, 51);
+assert.equal(paymentChecks.length, 2, "Direct checkout and paid credit each use one batched read");
+const pageLookups = rows.slice(0, 50).map((row) => row.lookup_id);
+assert.ok(paymentChecks[0].filters.some(([key, ids]) => key === checkoutLookup && JSON.stringify(ids) === JSON.stringify(pageLookups)));
+assert.deepEqual(paymentChecks[1].filters, [[usageLookup, pageLookups]], "Only check lookup IDs from the displayed page");
+assert.deepEqual(firstPage.searches.filter((row) => row.paid).map((row) => row.id), [100]);
+paymentStatusError = { message: "Payment status unavailable" };
+const unavailable = await get(`userId=${userId}`);
+assert.equal(unavailable.status, 200, "A payment read failure leaves the list available");
+assert.ok((await unavailable.json()).searches.every((row) => row.paid === null));
+paymentStatusError = null;
 rows = [{ id: 50, user_id: userId }];
-assert.deepEqual(await (await get(`userId=${userId}&offset=50`)).json(), { searches: [{ ...rows[0], favorited: false, share_count: 0, unique_viewers: 0 }], hasMore: false });
+assert.deepEqual(await (await get(`userId=${userId}&offset=50`)).json(), { searches: [{ ...rows[0], favorited: false, share_count: 0, unique_viewers: 0, paid: false }], hasMore: false });
+assert.equal(paymentChecks.length, 4, "Legacy rows without a lookup ID require no payment check");
 const searchQuery = queries.findLast((query) => query.table === "cadastru_search_events");
 assert.deepEqual(searchQuery.range, [50, 100]);
 assert.deepEqual(searchQuery.filter, ["user_id", userId], "Later pages retain the user filter");
@@ -139,4 +189,28 @@ assert.equal(attachCadastruFavorites([{ ...rows[0], user_id: null }], favorites)
 
 databaseError = { message: "Database unavailable" };
 assert.equal((await get(`userId=${userId}`)).status, 500, "A failed query is not reported as an empty history");
+
+const otherUser = "22222222-2222-4222-8222-222222222222";
+const guest = "33333333-3333-4333-8333-333333333333";
+const searches = Array.from({ length: 13 }, (_, index) => ({
+  id: index + 1, lookup_id: `lookup-${index + 1}`, user_id: userId, created_at: day("02"),
+}));
+searches[2].user_id = null;
+searches[6].user_id = guest;
+searches[12].lookup_id = null;
+searches.push({ ...searches[0], id: 14, user_id: null, created_at: day("04") });
+paymentRows.guest_checkout_accounts = [{ guest_user_id: guest, claimed_user_id: userId }];
+paymentRows.maib_payment_orders = [
+  order(3), order(5, { environment: "sandbox" }), order(6, { status: "pending", paid_at: null }),
+  order(7), order(8, { status: "refunded" }), order(11, { product_key: "credits_4" }),
+  order(12, { status: "partially_refunded" }),
+];
+paymentRows.user_feature_usage_events = [
+  usage(1), usage(2, { source: "free_monthly" }), usage(4, { user_id: otherUser }),
+  usage(9, { maib_order_id: "order-5" }), usage(10, { maib_order_id: "order-8" }),
+  usage(11, { maib_order_id: "order-11" }),
+];
+const { loadPaidCadastruSearchIds } = (await load("src/lib/admin-cadastru-search-payments.js")).namespace;
+assert.deepEqual(Array.from(await loadPaidCadastruSearchIds(searches)), ["1", "3", "7", "11", "12"],
+  "Mark matching credit use, direct checkout, guest claims and partially refunded payments");
 console.log("Admin user Cadastru search checks passed.");

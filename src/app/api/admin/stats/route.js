@@ -2,10 +2,8 @@ import { adminPeriod, applyAdminPeriod, chisinauDateKey } from "@/lib/admin-peri
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { requireAdminApiAuth } from "@/lib/admin-auth";
 import { NextResponse } from "next/server";
-import { loadCadastruFavorites } from "@/lib/admin-cadastru-favorites";
-import { loadCadastruShareStatistics } from "@/lib/cadastru-share-statistics";
-import { countCadastruSuggestionRecoveries, loadCadastruSuggestionActivity } from "@/lib/admin-cadastru-suggestion-activity";
-import { loadCadastruResultCategories } from "@/lib/admin-cadastru-result-categories";
+import { loadAdminCadastruSearchRows } from "@/lib/admin-cadastru-search-rows";
+import { countCadastruSuggestionRecoveries } from "@/lib/admin-cadastru-suggestion-activity";
 import { loadGuestVisitors } from "@/lib/admin-guest-visitors";
 
 const PAGE = 1000;
@@ -881,10 +879,7 @@ export async function GET(request) {
   let cadastruSearches;
   try {
     const [recentSearches, recoveredCount] = await Promise.all([
-      loadCadastruFavorites(cadastruSearchEvents.slice(0, 50))
-        .then(loadCadastruShareStatistics)
-        .then(loadCadastruSuggestionActivity)
-        .then(loadCadastruResultCategories),
+      loadAdminCadastruSearchRows(cadastruSearchEvents.slice(0, 50)),
       countCadastruSuggestionRecoveries(cadastruSearchEvents),
     ]);
     cadastruSearches = buildCadastruSearchStats(cadastruSearchEvents, cutoffs, periodRange, now);

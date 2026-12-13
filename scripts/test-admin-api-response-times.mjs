@@ -40,9 +40,9 @@ const mocks = {
   "@/lib/admin-periods": periods.namespace,
   "@/lib/supabase-admin": { supabaseAdmin },
   "@/lib/admin-auth": { requireAdminApiAuth() {} },
-  "@/lib/admin-cadastru-favorites": { loadCadastruFavorites() {} },
-  "@/lib/cadastru-share-statistics": { loadCadastruShareStatistics() {} },
-  "@/lib/admin-cadastru-suggestion-activity": { loadCadastruSuggestionActivity() {} },
+  "@/lib/admin-cadastru-search-rows": { loadAdminCadastruSearchRows() {} },
+  "@/lib/admin-cadastru-suggestion-activity": { countCadastruSuggestionRecoveries() {} },
+  "@/lib/admin-guest-visitors": { loadGuestVisitors() {} },
   "next/server": { NextResponse: {} },
 };
 const route = new vm.SourceTextModule(`${await fs.readFile("src/app/api/admin/stats/route.js", "utf8")}\nexport { fetchExternalApiResponseTimes };`, { context });

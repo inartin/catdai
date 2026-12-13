@@ -43,8 +43,7 @@ const mocks = {
   "next/server": { NextResponse: { json } },
   "@/lib/admin-guest-visitors": { loadGuestVisitors: async () => new Map() },
   "@/lib/admin-auth": { requireAdminApiAuth: () => authorized ? null : json({ error: "Unauthorized" }, { status: 401 }) },
-  "@/lib/admin-cadastru-favorites": { loadCadastruFavorites: async (rows) => rows },
-  "@/lib/cadastru-share-statistics": { loadCadastruShareStatistics: async (rows) => rows },
+  "@/lib/admin-cadastru-search-rows": { loadAdminCadastruSearchRows: async (rows) => rows },
   "@/lib/supabase-admin": {
     supabaseAdmin: {
       auth: { admin: { listUsers: async ({ page, perPage }) => page === failingUserPage
@@ -114,8 +113,7 @@ const periods = new vm.SourceTextModule(await fs.readFile("src/lib/admin-periods
 await periods.link(() => { throw new Error("Unexpected period dependency"); });
 await periods.evaluate();
 mocks["@/lib/admin-periods"] = periods.namespace;
-mocks["@/lib/admin-cadastru-suggestion-activity"] = { countCadastruSuggestionRecoveries: async () => 0, loadCadastruSuggestionActivity: async (rows) => rows };
-mocks["@/lib/admin-cadastru-result-categories"] = { loadCadastruResultCategories: async (rows) => rows };
+mocks["@/lib/admin-cadastru-suggestion-activity"] = { countCadastruSuggestionRecoveries: async () => 0 };
 const route = new vm.SourceTextModule(await fs.readFile("src/app/api/admin/stats/route.js", "utf8"), { context });
 await route.link((id) => {
   const mock = mocks[id];

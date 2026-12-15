@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { auctionsConfigured } from "@/lib/auctions-api";
 import { getCanonicalSiteUrl } from "@/lib/seo";
 import { cadastruLanguageAlternates } from "@/lib/language";
 import { cadastruExampleAlternates, cadastruExamples } from "@/lib/cadastru-example";
@@ -38,7 +39,7 @@ const INDEXABLE_STATIC_PATHS = [
 export default async function sitemap() {
   const siteUrl = getCanonicalSiteUrl();
 
-  const auctionPaths = process.env.AUCTIONS_API_URL ? ["/ro/licitatii", "/ru/licitatii", "/en/licitatii"] : [];
+  const auctionPaths = auctionsConfigured() ? ["/ro/licitatii", "/ru/licitatii", "/en/licitatii"] : [];
   const entries = [...INDEXABLE_STATIC_PATHS, ...auctionPaths].map((path) => ({
     url: `${siteUrl}${path}`,
     lastModified: new Date(),

@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { auctionCopy } from '@/lib/auction-copy';
-import { getAuctionList } from '@/lib/auctions-api';
+import { auctionsConfigured, getAuctionList } from '@/lib/auctions-api';
 import { auctionPageHref, pageSize, readAuctionSearch } from '@/lib/auction-search';
 import { cadastruLanguageAlternates, OG_LOCALES } from '@/lib/language';
 import { getRequestLanguage } from '@/lib/request-language';
@@ -20,7 +20,7 @@ export async function generateMetadata({ searchParams }) {
   const { filtered, page } = readAuctionSearch(query);
   const canonical = auctionPageHref(lang);
   const localized = ['ro', 'ru', 'en'].includes(requestHeaders.get('x-catdai-lang'));
-  const index = localized && Boolean(process.env.AUCTIONS_API_URL) && !filtered && page === 1;
+  const index = localized && auctionsConfigured() && !filtered && page === 1;
   return {
     title: `${copy.title} | CatDai`, description: copy.intro, robots: { index, follow: true },
     alternates: { canonical, languages: cadastruLanguageAlternates('/licitatii') },

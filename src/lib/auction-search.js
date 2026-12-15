@@ -83,17 +83,17 @@ export function auctionPageHref(lang, values = {}, page = 1) {
   return `/${lang}/licitatii${query.size ? `?${query}` : ''}`;
 }
 
-export function auctionListPath(values, page) {
-  const query = new URLSearchParams();
-  const path = values.cadastral_number ? `/auctions/cadastral/${encodeURIComponent(values.cadastral_number)}` : '/auctions';
+export function auctionListQuery(values, page) {
+  const query = {};
   for (const field of fields) {
     if (field === 'cadastral_number' || (field === 'status' && values.status === 'all')) continue;
-    if (values[field]) query.set(field, values[field]);
+    if (values[field]) query[field] = values[field];
   }
   const [sort, order] = sorts[values.sort];
-  query.set('sort', sort);
-  query.set('order', order);
-  query.set('page', page);
-  query.set('limit', pageSize);
-  return `${path}?${query}`;
+  return { ...query, sort, order, page, limit: pageSize };
+}
+
+export function auctionListPath(values, page) {
+  const path = values.cadastral_number ? `/auctions/cadastral/${encodeURIComponent(values.cadastral_number)}` : '/auctions';
+  return `${path}?${new URLSearchParams(auctionListQuery(values, page))}`;
 }

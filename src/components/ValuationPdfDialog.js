@@ -14,6 +14,7 @@ import {
   downloadCanvasesAsPdf,
   PDF_CANVAS_HEIGHT,
   PDF_CANVAS_WIDTH,
+  PDF_REPORT_QR,
 } from "@/lib/browser-pdf";
 
 const PAGE_MARGIN_X = 46;
@@ -196,15 +197,7 @@ function loadReportImage(src) {
 
 async function createQrCodeImage(url) {
   if (!url) return null;
-  const dataUrl = await QRCode.toDataURL(url, {
-    errorCorrectionLevel: "M",
-    margin: 1,
-    width: 256,
-    color: {
-      dark: COLORS.text,
-      light: COLORS.paper,
-    },
-  });
+  const dataUrl = await QRCode.toDataURL(url, PDF_REPORT_QR.imageOptions);
   return loadReportImage(dataUrl);
 }
 
@@ -451,14 +444,13 @@ async function buildReportCanvases({ data, options, t, lang, qrUrl }) {
   drawDivider(y + 58, 2, COLORS.text);
   y += 80;
 
-  const qrSize = 92;
+  const { x: qrX, y: qrY, size: qrSize, padding: qrPadding, radius: qrRadius } = PDF_REPORT_QR;
   const showQr = options.qr && qrImage;
-  const qrX = PDF_CANVAS_WIDTH - PAGE_MARGIN_X - qrSize;
-  const qrY = y - 2;
   const titleMaxWidth = showQr ? CONTENT_WIDTH - qrSize - 24 : CONTENT_WIDTH;
 
   if (showQr) {
-    drawRoundRect(ctx, qrX - 7, qrY - 7, qrSize + 14, qrSize + 14, 10, COLORS.paper, COLORS.border);
+    drawRoundRect(ctx, qrX - qrPadding, qrY - qrPadding, qrSize + 2 * qrPadding, qrSize + 2 * qrPadding,
+      qrRadius, COLORS.paper, COLORS.border);
     ctx.drawImage(qrImage, qrX, qrY, qrSize, qrSize);
   }
 

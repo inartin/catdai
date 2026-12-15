@@ -899,7 +899,7 @@
       "greenBorder": "#99f6e4",
       "greenDivider": "#d1fae5",
       "secondarySeries": "#305da8",
-      "reportFont": "Arial, Liberation Sans, sans-serif",
+      "reportFont": "Liberation Sans",
       "valuationFont": "Arial, Helvetica, sans-serif"
     }
   }

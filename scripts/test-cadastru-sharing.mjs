@@ -117,6 +117,7 @@ async function load(file) {
   await loadedModule.evaluate();
   return loadedModule.namespace;
 }
+mocks["@/lib/cadastru-shared-reports"] = await load("src/lib/cadastru-shared-reports.js");
 const { POST } = await load("src/app/api/cadastru/share/route.js");
 const { GET } = await load("src/app/api/cadastru/share/[slug]/route.js");
 const post = (body = { cadastral_number: number }) => POST(new Request("https://catdai.md/api/cadastru/share", {

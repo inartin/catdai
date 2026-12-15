@@ -69,10 +69,10 @@ export async function proxy(request) {
     return NextResponse.redirect(url);
   }
 
-  // English is available for Cadastru, the buy/rent simulator and payment routes.
+  // English is available for Cadastru, the buy/rent simulator, auctions and payment routes.
   const langMatch = pathname.match(/^\/(ro|ru|en)(\/.*)?$/);
   if (langMatch) {
-    if (langMatch[1] === "en" && !/^\/(?:cadastru(?:\/|$)|cumparare-sau-chirie(?:\/|$)|c\/|payment(?:\/|$))/.test(langMatch[2] || "/")) {
+    if (langMatch[1] === "en" && !/^\/(?:cadastru(?:\/|$)|cumparare-sau-chirie(?:\/|$)|licitatii(?:\/|$)|c\/|payment(?:\/|$))/.test(langMatch[2] || "/")) {
       return NextResponse.next();
     }
     const requestHeaders = new Headers(request.headers);

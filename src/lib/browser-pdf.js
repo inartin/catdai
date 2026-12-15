@@ -2,9 +2,23 @@ import { pdf } from "../theme/runtime.mjs";
 
 const A4_WIDTH_PT = 595.28;
 const A4_HEIGHT_PT = 841.89;
+const REPORT_QR_SIZE = 92;
 export const PDF_CANVAS_WIDTH = 794;
 export const PDF_CANVAS_HEIGHT = Math.round(PDF_CANVAS_WIDTH * (A4_HEIGHT_PT / A4_WIDTH_PT));
 export const PDF_CANVAS_SCALE = 2;
+export const PDF_REPORT_QR = {
+  x: PDF_CANVAS_WIDTH - 46 - REPORT_QR_SIZE,
+  y: 120,
+  size: REPORT_QR_SIZE,
+  padding: 7,
+  radius: 10,
+  imageOptions: {
+    errorCorrectionLevel: "M",
+    margin: 1,
+    width: 256,
+    color: { dark: pdf.text, light: pdf.paper },
+  },
+};
 
 function encodeAscii(value) {
   return new TextEncoder().encode(value);

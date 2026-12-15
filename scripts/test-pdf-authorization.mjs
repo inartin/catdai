@@ -7,6 +7,7 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { maibProduct } from '../src/lib/maib/products.mjs';
 import { FEATURE_PURCHASE_CONTENT } from '../src/lib/feature-purchase-content.js';
+import { PDF_REPORT_QR } from '../src/lib/browser-pdf.js';
 import { pdf } from '../src/theme/runtime.mjs';
 const require = createRequire(import.meta.url);
 const { transform, loadBindings } = require('next/dist/build/swc');
@@ -102,7 +103,7 @@ const dialog = await load('src/components/ValuationPdfDialog.js', {
   '@/context/LanguageContext': { useTranslation: () => ({ lang: 'ro', t: key => key }) },
   '@/lib/validation': { validateCadastralNumber: noop },
   '@/lib/tracking': { getDeviceId: noop, getSessionId: noop },
-  '@/lib/browser-pdf': { createPdfPageCanvas: noop, PDF_CANVAS_HEIGHT: 1000, PDF_CANVAS_WIDTH: 700,
+  '@/lib/browser-pdf': { createPdfPageCanvas: noop, PDF_CANVAS_HEIGHT: 1000, PDF_CANVAS_WIDTH: 700, PDF_REPORT_QR,
     downloadCanvasesAsPdf: () => { downloads++; } },
 }, { document: { body: {} }, fetch: async (...args) => typeof response==='function'?response(...args):response,
   console: { error: noop } }, 'buildReportCanvases = async () => [];');

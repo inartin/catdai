@@ -5,6 +5,8 @@ import { consumePaidFeatureCredit, getPaidFeatureUsageEvent, getUserFeatureCredi
 import { getCadastruRecordByAddress, getCadastruRecordByNumber } from "@/lib/cadastru-records";
 import { withCadastruFreshness } from "@/lib/cadastru-cache";
 import { cadastruReportBlockedByRegistry } from "@/lib/cadastru-property-details";
+import { getOrCreateCadastruShare } from "@/lib/cadastru-shared-reports";
+import { getCadastruSharePath } from "@/lib/cadastru-share-url";
 import { nearbyAddressFromCadastru, nearbyInputFromCadastru, validNearbyResult } from "@/lib/cadastru-nearby";
 import { nearbyFromStorage, getStoredNearby } from "@/lib/cadastru-nearby-storage";
 import { publicTransportInputFromCadastru } from "@/lib/cadastru-public-transport";
@@ -20,6 +22,7 @@ import { renderCadastruReport } from "@/lib/cadastru-report-pdf";
 import { shouldPersistRuntimeData } from "@/lib/runtime-persistence";
 import { shouldCollectStatistics, withStatisticsContext } from "@/lib/statistics-context";
 import { normalizeLanguage } from "@/lib/language";
+import { getCanonicalSiteUrl } from "@/lib/seo";
 import { environment as maibEnvironment } from "@/lib/maib/client.mjs";
 import ro from "@/locales/ro.json";
 import ru from "@/locales/ru.json";
@@ -101,7 +104,7 @@ async function fromStorage(input, get, toResponse) {
   return entry ? toResponse(entry) : null;
 }
 
-async function renderReport(payload, lang) {
+async function renderReport(payload, lang, qrUrl) {
   const mapLocation = cadastruMapLocation(payload);
   const reportsAvailable = municipalReportsAvailableForCadastru(payload);
   const [nearby, transport, reports, market, mapImage] = await Promise.all([
@@ -117,7 +120,7 @@ async function renderReport(payload, lang) {
   );
   return renderCadastruReport({ cadastral: payload, mapLocation, mapImage,
     nearby: nearby || (validNearbyResult(payload.nearby) ? payload.nearby : null),
-    transport, reports, reportsAvailable, market, lang, t });
+    transport, reports, reportsAvailable, market, lang, t, qrUrl });
 }
 
 async function handlePost(request) {
@@ -161,7 +164,13 @@ async function handlePost(request) {
       }
     }
     if (body.check_only === true) return json({ ok: true }, 200);
-    const { bytes, fileName } = await renderReport(payload, normalizeLanguage(body.lang));
+    const lang = normalizeLanguage(body.lang);
+    const shareSlug = body.share_slug || await getOrCreateCadastruShare({
+      payload, userId: report.owner, number: report.number, address: report.address, searchToken: body.search_token,
+    });
+    const qrUrl = new URL(await getCadastruSharePath(shareSlug, lang), getCanonicalSiteUrl());
+    qrUrl.searchParams.set("src", "qr");
+    const { bytes, fileName } = await renderReport(payload, lang, qrUrl.href);
     const response = new Response(bytes, {
       headers: { ...noStore, "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${fileName}"` },
     });

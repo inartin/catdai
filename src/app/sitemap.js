@@ -38,10 +38,11 @@ const INDEXABLE_STATIC_PATHS = [
 export default async function sitemap() {
   const siteUrl = getCanonicalSiteUrl();
 
-  const entries = INDEXABLE_STATIC_PATHS.map((path) => ({
+  const auctionPaths = process.env.AUCTIONS_API_URL ? ["/ro/licitatii", "/ru/licitatii", "/en/licitatii"] : [];
+  const entries = [...INDEXABLE_STATIC_PATHS, ...auctionPaths].map((path) => ({
     url: `${siteUrl}${path}`,
     lastModified: new Date(),
-    ...(/^\/(ro|ru|en)\/(cadastru|cumparare-sau-chirie)$/.test(path) ? {
+    ...(/^\/(ro|ru|en)\/(cadastru|cumparare-sau-chirie|licitatii)$/.test(path) ? {
       alternates: { languages: Object.fromEntries(Object.entries(cadastruLanguageAlternates(path.replace(/^\/(ro|ru|en)/, "")))
         .map(([language, url]) => [language, `${siteUrl}${url}`])) },
     } : {}),

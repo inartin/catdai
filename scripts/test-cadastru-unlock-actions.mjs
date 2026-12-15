@@ -108,7 +108,7 @@ async function checkPageAction(isAuthenticated, { numberPreview, fullAccess = fa
   };
   const request = { city: "Stăuceni", road_type: "strada", street: "Luceafărul", house_number: "22" };
   const result = fullAccess ? { ...multiPropertyPreview, full_access: true, locked_sections: {},
-    resolved_address: address, access_limit: undefined } : multiPropertyPreview;
+    resolved_address: address, access_limit: undefined, cadastru_evaluation_token: "signed-search" } : multiPropertyPreview;
   const lookupParams = new URLSearchParams(numberPreview
     ? { source: "number", cadastral_number: parcelNumber, lookup_id: crypto.randomUUID() }
     : { source: "address", preview: "1" });
@@ -167,6 +167,7 @@ async function checkPageAction(isAuthenticated, { numberPreview, fullAccess = fa
         }
         pdfExports++;
         assert.equal(body.lang, lang);
+        assert.equal(body.search_token, shareSlug ? undefined : "signed-search");
         assert.equal(body.use_paid_credit, undefined);
         return { ok: false, status: 503 };
       }

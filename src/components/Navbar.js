@@ -235,6 +235,8 @@ export default function Navbar({ showControls = true, homeHref = "/" }) {
   const isCadastruPath = pathname === "/cadastru" || /^\/(ro|ru|en)\/cadastru\/?$/.test(pathname);
   const isCadastruRoute = /^\/(?:(?:ro|ru|en)\/)?(?:cadastru(?:\/|$)|c\/)/.test(pathname);
   const isBuyRentRoute = /^\/(?:(?:ro|ru|en)\/)?cumparare-sau-chirie\/?$/.test(pathname);
+  const isAuctionsRoute = /^\/(?:(?:ro|ru|en)\/)?licitatii(?:\/|$)/.test(pathname);
+  const localizedRoute = isCadastruRoute || isBuyRentRoute || isAuctionsRoute;
   const isCalculatorPath = pathname === "/calculator";
   const isPricingPath = pathname === "/pricing";
 
@@ -257,7 +259,7 @@ export default function Navbar({ showControls = true, homeHref = "/" }) {
     } else if (/^\/(ro|ru)\/faq\/?$/.test(pathname)) {
       const target = `/${nextLang}/faq`;
       if (pathname !== target) router.replace(target);
-    } else if (isCadastruRoute || isBuyRentRoute) {
+    } else if (localizedRoute) {
       const basePath = pathname.replace(/^\/(ro|ru|en)(?=\/)/, "");
       const target = `/${nextLang}${basePath}${window.location.search}${window.location.hash}`;
       // These URLs rewrite to one route. A document navigation also refreshes
@@ -420,7 +422,7 @@ export default function Navbar({ showControls = true, homeHref = "/" }) {
           </Tooltip> */}
         </Link>
 
-        {showControls && <div className="hidden items-center gap-3 md:flex">
+        {showControls && <div className="hidden items-center gap-1 md:flex lg:gap-3">
           <Link
             href="/estimeaza"
             className={`inline-flex h-9 items-center rounded-lg px-2.5 text-sm font-medium leading-none transition-colors ${
@@ -440,6 +442,15 @@ export default function Navbar({ showControls = true, homeHref = "/" }) {
             }`}
           >
             {t("nav.cadastru")}
+          </Link>
+          <Link
+            href={`/${lang}/licitatii`}
+            aria-current={isAuctionsRoute ? 'page' : undefined}
+            className={`inline-flex h-9 items-center rounded-lg px-2.5 text-sm font-medium leading-none transition-colors ${
+              isAuctionsRoute ? "bg-surface-muted text-heading" : "text-secondary hover:bg-surface-muted hover:text-heading"
+            }`}
+          >
+            {t("nav.auctions")}
           </Link>
           <Link
             href="/calculator"
@@ -469,7 +480,7 @@ export default function Navbar({ showControls = true, homeHref = "/" }) {
             onClick={handleNotificationToggle}
             t={t}
           />
-          <LanguageSelector lang={lang} includeEnglish={isCadastruRoute || isBuyRentRoute} onChange={handleLangChange} label={t("nav.langAriaLabel")} />
+          <LanguageSelector lang={lang} includeEnglish={localizedRoute} onChange={handleLangChange} label={t("nav.langAriaLabel")} />
         </div>}
 
         {showControls && <div ref={mobileMenuRef} className="flex items-center gap-1.5 sm:gap-2 md:hidden">
@@ -532,6 +543,16 @@ export default function Navbar({ showControls = true, homeHref = "/" }) {
                   {t("nav.cadastru")}
                 </Link>
                 <Link
+                  href={`/${lang}/licitatii`}
+                  aria-current={isAuctionsRoute ? 'page' : undefined}
+                  onClick={() => setMobileMenuPath(null)}
+                  className={`flex w-full items-center rounded-xl px-3 py-2 text-left text-sm font-medium ${
+                    isAuctionsRoute ? "bg-surface-muted text-heading" : "text-body hover:bg-surface-muted hover:text-heading"
+                  }`}
+                >
+                  {t("nav.auctions")}
+                </Link>
+                <Link
                   href="/calculator"
                   onClick={() => setMobileMenuPath(null)}
                   className={`flex w-full items-center rounded-xl px-3 py-2 text-left text-sm font-medium ${
@@ -547,7 +568,7 @@ export default function Navbar({ showControls = true, homeHref = "/" }) {
                     {t("nav.langAriaLabel")}
                   </p>
                   <div role="group" aria-label={t("nav.langAriaLabel")} className="flex gap-1 rounded-lg bg-surface p-0.5">
-                    {((isCadastruRoute || isBuyRentRoute) ? ["ro", "ru", "en"] : ["ro", "ru"]).map((language) => (
+                    {((localizedRoute) ? ["ro", "ru", "en"] : ["ro", "ru"]).map((language) => (
                       <button
                         key={language}
                         type="button"

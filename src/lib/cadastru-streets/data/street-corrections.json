@@ -39,6 +39,13 @@
     "merge_streets": ["Pușkin", "Alexandr Pușkin"]
   },
   {
+    "city": "Comrat",
+    "road_type": "str",
+    "street": "Alexandr Nevski",
+    "aliases": ["A. Nevskogo"],
+    "merge_streets": ["A. Nevskogo"]
+  },
+  {
     "city": "Valea Perjei (Taraclia)",
     "road_type": "str",
     "street": "Vladimir Lenin",

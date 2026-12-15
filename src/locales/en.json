@@ -22,6 +22,7 @@
   "landing.buyRentTotal": "Total rent paid",
   "landing.buyRentExample": "Illustration: constant rent, excluding other costs.",
   "landing.buyRentAlternative": "What could you buy with the same monthly budget?",
+  "nav.auctions": "Auctions",
   "nav.buyRent": "Buy or rent",
   "cadastru.localityAlternativeIntro": "We could not find {street}, no. {house}, in {city}. We found the same address in {localities}.",
   "cadastru.localityAlternativeConfirm": "Is this the address you are looking for?",

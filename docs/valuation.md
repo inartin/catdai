@@ -87,7 +87,7 @@ Implemented and active for apartments.
 - Official cadastral data, when included, is grouped with its IPCBI source inside one highlighted report panel.
 - Cadastral result/PDF panels include apartment-level and building-level IPCBI details when available: veceu, baie, last-floor flag, official estimated value, construction year, total floors, condition, utilities, and wall material.
 - The cadastral estimated-value label stays on one line in the PDF data panel.
-- `pnpm run pdf:demo` generates `demo-valuation-report.pdf` with non-real example data, all report sections, a cadastral number, and a QR code pointing to `https://catdai.md/`.
+- `pnpm run pdf:demo` generates `demo-valuation-report.pdf` with non-real example data, all report sections, a cadastral number, and a QR code pointing to `https://catdai.md/`. The script uses the same bundled fonts as the standalone Cadastru export.
 
 ## Feature Adjustments
 Applied after RPC in `/api/estimate`.

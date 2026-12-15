@@ -1,14 +1,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import QRCode from "qrcode";
-import sharp from "sharp";
+import { buildPdfFromJpegs } from "../src/lib/browser-pdf.js";
+import { renderReportJpeg } from "../src/lib/report-svg.mjs";
+import { pdf } from "../src/theme/runtime.mjs";
 
 const outputPath = process.argv[2]
   ? path.resolve(process.argv[2])
   : path.resolve("demo-valuation-report.pdf");
 
 const PAGE = { width: 794, height: 1123 };
-const A4 = { width: 595.28, height: 841.89 };
 const M = 46;
 const CW = PAGE.width - M * 2;
 
@@ -100,7 +101,7 @@ class SvgPage {
     this.parts = [
       `<svg xmlns="http://www.w3.org/2000/svg" width="${PAGE.width}" height="${PAGE.height}" viewBox="0 0 ${PAGE.width} ${PAGE.height}">`,
       `<rect width="${PAGE.width}" height="${PAGE.height}" fill="#fff"/>`,
-      "<style>text{font-family:Arial, Helvetica, sans-serif;letter-spacing:0}</style>",
+      `<style>text{font-family:${pdf.reportFont};letter-spacing:0}</style>`,
     ];
   }
 
@@ -177,57 +178,6 @@ function drawPairedRowsGrid(svg, rowPairs, x, y, width, options = {}) {
   return y + rowPairs.length * rowHeight + 4;
 }
 
-function ascii(value) {
-  return new TextEncoder().encode(value);
-}
-
-function concat(chunks) {
-  const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
-  const output = new Uint8Array(total);
-  let offset = 0;
-  chunks.forEach((chunk) => {
-    output.set(chunk, offset);
-    offset += chunk.length;
-  });
-  return output;
-}
-
-function jpegPdf(jpegBytes) {
-  const chunks = [];
-  const offsets = [0];
-  let byteOffset = 0;
-  const push = (chunk) => {
-    const bytes = typeof chunk === "string" ? ascii(chunk) : chunk;
-    chunks.push(bytes);
-    byteOffset += bytes.length;
-  };
-  const obj = (id, body) => {
-    offsets[id] = byteOffset;
-    push(`${id} 0 obj\n${body}\nendobj\n`);
-  };
-  const stream = (id, dict, bytes) => {
-    offsets[id] = byteOffset;
-    push(`${id} 0 obj\n${dict}\nstream\n`);
-    push(bytes);
-    push("\nendstream\nendobj\n");
-  };
-
-  push("%PDF-1.3\n");
-  obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
-  obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4.width} ${A4.height}] /Resources << /XObject << /Im1 5 0 R >> >> /Contents 4 0 R >>`);
-  stream(4, "<< /Length 47 >>", ascii(`q\n${A4.width} 0 0 ${A4.height} 0 0 cm\n/Im1 Do\nQ`));
-  stream(5, `<< /Type /XObject /Subtype /Image /Width ${PAGE.width} /Height ${PAGE.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>`, jpegBytes);
-
-  const xrefOffset = byteOffset;
-  push("xref\n0 6\n0000000000 65535 f \n");
-  for (let id = 1; id <= 5; id += 1) {
-    push(`${String(offsets[id]).padStart(10, "0")} 00000 n \n`);
-  }
-  push(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
-  return concat(chunks);
-}
-
 const qrDataUrl = await QRCode.toDataURL("https://catdai.md/", {
   errorCorrectionLevel: "M",
   margin: 1,
@@ -277,7 +227,7 @@ y += 68;
 
 const panelInset = 14;
 const panelY = y;
-const rowHeight = 29;
+const rowHeight = 21;
 const rowsHeight = cadastralRows.length * rowHeight + 4;
 const panelHeight = 16 + 20 + 27 + 8 + rowsHeight + 28 + 16;
 svg.rect(M, panelY, CW, panelHeight, { fill: colors.greenSoft, stroke: colors.greenBorder, radius: 12 });
@@ -287,7 +237,7 @@ y = svg.text(demo.address, M + panelInset, y + 6, { size: 14, color: colors.soft
 y += 8;
 y = drawPairedRowsGrid(svg, cadastralRows, M + panelInset, y, CW - panelInset * 2, {
   dividerColor: colors.faintBorder,
-  wideLabels: ["Valoare estimată (Cadastru)"],
+  rowHeight,
 });
 svg.text("Sursa: ipcbi.gov.md", M + panelInset, y + 8, { size: 11, weight: 700, color: colors.green });
 y = panelY + panelHeight + 14;
@@ -297,9 +247,6 @@ svg.text(demo.footerDisclaimer, M, y + 10, { size: 10, color: colors.muted, maxW
 svg.text("Sursa: catdai.md", PAGE.width - M, y + 10, { size: 10, weight: 700, color: colors.muted, align: "right" });
 svg.text(demo.demoDisclaimer, M, y + 40, { size: 12, weight: 800, color: colors.greenDark, maxWidth: CW, lineHeight: 15 });
 
-const jpeg = await sharp(Buffer.from(svg.finish()))
-  .jpeg({ quality: 94 })
-  .toBuffer();
-
-fs.writeFileSync(outputPath, jpegPdf(jpeg));
+const page = await renderReportJpeg(svg.finish());
+fs.writeFileSync(outputPath, buildPdfFromJpegs([page]));
 console.log(`Demo PDF generated: ${outputPath}`);

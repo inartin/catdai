@@ -1,15 +1,12 @@
-import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { supabaseAdmin } from "@/lib/supabase-admin";
 import { resolveAccessTier } from "@/lib/access-tier";
 import { checkFeatureAccess, makePaidFeatureUsageKey } from "@/lib/paid-feature-usage";
 import { getCadastruRecordByAddress, getCadastruRecordByNumber } from "@/lib/cadastru-records";
-import { cleanCadastruPayload } from "@/lib/cadastru-cache";
+import { getOrCreateCadastruShare } from "@/lib/cadastru-shared-reports";
 import { shouldPersistRuntimeData } from "@/lib/runtime-persistence";
-import { shouldCollectStatistics, withStatisticsContext } from "@/lib/statistics-context";
+import { withStatisticsContext } from "@/lib/statistics-context";
 import { rateLimit } from "@/lib/rate-limit";
 import { validateCadastralNumber } from "@/lib/validation";
-import { resolveCadastruShareSearch } from "@/lib/cadastru-share-statistics";
 import { getCadastruSharePath } from "@/lib/cadastru-share-url";
 
 const limiter = rateLimit({ interval: 60_000, limit: 20, namespace: "cadastru-share" });
@@ -64,32 +61,9 @@ async function handlePost(request) {
       return NextResponse.json({ error: "report_not_unlocked" }, { status: 403 });
     }
 
-    const snapshot = cleanCadastruPayload(payload);
-    delete snapshot.cadastru_evaluation_token;
-    snapshot.locked_sections = {};
-    const searchEventId = await resolveCadastruShareSearch(body.search_token, access.user_id, usageNumber, address, payload);
-    const reportHash = makePaidFeatureUsageKey("cadastru_share", searchEventId ? { snapshot, search_event_id: searchEventId } : snapshot);
-    const findExisting = () => supabaseAdmin.from("cadastru_shared_reports").select("slug")
-      .eq("sharer_user_id", access.user_id).eq("report_hash", reportHash).maybeSingle();
-    let { data: existing, error } = await findExisting();
-    if (error) throw error;
-    let slug = existing?.slug;
-    for (let attempt = 0; !slug && attempt < 3; attempt++) {
-      const candidate = crypto.randomBytes(24).toString("hex");
-      const result = await supabaseAdmin.from("cadastru_shared_reports").insert({
-        slug: candidate, sharer_user_id: access.user_id, report_hash: reportHash,
-        payload: snapshot, collect_statistics: shouldCollectStatistics(), search_event_id: searchEventId,
-      });
-      if (result.error?.code === "23505") {
-        // Reuse concurrent shares; retry a random slug/code collision.
-        ({ data: existing, error } = await findExisting());
-        if (error) throw error;
-        slug = existing?.slug;
-      } else if (result.error) throw result.error;
-      else slug = candidate;
-    }
-    if (!slug) throw new Error("Could not allocate a unique report code");
-
+    const slug = await getOrCreateCadastruShare({
+      payload, userId: access.user_id, number: usageNumber, address, searchToken: body.search_token,
+    });
     const lang = ["ro", "ru", "en"].includes(body.lang) ? body.lang : "ro";
     const origin = process.env.NODE_ENV === "production" ? "https://catdai.md" : new URL(request.url).origin;
     return NextResponse.json({ slug, url: `${origin}${await getCadastruSharePath(slug, lang)}` });

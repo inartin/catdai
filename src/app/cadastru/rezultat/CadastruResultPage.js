@@ -181,7 +181,7 @@ function requestCadastruPdf(body, accessToken, signal) {
   });
 }
 
-function CadastruPdfSaveButton({ ready, identity, accessToken }) {
+function CadastruPdfSaveButton({ ready, identity, accessToken, searchToken }) {
   const { lang, t } = useTranslation();
   const [request, setRequest] = useState(null);
   const [error, setError] = useState(false);
@@ -190,7 +190,7 @@ function CadastruPdfSaveButton({ ready, identity, accessToken }) {
   const handleSavePdf = () => {
     if (request) return;
     setError(false);
-    setRequest({ ...identity, lang });
+    setRequest({ ...identity, lang, search_token: searchToken });
   };
 
   useEffect(() => {
@@ -1121,7 +1121,8 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
                       )}
                       {showPdfAction && (
                         <CadastruPdfSaveButton key={`${session?.user?.id || ""}:${shareSlug || nearbyNumber || pdfAddress}`}
-                          ready={reportReady} identity={pdfIdentity} accessToken={pdfAccessToken} />
+                          ready={reportReady} identity={pdfIdentity} accessToken={pdfAccessToken}
+                          searchToken={shareSlug ? undefined : evaluationToken} />
                       )}
                     </div>
                   )}

@@ -1,10 +1,12 @@
 import { pdf as PDF_COLORS } from "../theme/runtime.mjs";
 import { NEARBY_CATEGORIES, nearbyPlaceName } from "@/lib/cadastru-nearby";
 import { readFile } from "node:fs/promises";
+import QRCode from "qrcode";
 import sharp from "sharp";
-import { buildPdfFromJpegs, PDF_CANVAS_HEIGHT, PDF_CANVAS_WIDTH, PDF_CANVAS_SCALE } from "./browser-pdf.js";
+import { buildPdfFromJpegs, PDF_CANVAS_HEIGHT, PDF_CANVAS_WIDTH, PDF_CANVAS_SCALE, PDF_REPORT_QR } from "./browser-pdf.js";
 import { cadastruPropertyDetails } from "./cadastru-property-details.js";
 import { cadastruValueLabel } from "./cadastru-value-labels.js";
+import { renderReportJpeg } from "./report-svg.mjs";
 
 const MARGIN = 46;
 const WIDTH = PDF_CANVAS_WIDTH - MARGIN * 2;
@@ -50,7 +52,7 @@ function wrappedLines(text, width, size, bold = false) {
   return lines;
 }
 
-function createReport(logo, t, reportDate) {
+function createReport(logo, t, reportDate, qrImage) {
   const pages = [];
   let parts = [];
   let y = 0;
@@ -95,10 +97,10 @@ function createReport(logo, t, reportDate) {
     finishPage();
     header();
   };
-  const paragraph = (text, { size = 14, bold = false, color = INK, gap = 6 } = {}) => {
+  const paragraph = (text, { size = 14, bold = false, color = INK, gap = 6, maxWidth = WIDTH } = {}) => {
     if (text === null || text === undefined || text === "") return;
     const lineHeight = Math.ceil(size * 1.35);
-    for (const line of wrappedLines(text, WIDTH, size, bold)) {
+    for (const line of wrappedLines(text, maxWidth, size, bold)) {
       ensure(lineHeight);
       draw(line, MARGIN, y, size, color, bold);
       y += lineHeight;
@@ -175,15 +177,20 @@ function createReport(logo, t, reportDate) {
     series.forEach((line, index) => paragraph(line.label, { size: 12, color: SERIES_COLORS[index % SERIES_COLORS.length] }));
   };
   header();
-  paragraph(t("cadastru.pdfTitle"), { size: 34, bold: true, gap: 8 });
+  const { x: qrX, y: qrY, size: qrSize, padding: qrPadding, radius: qrRadius } = PDF_REPORT_QR;
+  const frameSize = qrSize + 2 * qrPadding;
+  parts.push(`<rect x="${qrX - qrPadding}" y="${qrY - qrPadding}" width="${frameSize}" height="${frameSize}" rx="${qrRadius}" fill="${PDF_COLORS.paper}" stroke="${BORDER}"/>`);
+  drawImage({ url: qrImage }, qrX, qrY, qrSize, qrSize);
+  y = qrY + 2;
+  paragraph(t("cadastru.pdfTitle"), { size: 34, bold: true, gap: 8, maxWidth: WIDTH - qrSize - 24 });
+  y = Math.max(y, qrY + qrSize + 18);
   return {
     paragraph, propertyNumber, heading, rows, image, chart,
     async toPdf() {
       finishPage(true);
       const images = [];
       for (const svg of pages) {
-        const { data, info } = await sharp(Buffer.from(svg)).jpeg({ quality: 94 }).toBuffer({ resolveWithObject: true });
-        images.push({ bytes: data, width: info.width, height: info.height });
+        images.push(await renderReportJpeg(svg));
       }
       return buildPdfFromJpegs(images);
     },
@@ -350,7 +357,7 @@ async function loadLogo() {
 }
 
 export async function renderCadastruReport({ cadastral, mapLocation, mapImage, nearby, transport, reports,
-  reportsAvailable, market, lang, t }) {
+  reportsAvailable, market, lang, t, qrUrl }) {
   if (!cadastral || cadastral.locked_sections?.cadastru_details || cadastral.full_access === false) {
     throw new Error("Cadastral report is locked");
   }
@@ -362,8 +369,8 @@ export async function renderCadastruReport({ cadastral, mapLocation, mapImage, n
   };
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const options = { lang, t, number, date };
-  const logo = await loadLogo();
-  const report = createReport(logo, t, date(new Date()));
+  const [logo, qrImage] = await Promise.all([loadLogo(), QRCode.toDataURL(qrUrl, PDF_REPORT_QR.imageOptions)]);
+  const report = createReport(logo, t, date(new Date()), qrImage);
   drawProperty(report, cadastral, options);
   if (mapLocation) {
     const { latitude, longitude } = mapLocation;

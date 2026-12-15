@@ -7,6 +7,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const nextConfig = {
   poweredByHeader: false,
   allowedDevOrigins: ["dev.catdai.md"],
+  serverExternalPackages: ["@resvg/resvg-js"],
 
   turbopack: {
     root: __dirname,

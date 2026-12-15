@@ -30,6 +30,8 @@ In Chișinău, `V. Kovtun` and `Vasile Kovtun` share one dropdown option per roa
 
 For Comrat strada, the picker displays `Pușkina` for searches using `Pușkin`, `Alexandr Pușkin`, or `Pușkina`.
 
+In Comrat, the picker uses one strada option, `Alexandr Nevski`, for both that name and the official spelling `A. Nevskogo`. The lookup keeps the exact house number.
+
 For Valea Perjei (Taraclia) strada, the picker displays `Vladimir Lenin` for both `Lenin` and `Vladimir Lenin`. The same qualified address reaches the worker for house `346`.
 
 Regenerate and merge data in `catdai-api`, then run from this repository:

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { findCadastruExample } from "@/lib/cadastru-example";
+import { BILINGUAL_PUBLIC_PATHS, localizedPublicPath } from "@/lib/language";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
@@ -217,7 +218,7 @@ function NotificationSidebar({ open, notifications, onClear, onClose, loading, l
   );
 }
 
-export default function Navbar({ showControls = true, homeHref = "/" }) {
+export default function Navbar({ showControls = true, homeHref, compact = false }) {
   const pathname = usePathname();
   const router = useRouter();
   const { lang, setLang, t } = useTranslation();
@@ -231,20 +232,25 @@ export default function Navbar({ showControls = true, homeHref = "/" }) {
   const notificationDisabled = loading || !isAuthenticated;
   const effectiveNotificationOpen = isAuthenticated && notificationOpen;
   const unreadNotificationCount = notifications.filter((notification) => !notification.read_at).length;
+  const basePath = pathname.replace(/^\/(ro|ru|en)(?=\/|$)/, "") || "/";
+  const resolvedHomeHref = homeHref ?? localizedPublicPath("/", lang);
+  const estimateHref = localizedPublicPath("/estimeaza", lang);
+  const calculatorHref = localizedPublicPath("/calculator", lang);
+  const pricingHref = localizedPublicPath("/pricing", lang);
   const cadastruHref = `/${lang}/cadastru`;
   const isCadastruPath = pathname === "/cadastru" || /^\/(ro|ru|en)\/cadastru\/?$/.test(pathname);
   const isCadastruRoute = /^\/(?:(?:ro|ru|en)\/)?(?:cadastru(?:\/|$)|c\/)/.test(pathname);
   const isBuyRentRoute = /^\/(?:(?:ro|ru|en)\/)?cumparare-sau-chirie\/?$/.test(pathname);
   const isAuctionsRoute = /^\/(?:(?:ro|ru|en)\/)?licitatii(?:\/|$)/.test(pathname);
   const localizedRoute = isCadastruRoute || isBuyRentRoute || isAuctionsRoute;
-  const isCalculatorPath = pathname === "/calculator";
-  const isPricingPath = pathname === "/pricing";
+  const isCalculatorPath = basePath === "/calculator";
+  const isPricingPath = basePath === "/pricing";
 
   const handleLogoClick = (e) => {
-    if (pathname === "/") {
+    if (pathname === resolvedHomeHref) {
       e.preventDefault();
       emitGoHome();
-      router.replace("/");
+      router.replace(resolvedHomeHref);
     }
   };
 
@@ -256,15 +262,13 @@ export default function Navbar({ showControls = true, homeHref = "/" }) {
     if (example) {
       const target = example.paths[nextLang];
       if (pathname !== target) window.location.assign(`${target}${window.location.search}${window.location.hash}`);
-    } else if (/^\/(ro|ru)\/faq\/?$/.test(pathname)) {
-      const target = `/${nextLang}/faq`;
-      if (pathname !== target) router.replace(target);
-    } else if (localizedRoute) {
-      const basePath = pathname.replace(/^\/(ro|ru|en)(?=\/)/, "");
-      const target = `/${nextLang}${basePath}${window.location.search}${window.location.hash}`;
+    } else if (localizedRoute || basePath === "/faq" || BILINGUAL_PUBLIC_PATHS.includes(basePath)) {
+      const target = localizedRoute || basePath === "/faq"
+        ? `/${nextLang}${basePath}`
+        : localizedPublicPath(basePath, nextLang);
       // These URLs rewrite to one route. A document navigation also refreshes
       // the server layout metadata, which the client router otherwise retains.
-      if (pathname !== target) window.location.assign(target);
+      if (pathname !== target) window.location.assign(`${target}${window.location.search}${window.location.hash}`);
     }
   };
 
@@ -400,9 +404,9 @@ export default function Navbar({ showControls = true, homeHref = "/" }) {
   return (
     <>
     <header className="relative sticky top-0 z-50 border-b border-divider bg-surface">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
+      <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between ${compact ? "h-12 sm:h-16" : "h-16"}`}>
         <Link
-          href={homeHref}
+          href={resolvedHomeHref}
           aria-label={t("nav.homeAriaLabel")}
           className="flex shrink-0 items-center gap-2 whitespace-nowrap text-foreground sm:gap-3"
           onClick={handleLogoClick}
@@ -424,9 +428,9 @@ export default function Navbar({ showControls = true, homeHref = "/" }) {
 
         {showControls && <div className="hidden items-center gap-1 md:flex lg:gap-3">
           <Link
-            href="/estimeaza"
+            href={estimateHref}
             className={`inline-flex h-9 items-center rounded-lg px-2.5 text-sm font-medium leading-none transition-colors ${
-              pathname === "/estimeaza"
+              basePath === "/estimeaza"
                 ? "bg-surface-muted text-heading"
                 : "text-secondary hover:bg-surface-muted hover:text-heading"
             }`}
@@ -453,7 +457,7 @@ export default function Navbar({ showControls = true, homeHref = "/" }) {
             {t("nav.auctions")}
           </Link>
           <Link
-            href="/calculator"
+            href={calculatorHref}
             className={`inline-flex h-9 items-center rounded-lg px-2.5 text-sm font-medium leading-none transition-colors ${
               isCalculatorPath
                 ? "bg-surface-muted text-heading"
@@ -463,7 +467,7 @@ export default function Navbar({ showControls = true, homeHref = "/" }) {
             {t("nav.calculator")}
           </Link>
           <Link
-            href="/pricing"
+            href={pricingHref}
             className={`inline-flex h-9 items-center rounded-lg px-2.5 text-sm font-medium leading-none transition-colors ${
               isPricingPath
                 ? "bg-surface-muted text-heading"
@@ -485,7 +489,7 @@ export default function Navbar({ showControls = true, homeHref = "/" }) {
 
         {showControls && <div ref={mobileMenuRef} className="flex items-center gap-1.5 sm:gap-2 md:hidden">
           <Link
-            href="/pricing"
+            href={pricingHref}
             aria-current={isPricingPath ? "page" : undefined}
             onClick={() => setMobileMenuPath(null)}
             className={`inline-flex h-9 items-center whitespace-nowrap rounded-lg border px-2.5 text-sm font-medium leading-none transition-colors hover:border-control-border-hover hover:bg-surface-hover hover:text-heading ${
@@ -521,10 +525,10 @@ export default function Navbar({ showControls = true, homeHref = "/" }) {
             <div className="absolute right-4 top-full z-50 mt-2 w-56 rounded-2xl border border-control-border bg-surface p-3 shadow-lg">
               <div className="space-y-2">
                 <Link
-                  href="/estimeaza"
+                  href={estimateHref}
                   onClick={() => setMobileMenuPath(null)}
                   className={`flex w-full items-center rounded-xl px-3 py-2 text-left text-sm font-medium ${
-                    pathname === "/estimeaza"
+                    basePath === "/estimeaza"
                       ? "bg-surface-muted text-heading"
                       : "text-body hover:bg-surface-muted hover:text-heading"
                   }`}
@@ -553,7 +557,7 @@ export default function Navbar({ showControls = true, homeHref = "/" }) {
                   {t("nav.auctions")}
                 </Link>
                 <Link
-                  href="/calculator"
+                  href={calculatorHref}
                   onClick={() => setMobileMenuPath(null)}
                   className={`flex w-full items-center rounded-xl px-3 py-2 text-left text-sm font-medium ${
                     isCalculatorPath

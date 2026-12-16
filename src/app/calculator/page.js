@@ -1,13 +1,14 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import EstimateResult from "@/components/EstimateResult";
 import PropertyForm from "@/components/PropertyForm";
 import { useAuth } from "@/context/AuthContext";
 import { useTranslation } from "@/context/LanguageContext";
+import { localizedPublicPath } from "@/lib/language";
 import { getDeviceId, getSessionId } from "@/lib/tracking";
 import { validateEstimateInput } from "@/lib/validation";
 
@@ -142,6 +143,7 @@ function buildRentYieldCalculation(data, calculator) {
 
 function CalculatorContent() {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const { t, lang } = useTranslation();
   const { session, loading: authLoading } = useAuth();
@@ -174,7 +176,7 @@ function CalculatorContent() {
     const nextParams = new URLSearchParams(params.toString());
     nextParams.set("type", "rent");
     nextParams.set("rezultat", "1");
-    router.push(`/calculator?${nextParams.toString()}`);
+    router.push(`${pathname}?${nextParams.toString()}`);
   };
 
   const handleEdit = () => {
@@ -182,7 +184,7 @@ function CalculatorContent() {
     editParams.delete("rezultat");
     editParams.delete("_new");
     const query = editParams.toString();
-    router.push(query ? `/calculator?${query}` : "/calculator");
+    router.push(query ? `${pathname}?${query}` : pathname);
   };
 
   useEffect(() => {
@@ -316,7 +318,7 @@ function CalculatorContent() {
   return (
     <PropertyForm
       variant="rentYieldCalculator"
-      onBack={() => router.push("/")}
+      onBack={() => router.push(localizedPublicPath("/", lang))}
       initialValues={prefill}
       onSubmit={handleSubmit}
     />

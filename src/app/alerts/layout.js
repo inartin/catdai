@@ -1,4 +1,5 @@
 import { cookies, headers } from "next/headers";
+import { localizedPublicPath, publicPageAlternates } from "@/lib/language";
 import ro from "@/locales/ro.json";
 import ru from "@/locales/ru.json";
 
@@ -13,13 +14,10 @@ export async function generateMetadata() {
 
   return {
     title: `${title} | Catdai`,
+    description: translations[canonicalLang]["alerts.metaDescription"],
     alternates: {
-      canonical: `/${canonicalLang}/alerts`,
-      languages: {
-        ro: "/ro/alerts",
-        ru: "/ru/alerts",
-        "x-default": "/ro/alerts",
-      },
+      canonical: localizedPublicPath("/alerts", canonicalLang),
+      languages: publicPageAlternates("/alerts"),
     },
   };
 }

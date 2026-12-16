@@ -9,7 +9,8 @@ import * as jsxRuntime from 'react/jsx-runtime';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as language from '../src/lib/language.js';
 import { cadastruValueLabel } from '../src/lib/cadastru-value-labels.js';
-import { getCadastruCheckoutProperty, sealCadastruCheckoutAddress } from '../src/lib/cadastru-checkout.js';
+import { getCadastruCheckoutProperty, sealCadastruCheckoutProperty } from '../src/lib/cadastru-checkout.js';
+import { cadastruMapLocation } from '../src/lib/cadastru-map.js';
 import { cadastruDisplayAddress, cadastruPropertyDetails, cadastruReportBlockedByRegistry, hasDuplicateFootprintArea, isCadastruNonResidential } from "../src/lib/cadastru-property-details.js";
 import { featureResultPath, allowsGuestCheckout } from '../src/lib/guest-checkout.mjs';
 import { maibProductTitle, purchaseMessages } from '../src/lib/maib/purchase.mjs';
@@ -67,8 +68,8 @@ const mocks={react:React,'react/jsx-runtime':jsxRuntime,
   '@/lib/cadastru-supported-cities': {
     resolveCadastruSupportedCity: (city) => city === "Stăuceni" ? city : null,
   },
-  '@/lib/cadastru-map': { cadastruMapLocation: () => null, redactCadastruMapData: (value) => value },
-  '@/lib/cadastru-checkout': { sealCadastruCheckoutAddress },
+  '@/lib/cadastru-map': { cadastruMapLocation, redactCadastruMapData: (value) => value },
+  '@/lib/cadastru-checkout': { sealCadastruCheckoutProperty },
   '@/lib/maib/purchase.mjs':{maibProductTitle,MAIB_FEATURE_LABELS:{cadastru_lookup:'pricing.featureCadastru'}},
   '@/lib/maib/result.mjs':resultHelpers,'@/lib/payment-urls.mjs':{paymentAppLink},
   ...Object.fromEntries(Object.entries(copy).map(([lang,values])=>[`@/locales/${lang}.json`,{default:values}]))};
@@ -127,7 +128,9 @@ try {
   assert.match(numberPreview.apartment.area_m2, /^\|+$/);
   const numberedReturn = `${destination.split('#')[0]}&checkout_property=${numberPreview.checkout_property}`;
   const numberedCheckout = { product_key, return_to: numberedReturn };
-  const expected = { cadastralNumber: property.cadastral_number, address: apartmentAddress, searchedAddress: null };
+  const benefits = { constructionCount: 0, rows: [['apartment'], ['apartmentBuilding', 'utilities'], ['legal'], ['pdf']] };
+  assert.deepEqual(numberPreview.checkout_benefits, benefits);
+  const expected = { cadastralNumber: property.cadastral_number, address: apartmentAddress, searchedAddress: null, benefits };
   assert.deepEqual(getCadastruCheckoutProperty(numberedCheckout), expected);
   assert.equal(getCadastruCheckoutProperty({ ...numberedCheckout, checkout_source: 'pricing' }), null);
   assert.equal(getCadastruCheckoutProperty({ ...numberedCheckout, return_to: numberedReturn.replace('0100106', '0100107') }).address, null);
@@ -135,15 +138,41 @@ try {
   assert.deepEqual(getCadastruCheckoutProperty(Object.fromEntries(retry.searchParams)), expected);
   const badToken = `${numberPreview.checkout_property[0] === 'A' ? 'B' : 'A'}${numberPreview.checkout_property.slice(1)}`;
   assert.equal(getCadastruCheckoutProperty({ product_key, return_to: numberedReturn.replace(numberPreview.checkout_property, badToken) }).address, null);
-  assert.equal(getCadastruCheckoutProperty({ product_key, return_to: destination }).cadastralNumber, property.cadastral_number);
+  assert.deepEqual(getCadastruCheckoutProperty({ product_key, return_to: destination }),
+    { cadastralNumber: property.cadastral_number, address: null, searchedAddress: null });
 
   const searchedAddress = { city: 'Chișinău', road_type: 'strada', street: 'Test', house_number: '1', apartment_number: '4/A' };
   const official = { ...property, apartment: { ...property.apartment, address: 'mun. Chișinău, str. Test 1, ap. 4/A' } };
   const addressPreview = buildCadastruPreviewPayload(official, 'no_credit', { maskCadastralNumber: true, checkoutAddress: searchedAddress });
   const addressReturn = `/en/cadastru/rezultat?${new URLSearchParams({ source: 'address', ...searchedAddress })}`;
   assert.deepEqual(getCadastruCheckoutProperty({ product_key, return_to: `${addressReturn}&checkout_property=${addressPreview.checkout_property}` }),
-    { cadastralNumber: null, address: official.apartment.address, searchedAddress: null });
+    { cadastralNumber: null, address: official.apartment.address, searchedAddress: null, benefits });
   assert.deepEqual(getCadastruCheckoutProperty({ product_key, return_to: addressReturn }).searchedAddress, searchedAddress);
+
+  const parcel = { cadastral_number: '0100106.131', lands: [{ area: '0.12 ha', estimated_value_lei: '12000' }],
+    map_location: { latitude: 47, longitude: 28 } };
+  const parcelQuery = `/ro/cadastru/rezultat?cadastral_number=${parcel.cadastral_number}`;
+  const readBenefits = (result, nearby = '') => {
+    const preview = buildCadastruPreviewPayload(result, 'no_credit', { numberLookup: true, checkoutNumber: parcel.cadastral_number });
+    return getCadastruCheckoutProperty({ product_key, return_to: `${parcelQuery}&checkout_property=${preview.checkout_property}&checkout_nearby=${nearby}` }).benefits;
+  };
+  assert.deepEqual(readBenefits(parcel), { constructionCount: 0, rows: [['land', 'value'], ['mapPdf']] });
+  for (const [fields, category] of [
+    [{ real_rights: 'Servitute' }, 'rights'],
+    [{ restrictions: 'Interdicție de înstrăinare' }, 'restrictions'],
+    [{ real_rights: 'Servitute', restrictions: 'Interdicție de înstrăinare' }, 'rightsRestrictions'],
+  ]) {
+    assert.deepEqual(readBenefits({ ...parcel, lands: [{ ...parcel.lands[0], ...fields }] }).rows,
+      [['land', 'value'], [category], ['mapPdf']]);
+  }
+  const complexParcel = { ...parcel, buildings: [
+    { cadastral_number: '0100106.131.01', water: 'Da' }, { cadastral_number: '0100106131.01' },
+    { cadastral_number: '0100106.131.02', transactions_count: 0 }, { cadastral_number: '0100106.131.03' }, {},
+  ] };
+  assert.deepEqual(readBenefits(complexParcel, 'places_transport'), { constructionCount: 3,
+    rows: [['land', 'value'], ['constructions', 'utilities'], ['legal'], ['places_transport'], ['mapPdf']] });
+  assert.deepEqual(readBenefits({ ...parcel, map_location: null, lands: [{ area: '—' }] }, 'unknown'),
+    { constructionCount: 0, rows: [['pdf']] });
 } finally {
   if (originalCheckoutSecret === undefined) delete process.env.CADASTRU_EXTERNAL_API_SECRET;
   else process.env.CADASTRU_EXTERNAL_API_SECRET = originalCheckoutSecret;

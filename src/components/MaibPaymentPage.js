@@ -36,10 +36,10 @@ function formatSearchedAddress(address, t) {
   return [address.city, street, apartment].filter(Boolean).join(', ');
 }
 
-export default function MaibPaymentPage({ result = false, sandbox = false, cadastruProperty = null }) {
+export default function MaibPaymentPage({ result = false, sandbox = false, cadastruProperty = null, checkoutQuery = null }) {
   const { session, user, loading, isGuest, continueAsGuest, activeProvider } = useAuth();
   const { t, lang, setLang } = useTranslation();
-  const [params, setParams] = useState(null);
+  const [params, setParams] = useState(checkoutQuery ? new URLSearchParams(checkoutQuery) : null);
   const [order, setOrder] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -57,7 +57,9 @@ export default function MaibPaymentPage({ result = false, sandbox = false, cadas
   const pricingCheckout = params?.get('checkout_source') === 'pricing';
   const guestAllowed = allowsGuestCheckout({ checkout_source: params?.get('checkout_source'), return_to: params?.get('return_to') });
   const checkoutSession = session && (!isGuest || guestAllowed);
-  useEffect(() => { setParams(new URLSearchParams(window.location.search)); }, []);
+  useEffect(() => {
+    if (!checkoutQuery) setParams(new URLSearchParams(window.location.search));
+  }, [checkoutQuery]);
   useEffect(() => {
     const requested = params?.get('lang');
     if (['ro','ru','en'].includes(requested) && requested !== lang) setLang(requested);
@@ -216,8 +218,8 @@ export default function MaibPaymentPage({ result = false, sandbox = false, cadas
           <span className="text-lg font-semibold tracking-tight">Cât Dai?</span>
         </Link>
       </div>
-    </header> : <Navbar showControls={false} homeHref={paymentAppLink('/')} />}
-    <main className={`mx-auto w-full max-w-3xl flex-1 px-6 ${result ? 'py-10' : 'pb-10 pt-4 sm:pt-10'}`}>
+    </header> : <Navbar showControls={false} homeHref={paymentAppLink('/')} compact={Boolean(property)} />}
+    <main className={`mx-auto w-full max-w-3xl flex-1 ${property ? 'px-3 pb-10 pt-2 sm:px-6 sm:pt-10' : result ? 'px-6 py-10' : 'px-6 pb-10 pt-4 sm:pt-10'}`}>
       {result ? loading || !params ? <p role="status">{t('payment.statusCheckingTitle')}</p> : !session ? <section className="rounded-2xl border border-gray-200 bg-white p-6">
         <h1 className="mb-5 text-xl font-semibold">{t('payment.statusLoginRequired')}</h1><AuthOptions />
       </section> : <MaibPaymentResultCard order={order} checking={checking} error={error} lang={lang} t={t} onRefresh={() => setRefresh(value => value + 1)} sandbox={sandbox} /> : <>
@@ -230,28 +232,31 @@ export default function MaibPaymentPage({ result = false, sandbox = false, cadas
           <h1 className="col-start-2 row-start-1 text-center text-xl font-bold leading-tight sm:text-left sm:text-3xl sm:leading-9">{t('payment.checkoutTitle')}</h1>
         </div>
       </div>
-      <section className={`mt-4 bg-white p-6 shadow-sm sm:mt-6 ${isContextualCheckout ? 'rounded-2xl border-2 border-emerald-200' : 'rounded-xl border border-gray-200'}`}>
+      <section className={`bg-white shadow-sm sm:mt-6 ${property ? 'mt-1 p-3 sm:p-6' : 'mt-4 p-6'} ${isContextualCheckout ? 'rounded-2xl border-2 border-emerald-200' : 'rounded-xl border border-gray-200'}`}>
         {product && <>
-          <div className={`flex justify-between gap-4 ${property ? 'mb-3' : 'mb-4'}`}>
+          <div className={`flex justify-between ${property ? 'mb-2 gap-2 sm:mb-3 sm:gap-4' : 'mb-4 gap-4'}`}>
             <div className="min-w-0">
-              <h2 className="text-xl font-bold">{isContextualCheckout ? t(featureContent.checkoutTitle) : order?.product_title || maibProductTitle(product.key, lang, product.quantity, result ? undefined : params?.get('checkout_source'))}</h2>
-              <p className="mt-2 text-sm text-gray-600">
-                {isContextualCheckout ? t(`payment.checkoutUnlocks.${usePlural}`, { count: useCount }) : hasUseCountTitle ? t('maib.extraBadge') : t(`maib.checkoutUses.${usePlural}`, { count: useCount })}
+              <h2 className={`font-bold ${property ? 'text-base leading-tight sm:text-xl' : 'text-xl'}`}>{isContextualCheckout ? t(featureContent.checkoutTitle) : order?.product_title || maibProductTitle(product.key, lang, product.quantity, result ? undefined : params?.get('checkout_source'))}</h2>
+              <p className={`text-gray-600 ${property ? 'mt-1 text-xs sm:mt-2 sm:text-sm' : 'mt-2 text-sm'}`}>
+                {property || hasUseCountTitle ? t('maib.extraBadge') : isContextualCheckout ? t(`payment.checkoutUnlocks.${usePlural}`, { count: useCount }) : t(`maib.checkoutUses.${usePlural}`, { count: useCount })}
               </p>
             </div>
             <strong className={`shrink-0 text-xl ${isContextualCheckout ? 'text-emerald-800' : ''}`}>{amount}</strong>
           </div>
-          {property && <dl className="mb-3 space-y-2 rounded-lg bg-gray-50 px-3 py-2 text-sm">
+          {property && <dl className="mb-2 space-y-1 rounded-lg bg-gray-50 px-2 py-1.5 text-sm sm:mb-3 sm:space-y-2 sm:px-3 sm:py-2">
             {property.cadastralNumber && <div className="flex items-baseline gap-x-2">
               <dt className="text-gray-600">{t('form.cadastralNumber')}</dt>
               <dd className="break-words font-semibold tabular-nums">{property.cadastralNumber}</dd>
             </div>}
             {propertyAddress && <div>
-              <dt className="text-gray-600">{t('form.cadastralAddress')}</dt>
+              <dt className="text-gray-600 max-sm:sr-only">{t('form.cadastralAddress')}</dt>
               <dd className="break-words font-semibold">{propertyAddress}</dd>
             </div>}
           </dl>}
-          {isContextualCheckout && <>
+          {property ? property.benefits && <div className="mb-3 border-t border-emerald-100 pt-2 sm:mb-6 sm:pt-4">
+            <p className="mb-2 text-xs font-semibold leading-4 text-gray-950 sm:mb-3 sm:text-sm sm:leading-5">{t('cadastru.checkout.availableData')}</p>
+            <FeaturePurchaseBenefits cadastruBenefits={property.benefits} compact />
+          </div> : isContextualCheckout && <>
             <p className="border-t border-emerald-100 pt-4 text-sm font-semibold text-gray-950">{t('payment.featureIncludes')}</p>
             <div className="mb-6 mt-3">
               <FeaturePurchaseBenefits productKey={product.key} />
@@ -268,15 +273,19 @@ export default function MaibPaymentPage({ result = false, sandbox = false, cadas
             <label htmlFor="receipt-email" className="block text-sm font-semibold">{t('maib.receiptEmail')}</label>
             <input ref={emailField} id="receipt-email" type="email" autoComplete="email" placeholder={t('maib.receiptEmailPlaceholder')} required maxLength={254} value={email}
               aria-invalid={invalidField === 'email'} onChange={event => { setEmailInput(event.target.value); if (invalidField === 'email') setInvalidField(null); }}
-              disabled={busy} className="mt-2 mb-5 w-full rounded-lg border border-gray-300 px-3 py-3 aria-invalid:border-red-400 aria-invalid:outline-2 aria-invalid:outline-red-400" />
-            <label className="mb-4 flex items-start gap-3 text-sm">
+              disabled={busy} className={`w-full rounded-lg border border-gray-300 px-3 aria-invalid:border-red-400 aria-invalid:outline-2 aria-invalid:outline-red-400 ${property ? 'mb-3 mt-1 min-h-11 py-2 sm:mb-5 sm:mt-2 sm:py-3' : 'mb-5 mt-2 py-3'}`} />
+            <label className={`flex items-start gap-3 text-sm ${property ? 'mb-3 sm:mb-4' : 'mb-4'}`}>
               <input ref={termsField} type="checkbox" required checked={accepted} aria-invalid={invalidField === 'terms'}
                 onChange={event => { setAccepted(event.target.checked); if (invalidField === 'terms') setInvalidField(null); }}
                 disabled={busy} className="mt-1 h-4 w-4 shrink-0 accent-emerald-700 aria-invalid:outline-2 aria-invalid:outline-offset-2 aria-invalid:outline-red-400" />
               <span>{t('maib.acceptTerms')} <Link href={paymentAppLink('/terms')} target="_blank" rel="noopener noreferrer" className="underline">{t('footer.terms')}</Link></span>
             </label>
             <button type="submit" disabled={busy || loading || activeProvider === 'guest'} className={`w-full cursor-pointer rounded-lg px-5 py-3 font-semibold text-white disabled:cursor-wait disabled:opacity-50 ${isContextualCheckout ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-primary'}`}>{busy ? t('payment.checkoutLoading') : t('maib.pay', { amount })}</button>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+            <div className={`flex flex-wrap items-center justify-center gap-x-3 gap-y-2 ${property ? 'mt-2 sm:mt-4' : 'mt-4'}`}>
+              {property && <p className="flex w-full items-center justify-center gap-2 text-xs text-gray-500">
+                <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m13 3-9 11h7l-1 7 10-12h-7l1-6z" /></svg>
+                {t('cadastru.checkout.immediateAccess')}
+              </p>}
               <p className="flex items-center gap-2 text-xs text-gray-500"><svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></svg>{t('payment.secureLabel')}</p>
               <PaymentLogos provider="maib" checkout />
             </div>
@@ -284,7 +293,7 @@ export default function MaibPaymentPage({ result = false, sandbox = false, cadas
         </> : <p>{t('maib.invalidProduct')}</p>}
         {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
       </section>
-      <CheckoutPackagesCard showSavings />
+      <CheckoutPackagesCard showSavings={!property} />
       </>}
     </main>
     {!result && <Footer checkout />}

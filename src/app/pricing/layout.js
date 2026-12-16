@@ -1,12 +1,13 @@
-import { cookies } from "next/headers";
+import { getRequestLanguage, getUrlLanguage } from "@/lib/request-language";
+import { localizedPublicPath, publicPageAlternates } from "@/lib/language";
 import ro from "@/locales/ro.json";
 import ru from "@/locales/ru.json";
 
 const translations = { ro, ru };
 
 export async function generateMetadata() {
-  const cookieLang = (await cookies()).get("catdai-lang")?.value;
-  const lang = translations[cookieLang] ? cookieLang : "ro";
+  const [requestLang, urlLang] = await Promise.all([getRequestLanguage(), getUrlLanguage()]);
+  const lang = requestLang === "ru" ? "ru" : "ro";
   const title = translations[lang]?.["pricing.pageTitle"] || ro["pricing.pageTitle"];
   const description =
     translations[lang]?.["pricing.metaDescription"] || ro["pricing.metaDescription"];
@@ -15,7 +16,8 @@ export async function generateMetadata() {
     title: `${title} | Catdai`,
     description,
     alternates: {
-      canonical: "/pricing",
+      canonical: localizedPublicPath("/pricing", urlLang),
+      languages: publicPageAlternates("/pricing"),
     },
   };
 }

@@ -24,11 +24,12 @@ const { transform, loadBindings } = require("next/dist/build/swc");
 await loadBindings();
 const jsx = (type, props) => ({ type, props });
 const noop = () => null;
-const FeaturePricingAction = () => null;
+const CadastruPurchaseDrawer = () => null;
 const locales = Object.fromEntries(await Promise.all(["ro", "ru"].map(async (lang) =>
   [lang, JSON.parse(await fs.readFile(`src/locales/${lang}.json`, "utf8"))])));
 let lang = "ro";
-const t = (key) => locales[lang][key] || key;
+const t = (key, vars = {}) => Object.entries(vars).reduce((text, [name, value]) =>
+  text.replaceAll(`{${name}}`, String(value)), locales[lang][key] || key);
 const translation = { useTranslation: () => ({ lang, t }) };
 
 async function loadJsx(file, mocks, globals = {}) {
@@ -85,6 +86,7 @@ const parcelPreview = {
   ...multiPropertyPreview,
   cadastral_number: parcelNumber,
   checkout_property: "sealed-property-address",
+  checkout_benefits: { constructionCount: 0, rows: [["land", "value"], ["pdf"]] },
   matched_address: address,
   lands: [{ cadastral_number: "|||||||||||", area_m2: "||||", estimated_value_lei: "||||||" }],
   buildings: [],
@@ -92,11 +94,12 @@ const parcelPreview = {
   locked_sections: { cadastru_details: true },
 };
 
-async function checkPageAction(isAuthenticated, { numberPreview, fullAccess = false, shareSlug, pdfAllowed = false } = {}) {
+async function checkPageAction(isAuthenticated, { numberPreview, fullAccess = false, shareSlug, pdfAllowed = false, secondary = false } = {}) {
   let checkoutUrl = "";
   let pdfChecks = 0;
   let pdfExports = 0;
   const slots = [];
+  const frames = [];
   let cursor = 0;
   let effects = [];
   const useState = (initial) => {
@@ -144,16 +147,23 @@ async function checkPageAction(isAuthenticated, { numberPreview, fullAccess = fa
     "@/lib/cadastru-municipal-reports": { municipalReportsAvailableForCadastru: () => false,
       validMunicipalReportsResult: () => false },
     "@/components/CadastralDataCard": { default: CadastralDataCard },
-    "@/components/FeaturePricingAction": { default: FeaturePricingAction },
+    "@/components/CadastruPurchaseDrawer": { default: CadastruPurchaseDrawer },
   }, {
     window: { location: { href: `https://catdai.md/${lang}/cadastru/rezultat?${lookupParams}`, assign: (url) => { checkoutUrl = url; } } },
-    AbortController, requestAnimationFrame: noop, navigator: { userAgent: "" }, localStorage: { removeItem: noop },
+    AbortController, requestAnimationFrame: callback => { if (secondary) frames.push(callback); },
+    navigator: { userAgent: "" }, localStorage: { removeItem: noop },
     sessionStorage: { getItem: (key) => storage.get(key) ?? null },
     fetch: async (url, options) => {
       if (numberPreview) {
         if (url === "/api/cadastral") {
           assert.equal(JSON.parse(options.body).cadastral_number, parcelNumber);
           return { ok: true, json: async () => numberPreview };
+        }
+        if (secondary && url === "/api/cadastru/nearby") {
+          return { ok: true, json: async () => ({ nearby: { categories: { schools: { places: [{ walking_distance_m: 300, walking_duration_min: 4 }] } } } }) };
+        }
+        if (secondary && url === "/api/cadastru/public-transport") {
+          return { ok: true, json: async () => ({ public_transport: { route_groups: [{ routes: [{ ref: "12" }] }] } }) };
         }
         return { ok: false, json: async () => ({}) };
       }
@@ -194,7 +204,7 @@ async function checkPageAction(isAuthenticated, { numberPreview, fullAccess = fa
   const tree = render();
   const [card] = findNodes(tree, (node) => node.type === CadastralDataCard);
   assert(card, "result renders its cadastral card");
-  const [dock] = findNodes(tree, (node) => node.type === FeaturePricingAction && node.props.mobileDock);
+  const [dock] = findNodes(tree, (node) => node.type === CadastruPurchaseDrawer);
   const [pdfAction] = findNodes(tree, (node) => node.props?.identity);
   assert.equal(Boolean(pdfAction), pdfAllowed, "only paid results show the PDF action");
   assert.equal(pdfChecks, fullAccess ? 1 : 0, "locked previews skip the PDF access check");
@@ -225,7 +235,7 @@ async function checkPageAction(isAuthenticated, { numberPreview, fullAccess = fa
     return;
   }
 
-  const assertCheckout = () => {
+  const assertCheckout = (nearby = null) => {
     const checkout = new URL(checkoutUrl);
     assert.equal(checkout.pathname, "/payment/checkout");
     assert.equal(checkout.searchParams.get("product_key"), purchase.product_key);
@@ -235,6 +245,7 @@ async function checkPageAction(isAuthenticated, { numberPreview, fullAccess = fa
       assert.equal(returnTo.pathname, `/${lang}/cadastru/rezultat`);
       for (const [key, value] of lookupParams) assert.equal(returnTo.searchParams.get(key), value);
       assert.equal(returnTo.searchParams.get("checkout_property"), numberPreview.checkout_property);
+      assert.equal(returnTo.searchParams.get("checkout_nearby"), nearby);
     }
   };
 
@@ -250,6 +261,10 @@ async function checkPageAction(isAuthenticated, { numberPreview, fullAccess = fa
       return;
     }
     assert(dock, "verified number preview offers checkout on mobile");
+    assert.equal(dock.props.price, lang === "ro" ? "49 lei" : "49 MDL");
+    assert.equal(dock.props.benefits, numberPreview.checkout_benefits);
+    dock.props.onCheckout();
+    assertCheckout();
     assert(areaField && valueField, "masked property values are interactive");
     areaField.props.onClick();
     assertCheckout();
@@ -260,13 +275,22 @@ async function checkPageAction(isAuthenticated, { numberPreview, fullAccess = fa
     assertCheckout();
     checkoutUrl = "";
     const [desktopUnlock] = findNodes(cardContent, (node) => node.type === "button");
+    assert.equal(card.props.desktopRevealHeading, t("cadastru.purchaseUnlockHeading"));
     desktopUnlock.props.onClick();
     assertCheckout();
+    if (secondary) {
+      effects.forEach(effect => effect());
+      for (let frame = 0; frame < 2; frame++) await Promise.all(frames.splice(0).map(callback => callback()));
+      const [loadedDock] = findNodes(render(), node => node.type === CadastruPurchaseDrawer);
+      assert.equal(loadedDock.props.nearby, "places_transport");
+      loadedDock.props.onCheckout();
+      assertCheckout("places_transport");
+    }
     return;
   }
 
-  assert.equal(dock.props.offer.product_key, purchase.product_key);
-  card.props.onLockedClick();
+  assert(dock);
+  dock.props.onCheckout();
   assertCheckout();
 }
 
@@ -287,6 +311,7 @@ for (lang of ["ro", "ru"]) {
   }
 }
 lang = "ro";
+await checkPageAction(false, { numberPreview: parcelPreview, secondary: true });
 const shareSlug = "a".repeat(48);
 await checkPageAction(true, { fullAccess: true });
 await checkPageAction(true, { fullAccess: true, pdfAllowed: true });

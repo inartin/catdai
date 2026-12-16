@@ -4,10 +4,12 @@ export function MobileActionDockSpacer({ className = "" }) {
   return <div aria-hidden="true" className={`h-[calc(6rem+env(safe-area-inset-bottom))] lg:hidden ${className}`} />;
 }
 
-export default function MobileActionDock({ label, onKeyDown, children }) {
+export default function MobileActionDock({ label, onKeyDown, floating = false, children }) {
   return (
     <section aria-label={label} onKeyDown={onKeyDown}
-      className="fixed inset-x-0 bottom-0 z-40 rounded-t-2xl border border-primary bg-surface px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-4 shadow-(--theme-shadow-feature-drawer) ring-1 ring-primary/10 lg:hidden">
+      className={`fixed z-40 border bg-surface shadow-(--theme-shadow-feature-drawer) lg:hidden ${floating
+        ? "inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] mx-auto max-w-sm rounded-2xl border-emerald-700/55 px-3 pb-3 pt-5"
+        : "inset-x-0 bottom-0 rounded-t-2xl border-primary px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-4 ring-1 ring-primary/10"}`}>
       {children}
     </section>
   );

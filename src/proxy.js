@@ -54,8 +54,6 @@ async function verifyAdminSessionToken(token) {
 export async function proxy(request) {
   const { pathname } = request.nextUrl;
 
-  if (findCadastruExample(pathname)) return NextResponse.next();
-
   const numberSearch = pathname.match(/^\/(?:(ro|ru|en)\/)?(?:c|cadastru)\/([\d.]+)\/?$/);
   const cadastralNumber = numberSearch && validateCadastralNumber(numberSearch[2]);
   if (cadastralNumber?.valid) {
@@ -79,6 +77,7 @@ export async function proxy(request) {
     requestHeaders.set("x-catdai-lang", langMatch[1]);
 
     if (
+      findCadastruExample(pathname) ||
       /^\/ro\/preturi-apartamente\/chisinau\/botanica\/?$/.test(pathname) ||
       /^\/ru\/ceny-kvartir\/kishinev\/botanika\/?$/.test(pathname) ||
       /^\/ro\/preturi-apartamente\/chisinau\/botanica-constructii-noi\/?$/.test(pathname) ||

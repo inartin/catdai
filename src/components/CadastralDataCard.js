@@ -15,7 +15,9 @@ export default function CadastralDataCard({
   hideCompactRevealButton = false,
   revealButtonLabel,
   desktopRevealButtonLabel,
+  desktopRevealHeading,
   desktopRevealDescription,
+  desktopRevealNote,
   onRegistryRetry,
   registryRetrying = false,
   footer,
@@ -240,18 +242,20 @@ export default function CadastralDataCard({
         )}
 
         {showLockedRevealButton && desktopRevealButtonLabel ? (
-          <div className="hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-6 lg:block">
+          <div className="hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-center lg:block">
+            {desktopRevealHeading && <h2 className="mb-3 text-lg font-semibold text-gray-950">{desktopRevealHeading}</h2>}
             {desktopRevealDescription ? (
-              <p className="mx-auto mb-4 max-w-3xl text-center text-base leading-relaxed text-gray-700">{desktopRevealDescription}</p>
+              <p className="mx-auto mb-3 max-w-3xl text-sm leading-relaxed text-slate-600">{desktopRevealDescription}</p>
             ) : null}
             <button
               type="button"
               onClick={onLockedClick}
-              className="inline-flex min-h-14 w-full cursor-pointer items-center justify-center gap-3 rounded-xl bg-emerald-700 px-6 py-4 text-lg font-semibold text-white shadow-sm transition-colors hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+              className="inline-flex min-h-[3.125rem] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-700 px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
             >
               <LockIcon size={20} strokeWidth={2.2} />
               {desktopRevealButtonLabel}
             </button>
+            {desktopRevealNote && <p className="mt-3 text-xs text-slate-600">{desktopRevealNote}</p>}
           </div>
         ) : null}
         {registryRetryAvailable ? (

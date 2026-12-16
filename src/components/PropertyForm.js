@@ -4,6 +4,7 @@ import { useState, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "@/context/LanguageContext";
+import { localizedPublicPath } from "@/lib/language";
 import { useAuth } from "@/context/AuthContext";
 import BackButton from "@/components/BackButton";
 import AuthRequiredModal from "@/components/AuthRequiredModal";
@@ -1081,7 +1082,7 @@ export default function PropertyForm({ onBack, initialValues, onSubmit, onValidS
         <p className="mt-4 text-center text-sm text-gray-500">
           {t("form.linkAnalyzerPrompt")}{" "}
           <Link
-            href="/verifica-anunt?from=estimeaza"
+            href={`${localizedPublicPath("/verifica-anunt", lang)}?from=estimeaza`}
             className="font-semibold text-primary transition-colors hover:text-primary-dark"
           >
             {t("form.linkAnalyzerCta")}

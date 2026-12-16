@@ -16,7 +16,7 @@ const noop = () => null;
 const jsx = (type, props) => ({ type, props });
 const locales = Object.fromEntries(await Promise.all(['ro', 'ru', 'en'].map(async lang =>
   [lang, JSON.parse(await fs.readFile(`src/locales/${lang}.json`, 'utf8'))])));
-let lang = 'ro', checkoutParams = null, stateIndex = 0;
+let lang = 'ro', checkoutParams = null, stateIndex = 0, authLoading = false;
 const t = (key, vars = {}) => Object.entries(vars).reduce((value, [name, replacement]) =>
   value.replaceAll(`{${name}}`, String(replacement)), locales[lang][key] ?? key);
 const mocks = {
@@ -26,7 +26,7 @@ const mocks = {
   },
   'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
   'next/link': { default: 'Link' },
-  '@/context/AuthContext': { useAuth: () => ({ user: { id: 'buyer' }, session: { access_token: 'test' }, loading: false, isGuest: false }) },
+  '@/context/AuthContext': { useAuth: () => authLoading ? { loading: true } : { user: { id: 'buyer' }, session: { access_token: 'test' }, loading: false, isGuest: false } },
   '@/context/LanguageContext': { useTranslation: () => ({ t, lang, setLang: noop }) },
   '@/components/usePaymentProvider': { default: () => 'maib' },
   '@/lib/maib/products.mjs': products,
@@ -70,6 +70,8 @@ function text(node) {
 const PricingPackages = await loadComponent('src/components/PricingPackages.js');
 const CheckoutPackagesCard = await loadComponent('src/components/CheckoutPackagesCard.js');
 mocks['@/components/CheckoutPackagesCard'] = { default: CheckoutPackagesCard };
+const FeaturePurchaseBenefits = await loadComponent('src/components/FeaturePurchaseBenefits.js');
+mocks['@/components/FeaturePurchaseBenefits'] = { default: FeaturePurchaseBenefits };
 const Checkout = await loadComponent('src/components/MaibPaymentPage.js');
 const offers = [
   { key: 'cadastru_lookup_single', total: 49, unitPrice: 49, discount: null, titles: { ro: '1 utilizare', ru: '1 использование', en: '1 use' } },
@@ -122,6 +124,36 @@ for (lang of ['ro', 'ru', 'en']) {
     stateIndex = 0;
     checkSavingsCard(Checkout({}));
   }
+  checkoutParams = null;
+  stateIndex = 0;
+  authLoading = true;
+  const checkoutQuery = new URLSearchParams({ product_key: 'cadastru_lookup_single', return_to: '/cadastru/rezultat?cadastral_number=0100106.131' }).toString();
+  const property = { cadastralNumber: '0100106.131', benefits: { constructionCount: 0, rows: [
+    ['apartment', 'value'], ['apartmentBuilding', 'utilities'], ['rightsRestrictions'], ['places_transport'], ['mapPdf'],
+  ] } };
+  const summary = Checkout({ cadastruProperty: property, checkoutQuery });
+  const summaryText = text(summary);
+  assert(summaryText.includes(t('cadastru.checkout.availableData')));
+  assert(summaryText.includes(t('cadastru.checkout.immediateAccess')));
+  assert(summaryText.includes(t('maib.extraBadge')));
+  assert(!summaryText.includes(t('payment.checkoutUnlocks.one', { count: 1 })));
+  assert(!summaryText.includes(t('cadastru.purchaseAvailabilityNote')));
+  assert(nodes(summary).some(node => node.type === 'button' && text(node) === t('maib.pay', { amount: '49 MDL' })), 'Pay renders before guest auth');
+  const benefitProps = nodes(summary).find(node => node.type === FeaturePurchaseBenefits).props;
+  const benefitRows = nodes(FeaturePurchaseBenefits(benefitProps)).filter(node => node.type === 'li');
+  assert.equal(benefitRows.length, 5);
+  if (lang === 'ro') {
+    assert(summaryText.includes('Ce primești după plată'));
+    assert.deepEqual(benefitRows.map(row => text(row.props.children.at(-1))), [
+      'Datele apartamentului și valoarea cadastrală',
+      'Informații despre bloc și utilități',
+      'Drepturi și restricții înregistrate',
+      'Transport public și puncte de interes din apropiere',
+      'Hartă interactivă și raport PDF',
+    ]);
+  }
+  assert.equal(nodes(summary).find(node => node.type === CheckoutPackagesCard).props.showSavings, false);
+  authLoading = false;
   stateIndex = 0;
   assert(!nodes(Checkout({ result: true })).some(node => node.type === CheckoutPackagesCard));
   assert(!nodes(CheckoutPackagesCard({})).some(node => node.type === 'p'));

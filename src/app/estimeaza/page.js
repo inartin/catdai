@@ -6,6 +6,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PropertyForm from "@/components/PropertyForm";
 import { useTranslation } from "@/context/LanguageContext";
+import { localizedPublicPath } from "@/lib/language";
 import { trackAdSourceEvent } from "@/lib/tracking";
 
 function EstimeazaAnalytics() {
@@ -26,6 +27,7 @@ function EstimeazaAnalytics() {
 function EstimeazaContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { lang } = useTranslation();
 
   const prefill = useMemo(() => {
     const estimateType = searchParams.get("type") || searchParams.get("mode");
@@ -76,7 +78,7 @@ function EstimeazaContent() {
 
   return (
     <PropertyForm
-      onBack={() => router.push("/")}
+      onBack={() => router.push(localizedPublicPath("/", lang))}
       initialValues={prefill}
       cadastruEvaluationToken={searchParams.get("cadastru_evaluation")}
       onValidSubmit={trackCompleteEstimateConversion}
@@ -88,7 +90,7 @@ export default function EstimeazaPage() {
   const { t } = useTranslation();
 
   useEffect(() => {
-    document.title = `${t("estimeaza.pageTitle")} | Catdai`;
+    document.title = `${t("estimeaza.metaTitle")} | Catdai`;
   }, [t]);
 
   return (

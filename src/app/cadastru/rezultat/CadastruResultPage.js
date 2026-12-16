@@ -20,6 +20,7 @@ import CadastruShareButton from "@/components/CadastruShareButton";
 import CadastruResultMapCard from "@/components/CadastruResultMapCard";
 import CadastruParcelMap from "@/components/CadastruParcelMap";
 import CadastruMapPreview from "@/components/CadastruMapPreview";
+import CadastruPurchaseDrawer from "@/components/CadastruPurchaseDrawer";
 import CadastruLoadingPage from "@/components/CadastruLoadingPage";
 import CadastruRouteLoading from "./loading";
 import AuthRequiredModal from "@/components/AuthRequiredModal";
@@ -380,25 +381,12 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
   const canUnlock = isLockedPreview && Boolean(purchaseOffer);
   const singlePurchaseProduct = purchaseOffer?.product_key?.endsWith("_single") ? maibProduct(purchaseOffer.product_key) : null;
   const checkoutProductKey = paymentProvider === "maib" && singlePurchaseProduct ? singlePurchaseProduct.key : "extra_pack";
+  const isCadastruReportPurchase = checkoutProductKey === "cadastru_lookup_single";
   const unlockPriceMdl = paymentProvider === "maib"
     ? (singlePurchaseProduct || maibProduct("extra_pack")).amount_mdl
     : Number(process.env.NEXT_PUBLIC_PRICE_EXTRA_PACK_MDL_COST || 499);
-  const unlockPriceLabel = `${new Intl.NumberFormat(lang === "en" ? "en-GB" : lang === "ru" ? "ru-RU" : "ro-MD").format(unlockPriceMdl)} MDL`;
-  const startCheckout = () => {
-    if (paymentProvider === 'maib') trackPaymentAnalytics('checkout_button_clicked', checkoutProductKey,
-      { buyer_type: session?.user && !session.user.is_anonymous ? 'account' : 'guest', language: lang });
-    const current = new URL(window.location.href);
-    const path = getCadastruFavoritePath({ lang, cadastralNumber, cadastral: state.data,
-      addressRequest: pendingAddressRequest, savedAddress });
-    const destination = new URL(path || current.href, current.origin);
-    for (const key of ['lookup_id', 'source', 'skipcache']) {
-      if (!destination.searchParams.has(key) && current.searchParams.has(key)) destination.searchParams.set(key, current.searchParams.get(key));
-    }
-    if (checkoutProductKey === 'cadastru_lookup_single' && state.data?.checkout_property) {
-      destination.searchParams.set('checkout_property', state.data.checkout_property);
-    }
-    window.location.assign(featureCheckoutUrl(checkoutProductKey, lang, destination.href));
-  };
+  const unlockCurrency = isCadastruReportPurchase && lang === "ro" ? "lei" : "MDL";
+  const unlockPriceLabel = `${new Intl.NumberFormat(lang === "en" ? "en-GB" : lang === "ru" ? "ru-RU" : "ro-MD").format(unlockPriceMdl)} ${unlockCurrency}`;
   const valuationPrefill = buildValuationPrefill(state.data, source === "address" ? searchParams.get("district") : null);
   const evaluationToken = searchParams.get("cadastru_evaluation") || state.data?.cadastru_evaluation_token;
   const favoritePath = state.data && !shareSlug ? getCadastruFavoritePath({
@@ -446,6 +434,27 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
   const nearbyData = nearbyState.key === nearbyKey ? nearbyState.data : null;
   const transportData = transportState.key === nearbyKey ? transportState.data : null;
   const reportsData = reportsState.key === nearbyKey ? reportsState.data : null;
+  const hasNearbyPlaces = Object.values(nearbyData?.categories || {}).some(group => group.places?.length);
+  const hasTransport = transportData?.route_groups?.some(group => group.routes?.length) || transportData?.village_timetable?.routes?.length;
+  const checkoutNearby = [hasNearbyPlaces && 'places', hasTransport && 'transport'].filter(Boolean).join('_');
+  const startCheckout = () => {
+    if (paymentProvider === 'maib') trackPaymentAnalytics('checkout_button_clicked', checkoutProductKey,
+      { buyer_type: session?.user && !session.user.is_anonymous ? 'account' : 'guest', language: lang });
+    const current = new URL(window.location.href);
+    const path = getCadastruFavoritePath({ lang, cadastralNumber, cadastral: state.data,
+      addressRequest: pendingAddressRequest, savedAddress });
+    const destination = new URL(path || current.href, current.origin);
+    for (const key of ['lookup_id', 'source', 'skipcache']) {
+      if (!destination.searchParams.has(key) && current.searchParams.has(key)) destination.searchParams.set(key, current.searchParams.get(key));
+    }
+    destination.searchParams.delete('checkout_property');
+    destination.searchParams.delete('checkout_nearby');
+    if (isCadastruReportPurchase && state.data?.checkout_property) {
+      destination.searchParams.set('checkout_property', state.data.checkout_property);
+      if (checkoutNearby) destination.searchParams.set('checkout_nearby', checkoutNearby);
+    }
+    window.location.assign(featureCheckoutUrl(checkoutProductKey, lang, destination.href));
+  };
   // These address-keyed responses require an exact house location. City-wide routes do not.
   const addressLocated = Boolean(nearbyData || reportsData || transportData?.scope === "nearby");
   const addressUnverified = Boolean(state.fallbackAddress && !state.data && !addressLocated);
@@ -1259,7 +1268,13 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
                 hideCompactRevealButton={Boolean(canUnlock && purchaseOffer)}
                 revealButtonLabel={t("cadastru.payToUnlock")}
                 desktopRevealButtonLabel={t("cadastru.unlockCompleteCta", { price: unlockPriceLabel })}
-                desktopRevealDescription={t("cadastru.unlockCompleteDescription")}
+                desktopRevealHeading={isCadastruReportPurchase ? t("cadastru.purchaseUnlockHeading") : undefined}
+                desktopRevealDescription={t(isCadastruReportPurchase
+                  ? state.data.map_preview?.available ? "cadastru.purchaseAccessWithMap" : "cadastru.purchaseAccess"
+                  : "cadastru.unlockCompleteDescription")}
+                desktopRevealNote={isCadastruReportPurchase
+                  ? [t("cadastru.purchaseImmediateAccess"), t("maib.extraBadge"), t("cadastru.purchaseNoSignup")].join(" · ")
+                  : undefined}
                 onLockedClick={canUnlock ? startCheckout : undefined}
                 footer={managementAddress || managementNumber || managementShare ? (
                   <CadastruBuildingManagement
@@ -1358,7 +1373,8 @@ function CadastruResultContent({ sharedReportSlug = "", initialSharedReport = nu
       </main>
       <Footer />
       {canUnlock && purchaseOffer ? (
-        <div className="lg:hidden">
+        isCadastruReportPurchase ? <CadastruPurchaseDrawer price={unlockPriceLabel} onCheckout={startCheckout}
+          benefits={state.data.checkout_benefits} nearby={checkoutNearby} /> : <div className="lg:hidden">
           <FeaturePricingAction offer={purchaseOffer} mobileDock />
         </div>
       ) : null}

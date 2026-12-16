@@ -10,5 +10,8 @@ export default async function MaibCheckout({ searchParams }) {
   const input = await searchParams;
   const freeResult = freeFeatureCheckoutRedirect(input.product_key, input.return_to, input.lang);
   if (freeResult) return redirect(freeResult);
-  return <MaibPaymentPage sandbox={environment() === "sandbox"} cadastruProperty={getCadastruCheckoutProperty(input)} />;
+  const cadastruProperty = getCadastruCheckoutProperty(input);
+  const checkoutQuery = cadastruProperty && new URLSearchParams(Object.entries(input)
+    .filter(([key, value]) => ['product_key', 'quantity', 'lang', 'return_to', 'checkout_source'].includes(key) && typeof value === 'string')).toString();
+  return <MaibPaymentPage sandbox={environment() === "sandbox"} cadastruProperty={cadastruProperty} checkoutQuery={checkoutQuery} />;
 }

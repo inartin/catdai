@@ -16,6 +16,7 @@ import Pricing from "@/components/Pricing";
 import TelegramIcon from "@/components/icons/TelegramIcon";
 import { ArrowRight } from "@/components/icons/ArrowsIcons";
 import { useTranslation } from "@/context/LanguageContext";
+import { localizedPublicPath } from "@/lib/language";
 import { trackAdSourceEvent } from "@/lib/tracking";
 
 function ListingAlertsTeaser() {
@@ -255,13 +256,14 @@ function MarketScopeCards() {
 
 export default function HomeContent({ prices }) {
   const router = useRouter();
+  const { lang } = useTranslation();
 
   const handleCategorySelect = useCallback((category) => {
     if (category === "imobil") {
       trackAdSourceEvent("landing_estimate_cta");
-      router.push("/estimeaza");
+      router.push(localizedPublicPath("/estimeaza", lang));
     }
-  }, [router]);
+  }, [lang, router]);
 
   return (
     <div className="animate-fade-in">

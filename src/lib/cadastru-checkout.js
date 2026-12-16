@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { getSavedCadastruAddress } from './cadastru-favorites.js';
+import { cadastruCheckoutBenefits, withCadastruCheckoutNearby } from './cadastru-checkout-benefits.js';
 import { featureResultPath } from './guest-checkout.mjs';
 import { validateCadastralNumber } from './validation.js';
 
@@ -16,21 +17,23 @@ function propertyIdentity(number, address) {
     .map(value => String(value ?? '').trim().replace(/\s+/g, ' ')));
 }
 
-// Keep the real address out of the masked result and bind it to its checkout destination.
-export function sealCadastruCheckoutAddress(displayAddress, { cadastralNumber, searchedAddress }) {
-  if (typeof displayAddress !== 'string' || !displayAddress.trim() || displayAddress.length > 500) return null;
+// Carry the purchase summary without exposing locked registry data in the preview.
+export function sealCadastruCheckoutProperty(property, { cadastralNumber, searchedAddress, displayAddress, mapAvailable }) {
   const identity = propertyIdentity(cadastralNumber, searchedAddress);
   const key = checkoutKey();
-  if (!key || !identity) return null;
+  if (!property || !key || !identity) return null;
   const nonce = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', key, nonce);
   cipher.setAAD(Buffer.from(identity));
-  const data = JSON.stringify({ address: displayAddress.trim(), expires: Date.now() + MAX_AGE_MS });
+  const address = typeof displayAddress === 'string' && displayAddress.length <= 500 ? displayAddress.trim() || null : null;
+  const benefits = cadastruCheckoutBenefits(property, mapAvailable);
+  const data = JSON.stringify({ address, benefits, expires: Date.now() + MAX_AGE_MS });
   const encrypted = Buffer.concat([cipher.update(data, 'utf8'), cipher.final()]);
-  return Buffer.concat([nonce, cipher.getAuthTag(), encrypted]).toString('base64url');
+  const token = Buffer.concat([nonce, cipher.getAuthTag(), encrypted]).toString('base64url');
+  return { token, benefits };
 }
 
-function openCheckoutAddress(token, identity) {
+function openCheckoutProperty(token, identity) {
   const key = checkoutKey();
   if (!key || !identity || !token || token.length > 4200 || !/^[\w-]+$/.test(token)) return null;
   try {
@@ -38,8 +41,8 @@ function openCheckoutAddress(token, identity) {
     const cipher = crypto.createDecipheriv('aes-256-gcm', key, bytes.subarray(0, 12));
     cipher.setAuthTag(bytes.subarray(12, 28));
     cipher.setAAD(Buffer.from(identity));
-    const { address, expires } = JSON.parse(Buffer.concat([cipher.update(bytes.subarray(28)), cipher.final()]).toString('utf8'));
-    return expires >= Date.now() ? address : null;
+    const summary = JSON.parse(Buffer.concat([cipher.update(bytes.subarray(28)), cipher.final()]).toString('utf8'));
+    return summary.expires >= Date.now() ? summary : null;
   } catch {
     return null;
   }
@@ -56,6 +59,9 @@ export function getCadastruCheckoutProperty({ product_key, checkout_source, retu
   const cadastralNumber = !searchedAddress && number.valid ? number.value : null;
   if (!cadastralNumber && !searchedAddress) return null;
 
-  const address = openCheckoutAddress(url.searchParams.get('checkout_property'), propertyIdentity(cadastralNumber, searchedAddress));
-  return { address, cadastralNumber, searchedAddress: address ? null : searchedAddress };
+  const summary = openCheckoutProperty(url.searchParams.get('checkout_property'), propertyIdentity(cadastralNumber, searchedAddress));
+  const address = summary?.address || null;
+  // The result page supplies these display-only categories after its secondary requests return data.
+  const benefits = withCadastruCheckoutNearby(summary?.benefits, url.searchParams.get('checkout_nearby'));
+  return { address, cadastralNumber, searchedAddress: address ? null : searchedAddress, ...(benefits && { benefits }) };
 }

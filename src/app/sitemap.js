@@ -1,28 +1,19 @@
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { auctionsConfigured } from "@/lib/auctions-api";
 import { getCanonicalSiteUrl } from "@/lib/seo";
-import { cadastruLanguageAlternates } from "@/lib/language";
+import { BILINGUAL_PUBLIC_PATHS, cadastruLanguageAlternates, publicPageAlternates } from "@/lib/language";
 import { cadastruExampleAlternates, cadastruExamples } from "@/lib/cadastru-example";
 import { fetchPublishedNewsPosts } from "@/lib/news-posts";
 
 export const revalidate = 3600;
 
 const INDEXABLE_STATIC_PATHS = [
-  "/",
-  "/ro/estimeaza",
-  "/ru/estimeaza",
-  "/ro/evaluare",
-  "/ru/evaluare",
-  "/ro/alerts",
-  "/ru/alerts",
   "/ro/cadastru",
   "/ru/cadastru",
   "/en/cadastru",
   "/ro/cumparare-sau-chirie",
   "/ru/cumparare-sau-chirie",
   "/en/cumparare-sau-chirie",
-  "/pricing",
-  "/verifica-anunt",
   "/noutati",
   "/about",
   "/terms",
@@ -39,19 +30,25 @@ const INDEXABLE_STATIC_PATHS = [
 export default async function sitemap() {
   const siteUrl = getCanonicalSiteUrl();
 
+  const absoluteAlternates = (paths) => Object.fromEntries(
+    Object.entries(paths).map(([language, path]) => [language, `${siteUrl}${path}`])
+  );
   const auctionPaths = auctionsConfigured() ? ["/ro/licitatii", "/ru/licitatii", "/en/licitatii"] : [];
   const entries = [...INDEXABLE_STATIC_PATHS, ...auctionPaths].map((path) => ({
     url: `${siteUrl}${path}`,
     lastModified: new Date(),
     ...(/^\/(ro|ru|en)\/(cadastru|cumparare-sau-chirie|licitatii)$/.test(path) ? {
-      alternates: { languages: Object.fromEntries(Object.entries(cadastruLanguageAlternates(path.replace(/^\/(ro|ru|en)/, "")))
-        .map(([language, url]) => [language, `${siteUrl}${url}`])) },
+      alternates: { languages: absoluteAlternates(cadastruLanguageAlternates(path.replace(/^\/(ro|ru|en)/, ""))) },
     } : {}),
   }));
 
+  for (const path of BILINGUAL_PUBLIC_PATHS) {
+    const languages = absoluteAlternates(publicPageAlternates(path));
+    entries.push(...[languages.ro, languages.ru].map((url) => ({ url, alternates: { languages } })));
+  }
+
   for (const { paths } of Object.values(cadastruExamples)) {
-    const languages = Object.fromEntries(Object.entries(cadastruExampleAlternates(paths))
-      .map(([language, path]) => [language, `${siteUrl}${path}`]));
+    const languages = absoluteAlternates(cadastruExampleAlternates(paths));
     entries.push(...Object.values(paths).map((path) => ({
       url: `${siteUrl}${path}`,
       alternates: { languages },

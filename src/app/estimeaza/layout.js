@@ -1,5 +1,6 @@
 import { LanguageProvider } from "@/context/LanguageContext";
 import { getRequestLanguage } from "@/lib/request-language";
+import { localizedPublicPath, publicPageAlternates } from "@/lib/language";
 import ro from "@/locales/ro.json";
 import ru from "@/locales/ru.json";
 
@@ -11,17 +12,14 @@ async function getEstimateLanguage() {
 
 export async function generateMetadata() {
   const lang = await getEstimateLanguage();
-  const title = translations[lang]["estimeaza.pageTitle"];
+  const title = translations[lang]["estimeaza.metaTitle"];
 
   return {
     title: `${title} | Catdai`,
+    description: translations[lang]["estimeaza.metaDescription"],
     alternates: {
-      canonical: `/${lang}/estimeaza`,
-      languages: {
-        ro: "/ro/estimeaza",
-        ru: "/ru/estimeaza",
-        "x-default": "/ro/estimeaza",
-      },
+      canonical: localizedPublicPath("/estimeaza", lang),
+      languages: publicPageAlternates("/estimeaza"),
     },
   };
 }

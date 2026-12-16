@@ -1,22 +1,30 @@
-import { cookies } from "next/headers";
+import { LanguageProvider } from "@/context/LanguageContext";
+import { getRequestLanguage } from "@/lib/request-language";
+import { localizedPublicPath, publicPageAlternates } from "@/lib/language";
 import ro from "@/locales/ro.json";
 import ru from "@/locales/ru.json";
 
 const translations = { ro, ru };
 
+async function getCalculatorLanguage() {
+  return (await getRequestLanguage()) === "ru" ? "ru" : "ro";
+}
+
 export async function generateMetadata() {
-  const cookieLang = (await cookies()).get("catdai-lang")?.value;
-  const lang = translations[cookieLang] ? cookieLang : "ro";
-  const title = translations[lang]?.["calculator.pageTitle"] || ro["calculator.pageTitle"];
+  const lang = await getCalculatorLanguage();
+  const title = translations[lang]["calculator.pageTitle"];
 
   return {
     title: `${title} | Catdai`,
+    description: translations[lang]["calculator.metaDescription"],
     alternates: {
-      canonical: "/calculator",
+      canonical: localizedPublicPath("/calculator", lang),
+      languages: publicPageAlternates("/calculator"),
     },
   };
 }
 
-export default function CalculatorLayout({ children }) {
-  return children;
+export default async function CalculatorLayout({ children }) {
+  const lang = await getCalculatorLanguage();
+  return <LanguageProvider key={lang} initialLang={lang}>{children}</LanguageProvider>;
 }

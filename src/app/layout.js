@@ -8,6 +8,8 @@ import OnlineUsersTracker from "@/components/OnlineUsersTracker";
 import FeedbackWidget from "@/components/FeedbackWidget";
 import GuestAccountPrompt from "@/components/GuestAccountPrompt";
 import { getCanonicalSiteUrl, serializeJsonLd } from "@/lib/seo";
+import { getUrlLanguage } from "@/lib/request-language";
+import ro from "@/locales/ro.json";
 import { COOKIE_CONSENT_KEY, googleConsentByChoice } from "@/lib/google-consent.mjs";
 import { appearanceBootstrap } from "@/theme/appearance.mjs";
 import "./globals.css";
@@ -20,16 +22,16 @@ const geistSans = Geist({
 export const metadata = {
   metadataBase: new URL(getCanonicalSiteUrl()),
   manifest: "/manifest.json",
-  title: "Catdai - Înțelege piața imobiliară. Decide corect.",
-  description:
-    "Pentru vânzători, cumpărători și chirie: vezi prețuri realiste, potențial de chirie lunară și analiza pieței pe criteriile tale.",
+  title: ro["landing.metaTitle"],
+  description: ro["landing.metaDescription"],
 };
 
 export const viewport = {
   colorScheme: "light",
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const urlLang = await getUrlLanguage();
   const gaId = process.env.NEXT_PUBLIC_GA_ID;
   const googleAdsTagId = "AW-18184166002";
   const googleAdsConversionLabel = "Afy1CNv4g7McEPK08d5D";
@@ -63,7 +65,7 @@ export default function RootLayout({ children }) {
   };
 
   return (
-    <html lang="ro" suppressHydrationWarning>
+    <html lang={urlLang || "ro"} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: appearanceBootstrap }} />
         <script
@@ -130,7 +132,7 @@ export default function RootLayout({ children }) {
         )}
       </head>
       <body className={`${geistSans.variable} antialiased`}>
-        <LanguageProvider>
+        <LanguageProvider initialLang={urlLang}>
           <AuthProvider>
             <Suspense fallback={null}><AdSourceTracker /></Suspense>
             <OnlineUsersTracker />

@@ -1,4 +1,5 @@
 import { cookies, headers } from "next/headers";
+import { localizedPublicPath, publicPageAlternates } from "@/lib/language";
 import ro from "@/locales/ro.json";
 import ru from "@/locales/ru.json";
 
@@ -14,14 +15,11 @@ export async function generateMetadata() {
 
   return {
     title: `${title} | Catdai`,
+    description: translations[canonicalLang]["evaluare.metaDescription"],
     robots: hasUrlLang ? undefined : { index: false, follow: false },
     alternates: {
-      canonical: `/${canonicalLang}/evaluare`,
-      languages: {
-        ro: "/ro/evaluare",
-        ru: "/ru/evaluare",
-        "x-default": "/ro/evaluare",
-      },
+      canonical: localizedPublicPath("/evaluare", canonicalLang),
+      languages: publicPageAlternates("/evaluare"),
     },
   };
 }

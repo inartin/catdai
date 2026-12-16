@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import BackButton from "@/components/BackButton";
 import LinkAnalyzer from "@/components/LinkAnalyzer";
 import { useTranslation } from "@/context/LanguageContext";
+import { localizedPublicPath } from "@/lib/language";
 import styles from "@/app/verifica-anunt/page.module.css";
 
 export default function ListingAnalyzerPageContent({ showEstimateBack = false }) {
@@ -33,7 +34,7 @@ export default function ListingAnalyzerPageContent({ showEstimateBack = false })
         <div className={styles.heroInner}>
           <div className={styles.heroCopy}>
             {showEstimateBack && (
-              <BackButton onClick={() => router.push("/estimeaza")} className="mb-7 !text-emerald-100 hover:!text-white">
+              <BackButton onClick={() => router.push(localizedPublicPath("/estimeaza", lang))} className="mb-7 !text-emerald-100 hover:!text-white">
                 {t("form.back")}
               </BackButton>
             )}

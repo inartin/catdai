@@ -13,6 +13,7 @@ import CadastruReportExamples from "@/components/CadastruReportExamples";
 import CadastruHistory from "@/components/CadastruHistory";
 import usePaymentProvider from "@/components/usePaymentProvider";
 import { useTranslation } from "@/context/LanguageContext";
+import { localizedPublicPath } from "@/lib/language";
 import { MAIB_MAX_PRICING_SAVINGS_LABEL, maibProduct } from "@/lib/maib/products.mjs";
 
 const cadastruProduct = maibProduct("cadastru_lookup_single");
@@ -93,7 +94,7 @@ export default function CadastruPage() {
         <section className="mx-auto w-full max-w-7xl px-6 pt-8 sm:pt-10 lg:pt-12">
           <div className="mx-auto mb-6 max-w-4xl">
             <h1 className="text-[26px]/[1.2] font-extrabold tracking-tight text-gray-950 md:text-4xl lg:text-center">
-              {t("cadastru.pageTitle")}
+              {t("cadastru.searchPageTitle")}
             </h1>
             <p className="mt-3 hidden max-w-2xl text-base text-gray-600 sm:block lg:max-w-none">
               {t("cadastru.subtitle")}
@@ -124,33 +125,25 @@ export default function CadastruPage() {
         </section>
         <div className="mx-auto mt-6 max-w-4xl px-6 pb-12 sm:pb-16 lg:pb-20">
           <CadastruSourceNote />
-          <details className="group mt-6 rounded-2xl border border-gray-200 bg-white shadow-sm">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-gray-900 [&::-webkit-details-marker]:hidden">
-              <h2 className="text-base">{t("cadastru.infoTitle")}</h2>
-              <svg
-                viewBox="0 0 24 24"
-                className="h-5 w-5 shrink-0 text-gray-400 transition-transform group-open:rotate-180"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </summary>
+          <section aria-labelledby="cadastru-guide" className="mt-6 rounded-2xl border border-gray-200 bg-white shadow-sm">
+            <h2 id="cadastru-guide" className="px-5 pb-3 pt-4 text-base font-semibold text-gray-900">
+              {t("cadastru.infoTitle")}
+            </h2>
             <div className="px-5 pb-5 text-sm leading-6 text-gray-600">
-              <div className="mb-4 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-gray-900">
+              <div className="space-y-3">
+                {t("cadastru.infoText").split("\n\n").map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+              </div>
+              <div className="mt-4 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-gray-900">
                 <p>{t("cadastru.infoPaidReport", { price: reportPrice })}</p>
                 {paymentProvider === "maib" && (
                   <p className="mt-1 text-gray-700">{t("cadastru.infoPaymentMethods")}</p>
                 )}
-                <Link href="/pricing" className="mt-1 inline-block rounded-sm font-semibold text-emerald-800 underline underline-offset-4 hover:text-emerald-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700">
+                <Link href={localizedPublicPath("/pricing", lang)} className="mt-1 inline-block rounded-sm font-semibold text-emerald-800 underline underline-offset-4 hover:text-emerald-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700">
                   {t("cadastru.infoDiscountPackages", { percent: MAIB_MAX_PRICING_SAVINGS_LABEL })}
                 </Link>
               </div>
-              <span className="whitespace-pre-line">{t("cadastru.infoText")}</span>
               <section aria-labelledby="cadastru-property-data" className="mt-4 border-t border-gray-200 pt-4">
                 <h3 id="cadastru-property-data" className="font-semibold text-gray-900">
                   {t("cadastru.propertyDataTitle")}
@@ -165,9 +158,11 @@ export default function CadastruPage() {
                   ))}
                 </dl>
               </section>
-              <div className="mt-4">
-                <p className="mb-3 text-sm font-semibold text-gray-900">{t("cadastru.infoExampleLabel")}</p>
-                <div className="space-y-4">
+              <details className="mt-4">
+                <summary className="cursor-pointer text-sm font-semibold text-gray-900">
+                  {t("cadastru.infoExampleLabel")}
+                </summary>
+                <div className="mt-3 space-y-4">
                   {images.map((image) => (
                     <button
                       key={image.src}
@@ -185,9 +180,9 @@ export default function CadastruPage() {
                     </button>
                   ))}
                 </div>
-              </div>
+              </details>
             </div>
-          </details>
+          </section>
           <CadastruHistory />
           <p className="mt-6 text-center text-sm text-gray-500">{t("cadastru.disclaimer")}</p>
           <CadastruMapAttribution className="mt-3 text-center text-gray-500" />

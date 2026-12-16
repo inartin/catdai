@@ -3,6 +3,7 @@ import Footer from "@/components/Footer";
 import ListingAnalyzerPageContent from "@/components/ListingAnalyzerPageContent";
 import Navbar from "@/components/Navbar";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { localizedPublicPath, publicPageAlternates } from "@/lib/language";
 import { listingPageCopy } from "./content";
 
 async function getPageLanguage() {
@@ -12,7 +13,7 @@ async function getPageLanguage() {
 export async function generateMetadata() {
   const lang = await getPageLanguage();
   const { title, description, socialImageAlt } = listingPageCopy[lang];
-  const canonical = lang === "ru" ? "/ru/verifica-anunt" : "/verifica-anunt";
+  const canonical = localizedPublicPath("/verifica-anunt", lang);
   const image = {
     url: `/images/verifica-anunt-social-${lang}.png`,
     type: "image/png",
@@ -25,7 +26,7 @@ export async function generateMetadata() {
     description,
     alternates: {
       canonical,
-      languages: { ro: "/verifica-anunt", ru: "/ru/verifica-anunt", "x-default": "/verifica-anunt" },
+      languages: publicPageAlternates("/verifica-anunt"),
     },
     openGraph: {
       title, description, url: canonical, siteName: "CatDai", type: "website",

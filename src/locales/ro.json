@@ -89,6 +89,8 @@
   "news.empty": "Nu sunt noutăți publicate încă.",
   "news.fallbackImage": "Noutăți CatDai",
   "news.back": "Înapoi la noutăți",
+  "news.expandCover": "Mărește imaginea de copertă",
+  "news.closeImage": "Închide imaginea",
   "news.latestTitle": "Ultimele noutăți",
   "news.latestSubtitle": "Articole recente",
   "news.upvote": "Apreciază articolul",

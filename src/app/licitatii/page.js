@@ -32,7 +32,7 @@ function AuctionCard({ lot, href, lang, copy }) {
   const location = lot.full_address || [lot.locality, lot.district].filter(Boolean).join(', ');
   const area = auctionArea(lot.property_area_m2 ?? lot.land_area_m2, lang);
   const number = lot.cadastral_number || (lot.cadastral_numbers?.length === 1 ? lot.cadastral_numbers[0] : null);
-  const amount = auctionAmount(lot.starting_price, lot.currency, lang);
+  const amount = auctionAmount(lot.starting_price, lot.currency, lang, { maximumFractionDigits: 0 });
   const when = auctionWhen(lot.auction_date, lot.auction_time, lang);
   const published = auctionDate(lot.publication_date, lang);
   const title = auctionTitle(lot, copy);
@@ -68,9 +68,7 @@ function AuctionCard({ lot, href, lang, copy }) {
         </div>
       </dl>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <p className="text-xs text-muted">
-          {lot.edition_number && `${copy.edition} ${lot.edition_number}`}{lot.edition_number && published && ' · '}{published}
-        </p>
+        <p className="text-xs text-muted">{published}</p>
         <span className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary-dark group-hover:underline">
           {copy.details}<span aria-hidden="true">→</span>
         </span>

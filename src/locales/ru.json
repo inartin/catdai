@@ -89,6 +89,8 @@
   "news.empty": "Пока нет опубликованных новостей.",
   "news.fallbackImage": "Новости CatDai",
   "news.back": "Назад к новостям",
+  "news.expandCover": "Увеличить обложку статьи",
+  "news.closeImage": "Закрыть изображение",
   "news.latestTitle": "Последние новости",
   "news.latestSubtitle": "Недавние статьи",
   "news.upvote": "Поставить лайк статье",

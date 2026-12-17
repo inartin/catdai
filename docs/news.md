@@ -41,6 +41,8 @@ Admin storage, CRUD UI, public listing, and public detail pages are prepared.
 - Origin checks accept the request URL origin and configured canonical site origin (`src/lib/seo.js`), so the public HTTPS site works when a reverse proxy forwards to an internal HTTP URL. Foreign origins remain rejected.
 - The open article updates its eye counter when the tracking request returns the current total. The news list and latest-news cards read totals on page load; they do not poll for other readers' views. Reopening an article with the same visitor cookie returns the total without incrementing it.
 - `/noutati/[slug]` server-renders an individual news article with sanitized rich HTML, a back link to `/noutati`, a top-page upvote button, and a right sidebar with up to 5 latest other news items in the relevant-listings card style.
+- Article descriptions for search and sharing use the first prose paragraph, skipping all-caps labels and shortening long excerpts at a word boundary. Articles without a prose paragraph fall back to plain article text.
+- Open Graph and Twitter cards use the article's cover with an absolute image URL and alt text. The December 2026 Chișinău analysis uses a dedicated 1200 × 630 JPEG for sharing alongside its article cover.
 - `GET /api/news/upvotes?post_id=...` returns the public count and, for authenticated users, their upvote status.
 - `POST /api/news/upvotes` requires a bearer token and inserts one upvote for the authenticated user.
 - The article upvote action refreshes the Supabase session once and retries if production rejects the first bearer token. The same-origin request also includes the access token in the JSON body so production proxy/header handling cannot drop auth only for this action.

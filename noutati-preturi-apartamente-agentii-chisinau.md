@@ -107,3 +107,9 @@ Dacă vezi același apartament de mai multe ori, compară data la care ai găsit
 *Sursă pentru statistici: analiza CatDai a anunțurilor 999.md din baza proprie, extrase la 16 decembrie 2026. Procentele au fost calculate înainte de rotunjirea sumelor.*
 
 Dacă ai găsit un apartament care te interesează, vezi unde se situează prețul cerut cu [estimarea CatDai](https://catdai.md/estimeaza). Pentru date despre imobil, caută după adresă sau după numărul cadastral cu [CatDai Cadastru](https://catdai.md/ro/cadastru).
+
+## TLDR
+
+În anunțurile analizate, agențiile cereau cu **10,4% mai mult pe metru pătrat** decât persoanele fizice. La apartamente similare, diferența scădea la **2,3%**.
+
+Același apartament poate avea prețuri diferite în mai multe anunțuri. Compară ofertele și întreabă ce include prețul înainte de vizionare.

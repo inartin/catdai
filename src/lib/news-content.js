@@ -94,3 +94,22 @@ export function getTextFromNewsHtml(value) {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+export function getNewsExcerpt(value) {
+  let lead = "";
+  sanitizeHtml(String(value || ""), {
+    allowedTags: ["p"],
+    allowedAttributes: {},
+    exclusiveFilter({ text }) {
+      const paragraph = text.replace(/\s+/g, " ").trim();
+      if (!lead && paragraph !== paragraph.toUpperCase()) lead = paragraph;
+      return false;
+    },
+  });
+
+  const excerpt = lead || getTextFromNewsHtml(value);
+  if ([...excerpt].length <= 160) return excerpt;
+
+  const completeWords = excerpt.match(/^.{1,159}(?=\s)/u)?.[0];
+  return `${completeWords || [...excerpt].slice(0, 159).join("")}…`;
+}

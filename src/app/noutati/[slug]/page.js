@@ -1,11 +1,36 @@
 import NewsPostPageContent from "@/app/noutati/[slug]/NewsPostPageContent";
 import { getNewsRequestLanguage } from "@/app/noutati/news-i18n";
-import { getTextFromNewsHtml, sanitizeNewsHtml } from "@/lib/news-content";
+import { getNewsExcerpt, getTextFromNewsHtml, sanitizeNewsHtml } from "@/lib/news-content";
 import { fetchPublishedNewsPostBySlug, fetchPublishedNewsPosts } from "@/lib/news-posts";
 import { serializeJsonLd, toAbsoluteUrl } from "@/lib/seo";
 import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
+
+const analysisCoverPath = "/news/chisinau-preturi-2026/coperta-analiza-chisinau";
+
+function getSocialCover(post) {
+  const cover = post.cover_image_url?.trim();
+  if (!cover) return undefined;
+
+  const analysisCover = `${analysisCoverPath}.png`;
+  if (cover === analysisCover || cover === `https://catdai.md${analysisCover}`) {
+    return {
+      url: toAbsoluteUrl(`${analysisCoverPath}-social.jpg`),
+      type: "image/jpeg",
+      width: 1200,
+      height: 630,
+      alt: "În Chișinău, agențiile cereau cu 10,4% mai mult pe m² în ansamblu și cu 2,3% mai mult la apartamente comparabile.",
+    };
+  }
+
+  try {
+    const url = new URL(toAbsoluteUrl(cover));
+    if (["https:", "http:"].includes(url.protocol)) return { url: url.href, alt: post.title };
+  } catch {
+    return undefined;
+  }
+}
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
@@ -25,7 +50,9 @@ export async function generateMetadata({ params }) {
   }
 
   const path = `/noutati/${post.slug}`;
-  const description = getTextFromNewsHtml(post.description).slice(0, 160);
+  const description = getNewsExcerpt(post.description);
+  const cover = getSocialCover(post);
+  const images = cover ? [cover] : undefined;
 
   return {
     title: `${post.title} | CatDai`,
@@ -41,13 +68,13 @@ export async function generateMetadata({ params }) {
       type: "article",
       locale: lang === "ru" ? "ru_MD" : "ro_MD",
       publishedTime: post.created_at,
-      images: post.cover_image_url ? [{ url: post.cover_image_url }] : undefined,
+      images,
     },
     twitter: {
-      card: post.cover_image_url ? "summary_large_image" : "summary",
+      card: cover ? "summary_large_image" : "summary",
       title: post.title,
       description,
-      images: post.cover_image_url ? [post.cover_image_url] : undefined,
+      images,
     },
   };
 }

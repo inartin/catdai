@@ -27,7 +27,7 @@ function Input({ name, copy, values, type = 'text', placeholder }) {
   );
 }
 
-export default function AuctionFilters({ href, values, copy }) {
+export default function AuctionFilters({ href, values, copy, locked }) {
   const shared = { values, copy };
   const defaultStatus = values.cadastral_number ? 'all' : 'open';
   const hasAdvanced = advancedFilters.some(field => field === 'status' ? values.status !== defaultStatus : values[field]);
@@ -37,9 +37,10 @@ export default function AuctionFilters({ href, values, copy }) {
         <Input name="locality" placeholder="Chișinău" {...shared} />
         <Select name="property_type" options={propertyTypes} labels={copy.properties} {...shared} />
         <Select name="transaction_type" options={transactions} labels={copy.transactions} {...shared} />
-        <Select name="sort" options={sortKeys} labels={copy.sorts} optional={false} {...shared} />
+        {locked ? <Select name="status" options={statuses} labels={copy.statuses} optional={false} {...shared} />
+          : <Select name="sort" options={sortKeys} labels={copy.sorts} optional={false} {...shared} />}
       </div>
-      <details open={hasAdvanced || undefined} className="group mt-3 border-b border-divider">
+      {!locked && <details open={hasAdvanced || undefined} className="group mt-3 border-b border-divider">
         <summary className="flex min-h-11 cursor-pointer select-none items-center gap-2 text-sm font-semibold text-heading [&::-webkit-details-marker]:hidden">
           <span className="grid w-3 place-items-center" aria-hidden="true">
             <span className="group-open:hidden">+</span><span className="hidden group-open:inline">−</span>
@@ -58,7 +59,7 @@ export default function AuctionFilters({ href, values, copy }) {
           <Input name="auction_from" type="date" {...shared} />
           <Input name="auction_to" type="date" {...shared} />
         </div>
-      </details>
+      </details>}
       <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
         <Link href={href} prefetch={false} className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-secondary hover:bg-surface-muted">
           {copy.clear}

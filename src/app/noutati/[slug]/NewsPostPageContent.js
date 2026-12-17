@@ -4,6 +4,7 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import NewsViewCount from "@/components/NewsViewCount";
 import AuthRequiredModal from "@/components/AuthRequiredModal";
+import NewsArticleContent from "./NewsArticleContent";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
@@ -260,11 +261,7 @@ export default function NewsPostPageContent({ post, latestNewsPosts, articleHtml
               )}
             </header>
 
-            <div
-              className="news-content mt-6 text-gray-700 sm:mt-8 sm:text-lg sm:leading-8"
-              onClick={openArticleImage}
-              dangerouslySetInnerHTML={{ __html: articleHtml }}
-            />
+            <NewsArticleContent articleHtml={articleHtml} onImageClick={openArticleImage} />
           </article>
 
           {latestNewsPosts.length > 0 && (

@@ -1,4 +1,4 @@
-import { maibProduct, maibOrderQuantity } from './maib/products.mjs';
+import { AUCTION_PASS_PRODUCT, maibProduct, maibOrderQuantity } from './maib/products.mjs';
 import { maibProductTitle } from './maib/purchase.mjs';
 
 const origins = {
@@ -8,6 +8,7 @@ const origins = {
 
 export function checkoutOrigin(productKey, source) {
   if (source === 'pricing') return 'pricing';
+  if (productKey === AUCTION_PASS_PRODUCT) return 'auctions';
   return origins[productKey?.replace(/_single$/, '')] || 'pricing';
 }
 

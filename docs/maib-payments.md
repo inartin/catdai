@@ -24,6 +24,10 @@ The fixed server catalog is `src/lib/maib/products.mjs`. Single-use products cos
 
 For registered accounts the backend pools all purchased uses; feature-labelled grant rows retain source accounting without restricting spending. See [shared-credit rules and rollout](access-paywall.md#shared-credit-rollout).
 
+The `auctions_30_days` product costs 149 MDL and uses the same hosted checkout, verified order and receipt. A registered account is required to buy and use the pass. The pass starts when MAIB records payment and expires after 30 days. Buyers can purchase another pass manually. The order grants no credits. A fully refunded order stops authorizing access. The pass uses the existing order table without a new migration.
+
+Auction checkout shows a RO/RU/EN checklist before the payment form with the available lot details, participation information, source notices, history and advanced filters included in the pass. It lists full cadastral data and market prices for comparable properties as planned additions.
+
 ## Migration and deployment order
 1. Existing shared `db/paynet_payments.sql` and `db/paddle_payments.sql` must already be applied. Do not rerun old migrations over the new credit functions.
 2. Apply `db/maib_payments.sql` as an administrative SQL migration. It is transactional/idempotent, adds five RLS-protected tables and service-only functions/views, and replaces credit consumption with an atomic dual-source implementation. The 5 October update adds purchase snapshots and the receipt queue without fabricating consent or email for historical orders. The merchant reports applying the updated SQL on 5 October; this application was not independently rechecked. Check RLS and revoked anon/authenticated permissions during rollout.

@@ -1,5 +1,5 @@
 import { featureResultPath } from '../guest-checkout.mjs';
-import { maibProduct } from './products.mjs';
+import { AUCTION_PASS_PRODUCT, maibProduct } from './products.mjs';
 import { freeFeatureCheckoutError } from '../payment-urls.mjs';
 
 export const MAIB_FINAL_STATUSES = ['paid', 'partially_refunded', 'refunded', 'failed', 'expired', 'canceled'];
@@ -8,6 +8,10 @@ export const MAIB_RETRY_STATUSES = ['failed', 'expired', 'canceled'];
 // Only the authenticated order supplies the purchase context and destination.
 export function maibResultContext(order) {
   const returnTo = featureResultPath(order?.return_to);
+  if (order?.product_key === AUCTION_PASS_PRODUCT) {
+    const destination = returnTo || '/licitatii';
+    return { returnTo: destination, autoReturnTo: destination, kind: 'auctions', feature: 'auctions', count: 1 };
+  }
   const pathname = returnTo ? new URL(returnTo, 'https://catdai.local').pathname : '';
   const kind = pathname.includes('/cadastru/rezultat') ? 'cadastru'
     : pathname.includes('/evaluare') ? 'estimate'

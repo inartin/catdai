@@ -1,5 +1,6 @@
 const features = ["sale_estimate", "rent_estimate", "listing_analysis", "cadastru_lookup", "yield_calculator", "pdf_report"];
 const allFeatures = (count) => Object.fromEntries(features.map((feature) => [feature, count]));
+export const AUCTION_PASS_PRODUCT = 'auctions_30_days';
 
 const products = {
   standard_pack: { amount_mdl: 99, grants: allFeatures(2) },
@@ -21,6 +22,7 @@ const products = {
   property_combo_1: { amount_mdl: 59, grants: { cadastru_lookup: 1, sale_estimate: 1, pdf_report: 1 } },
   yield_calculator_single: { amount_mdl: 49, grants: { yield_calculator: 1 } },
   pdf_report_single: { amount_mdl: 49, grants: { pdf_report: 1 } },
+  [AUCTION_PASS_PRODUCT]: { amount_mdl: 149, grants: {} },
 };
 
 export const MAX_SINGLE_QUANTITY = 100;

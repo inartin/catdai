@@ -33,6 +33,18 @@ export function sanitizeNewsHtml(value) {
       ol: ["start"],
       li: ["value", "data-value"],
       img: ["src", "alt", "title", "data-size", "data-align"],
+      span: [{ name: "aria-hidden", values: ["true"] }],
+      table: [{ name: "role", values: ["table"] }, "aria-label"],
+      thead: [{ name: "role", values: ["rowgroup"] }],
+      tbody: [{ name: "role", values: ["rowgroup"] }],
+      tr: [{ name: "role", values: ["row"] }],
+      th: [{ name: "role", values: ["columnheader", "rowheader"] }, { name: "scope", values: ["col", "row"] }],
+      td: [{ name: "role", values: ["cell"] }],
+    },
+    allowedClasses: {
+      div: ["cd-table", "cd-table-w17", "cd-table-w24", "cd-table-w26", "cd-table-w32", "cd-table-w36", "cd-table-w52"],
+      td: ["cd-key-value"],
+      span: ["cd-mobile-label", "cd-cell-note", "cd-value"],
     },
     allowedSchemes: ["http", "https", "mailto"],
     allowedSchemesByTag: {

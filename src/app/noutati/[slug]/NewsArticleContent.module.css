@@ -1,0 +1,201 @@
+.enhancedFallback {
+  display: none !important;
+}
+
+.chart {
+  --zone-columns: minmax(90px, 1fr) minmax(0, 3.6fr) 58px;
+  container: districtChart / inline-size;
+  margin: 0;
+  padding: clamp(0.75rem, 3vw, 1.5rem);
+  border: 1px solid var(--theme-news-image-border);
+  border-radius: 0.75rem;
+  background: var(--theme-surface);
+  color: var(--theme-foreground);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.title {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--theme-news-heading);
+  font-size: clamp(1.125rem, 3vw, 1.5rem);
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.unit,
+.note {
+  display: block;
+  color: var(--theme-muted);
+}
+
+.note {
+  font-size: 0.75rem;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 0.25rem;
+  max-width: 27rem;
+  margin: 0.875rem 0;
+  padding: 0.2rem;
+  border: 1px solid var(--theme-news-image-border);
+  border-radius: 0.625rem;
+  background: var(--theme-surface-muted);
+}
+
+.modes button,
+.zoneButton {
+  min-height: 44px;
+  padding: 0.375rem;
+  border: 1px solid transparent;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.modes button {
+  font-weight: 650;
+}
+
+.modes button[aria-pressed="true"] {
+  border-color: var(--theme-primary);
+  background: var(--theme-surface);
+  font-weight: 750;
+}
+
+.modes button:focus-visible,
+.zoneButton:focus-visible {
+  outline: 2px solid var(--theme-primary);
+  outline-offset: 1px;
+}
+
+.zone {
+  position: relative;
+}
+
+.zone + .zone {
+  border-top: 1px solid var(--theme-news-image-border);
+}
+
+.zoneButton,
+.axis {
+  display: grid;
+  grid-template-columns: var(--zone-columns);
+  align-items: center;
+  column-gap: 0.625rem;
+}
+
+.zoneButton {
+  width: 100%;
+  text-align: left;
+}
+
+.zoneButton:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: var(--theme-surface-hover);
+}
+
+.name { font-weight: 650; }
+
+.value {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.track {
+  position: relative;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--theme-surface-hover);
+}
+
+.track::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 var(--axis-zero);
+  width: 1px;
+  background: var(--theme-muted);
+}
+
+.bar {
+  position: absolute;
+  inset-block: 2px;
+  border-radius: 3px;
+  background: var(--theme-primary);
+  transition: left 0.2s ease, width 0.2s ease;
+}
+
+.zone[data-negative] .bar { background: var(--theme-muted); }
+
+.details {
+  display: none;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--theme-news-image-border);
+  border-radius: 0.375rem;
+  background: var(--theme-surface-muted);
+  font-size: 0.8125rem;
+}
+
+.details strong { display: block; }
+
+.zoneButton[aria-expanded="true"] + .details {
+  display: block;
+  margin: 0.2rem 0.375rem 0.4rem;
+}
+
+.zone[data-peek] .details {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  inset: calc(100% - 1px) 0.375rem auto;
+  width: fit-content;
+  max-width: calc(100% - 0.75rem);
+  box-shadow: 0 4px 12px #0002;
+}
+
+.axis {
+  padding: 0 0.4375rem;
+  color: var(--theme-muted);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.axisTrack { grid-column: 2; position: relative; height: 1.5rem; }
+.axisTrack span { position: absolute; top: 0.2rem; transform: translateX(-50%); white-space: nowrap; }
+.axisTrack span:first-child { transform: none; }
+.axisTrack span:last-child { transform: translateX(-100%); }
+
+.download {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--theme-news-image-border);
+}
+
+.download a { display: inline-flex; align-items: center; min-height: 44px; }
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@container districtChart (max-width: 440px) {
+  .zoneButton, .axis { grid-template-columns: minmax(0, 1fr) auto; }
+  .track { grid-column: 1 / -1; grid-row: 2; margin: 0.2rem 0 0.125rem; }
+  .value { grid-column: 2; grid-row: 1; }
+  .axisTrack { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar { transition: none; }
+}

@@ -4,8 +4,9 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import NewsViewCount from "@/components/NewsViewCount";
 import AuthRequiredModal from "@/components/AuthRequiredModal";
+import NewsArticleContent from "./NewsArticleContent";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useTranslation } from "@/context/LanguageContext";
 import { supabase } from "@/lib/supabase";
@@ -28,6 +29,7 @@ export default function NewsPostPageContent({ post, latestNewsPosts, articleHtml
   const { lang, t } = useTranslation();
   const { session, loading: authLoading, clearAuthError } = useAuth();
   const [openImage, setOpenImage] = useState(null);
+  const closeImageButtonRef = useRef(null);
   const [count, setCount] = useState(() => upvoteCount(post.upvote_count));
   const [views, setViews] = useState(() => ({ postId: post.id, count: post.view_count }));
   const [upvoted, setUpvoted] = useState(false);
@@ -57,16 +59,20 @@ export default function NewsPostPageContent({ post, latestNewsPosts, articleHtml
   useEffect(() => {
     if (!openImage) return undefined;
 
-    function closeOnEscape(event) {
+    const previousFocus = document.activeElement;
+    function handleImageKeyDown(event) {
       if (event.key === "Escape") setOpenImage(null);
+      if (event.key === "Tab") event.preventDefault();
     }
 
     document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("keydown", handleImageKeyDown);
+    closeImageButtonRef.current?.focus();
 
     return () => {
       document.body.style.overflow = "";
-      window.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("keydown", handleImageKeyDown);
+      previousFocus?.focus();
     };
   }, [openImage]);
 
@@ -175,7 +181,7 @@ export default function NewsPostPageContent({ post, latestNewsPosts, articleHtml
     <div className="min-h-screen flex flex-col bg-gray-50">
       <Navbar />
       <main className="flex-1">
-        <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_340px] lg:py-20">
+        <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-7 sm:px-6 sm:py-12 lg:grid-cols-[minmax(0,1fr)_340px] lg:py-14">
           <article className="min-w-0">
             <script
               type="application/ld+json"
@@ -184,7 +190,7 @@ export default function NewsPostPageContent({ post, latestNewsPosts, articleHtml
 
             <Link
               href="/noutati"
-              className="group mb-6 flex items-center gap-1.5 text-gray-400 transition-colors hover:text-gray-700"
+              className="group mb-4 flex w-fit items-center gap-1.5 text-gray-500 transition-colors hover:text-gray-700"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -200,59 +206,66 @@ export default function NewsPostPageContent({ post, latestNewsPosts, articleHtml
               <span className="text-sm font-medium">{t("news.back")}</span>
             </Link>
 
-            <h1 className="text-2xl font-extrabold tracking-tight text-gray-950 sm:text-4xl">
-              {post.title}
-            </h1>
+            <header className={`grid items-start gap-3 sm:gap-x-6${post.cover_image_url ? " grid-cols-[minmax(0,1fr)_6.5rem] sm:grid-cols-[minmax(0,1fr)_11rem] sm:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_12rem]" : ""}`}>
+              <h1 className="col-span-full text-2xl leading-tight font-extrabold wrap-anywhere text-balance tracking-tight text-gray-950 sm:col-span-1 sm:text-3xl lg:text-[2rem]">
+                {post.title}
+              </h1>
 
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <p className="text-sm font-medium text-gray-500">{fmtDate(post.created_at, lang)}</p>
-              <button
-                type="button"
-                onClick={handleUpvote}
-                disabled={isSubmitting || upvoted}
-                className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors ${
-                  upvoted
-                    ? "cursor-default border-primary/20 bg-primary/10 text-primary"
-                    : "cursor-pointer border-gray-200 bg-white text-gray-700 hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
-                } disabled:opacity-80`}
-                aria-pressed={upvoted}
-                aria-label={upvoted ? t("news.upvoted") : t("news.upvote")}
-              >
-                <span aria-hidden="true" className="text-base leading-none">👍</span>
-                <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
-                  {count}
-                </span>
-              </button>
-              <NewsViewCount
-                count={views.postId === post.id ? views.count : post.view_count}
-                label={t("news.uniqueViews")}
-                className="min-h-10 rounded-full border border-gray-200 bg-white px-3.5 py-2 text-sm"
-              />
-            </div>
-            {upvoteMessage && (
-              <p className="mt-2 text-sm font-medium text-amber-700">{upvoteMessage}</p>
-            )}
-
-            {post.cover_image_url && (
-              <div className="mt-8 overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={post.cover_image_url}
-                  alt={post.title}
-                  className="w-full object-cover"
-                />
+              <div className="self-center sm:self-start">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-x-3">
+                  <time
+                    dateTime={post.created_at}
+                    className={`text-sm font-medium text-gray-500${post.cover_image_url ? " max-sm:basis-full" : ""}`}
+                  >
+                    {fmtDate(post.created_at, lang)}
+                  </time>
+                  <button
+                    type="button"
+                    onClick={handleUpvote}
+                    disabled={isSubmitting || upvoted}
+                    className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors ${
+                      upvoted
+                        ? "cursor-default border-primary/20 bg-primary/10 text-primary"
+                        : "cursor-pointer border-gray-200 bg-white text-gray-700 hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
+                    } disabled:opacity-80`}
+                    aria-pressed={upvoted}
+                    aria-label={upvoted ? t("news.upvoted") : t("news.upvote")}
+                  >
+                    <span aria-hidden="true" className="text-base leading-none">👍</span>
+                    <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
+                      {count}
+                    </span>
+                  </button>
+                  <NewsViewCount
+                    count={views.postId === post.id ? views.count : post.view_count}
+                    label={t("news.uniqueViews")}
+                    className="min-h-10 rounded-full border border-gray-200 bg-white px-3.5 py-2 text-sm"
+                  />
+                </div>
+                {upvoteMessage && (
+                  <p className="mt-2 text-sm font-medium text-amber-700">{upvoteMessage}</p>
+                )}
               </div>
-            )}
 
-            <div
-              className="news-content mt-8 text-gray-700 sm:text-lg sm:leading-8"
-              onClick={openArticleImage}
-              dangerouslySetInnerHTML={{ __html: articleHtml }}
-            />
+              {post.cover_image_url && (
+                <button
+                  type="button"
+                  aria-label={t("news.expandCover")}
+                  aria-haspopup="dialog"
+                  onClick={() => setOpenImage({ src: post.cover_image_url, alt: post.title })}
+                  className="h-24 w-full cursor-zoom-in overflow-hidden rounded-xl border border-gray-200 bg-white transition-colors hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:h-36 lg:h-40"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={post.cover_image_url} alt="" className="block size-full object-contain" />
+                </button>
+              )}
+            </header>
+
+            <NewsArticleContent articleHtml={articleHtml} onImageClick={openArticleImage} />
           </article>
 
           {latestNewsPosts.length > 0 && (
-            <aside className="lg:pt-12">
+            <aside className="lg:pt-9">
               <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
                 <div className="border-b border-gray-100 p-6 sm:p-8">
                   <div className="flex items-center gap-2">
@@ -308,11 +321,13 @@ export default function NewsPostPageContent({ post, latestNewsPosts, articleHtml
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
           role="dialog"
           aria-modal="true"
+          aria-label={openImage.alt}
           onClick={() => setOpenImage(null)}
         >
           <button
+            ref={closeImageButtonRef}
             type="button"
-            aria-label="Close image"
+            aria-label={t("news.closeImage")}
             onClick={() => setOpenImage(null)}
             className="absolute right-4 top-4 rounded-full bg-white/10 px-3 py-1.5 text-2xl leading-none text-white transition-colors hover:bg-white/20"
           >

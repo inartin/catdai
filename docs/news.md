@@ -26,6 +26,7 @@ Admin storage, CRUD UI, public listing, and public detail pages are prepared.
 - Admin API routes sanitize rich content with `sanitize-html` before writing it to `news_posts`.
 - Admin rows show the stable public URL `/noutati/[slug]`.
 - Cover image links can be pasted from `/admin/uploads`, which returns the public Supabase Storage URL for a public bucket.
+- For the December 2026 Chișinău price comparison, insert `https://catdai.md/news/chisinau-preturi-2026-zone.png` as a body image at the district chart's position. The editor stores it as an ordinary image.
 - `POST /api/admin/news` creates rows.
 - `PATCH /api/admin/news/[id]` updates rows.
 - `DELETE /api/admin/news/[id]` removes rows.
@@ -43,7 +44,8 @@ Admin storage, CRUD UI, public listing, and public detail pages are prepared.
 - `GET /api/news/upvotes?post_id=...` returns the public count and, for authenticated users, their upvote status.
 - `POST /api/news/upvotes` requires a bearer token and inserts one upvote for the authenticated user.
 - The article upvote action refreshes the Supabase session once and retries if production rejects the first bearer token. The same-origin request also includes the access token in the JSON body so production proxy/header handling cannot drop auth only for this action.
-- Article body images on `/noutati/[slug]` open in a full-size lightbox when clicked.
+- Article headers place a compact cover preview beside the headline on wider screens. On phones, the headline spans the full width, with the preview beside the date and counters below it. The preview fits the original image without cropping. The cover and article body images open in the same full-size lightbox.
+- The news detail page enhances the registered district image with a raw/adjusted price comparison, sample counts, and a PNG download. The server renders the static image for readers without JavaScript. The chart runs in the app's React bundle and uses the analysis snapshot stored in code.
 - News detail pages use narrower mobile padding and mobile article type, and sanitized article HTML normalizes non-breaking spaces so admin-authored paragraphs can wrap within the viewport.
 - `sitemap.xml` uses the same published article URLs as `/noutati`, including title-derived slugs on databases without a `slug` column. It uses `created_at` as `lastModified` and revalidates hourly.
 - Static page chrome and list-page metadata on `/noutati` and `/noutati/[slug]` use the active UI language from the URL prefix or `catdai-lang` cookie, while database news title/body content stays exactly as stored in `news_posts`.
@@ -55,6 +57,7 @@ Admin storage, CRUD UI, public listing, and public detail pages are prepared.
 - `src/app/noutati/layout.js`
 - `src/app/noutati/[slug]/page.js`
 - `src/app/noutati/[slug]/NewsPostPageContent.js`
+- `src/app/noutati/[slug]/NewsArticleContent.js`
 - `src/app/api/news/upvotes/route.js`
 - `src/lib/news-content.js`
 - `src/lib/news-upvotes.js`

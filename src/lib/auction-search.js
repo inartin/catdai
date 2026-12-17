@@ -6,6 +6,7 @@ export const transactions = ['sale', 'rent', 'lease'];
 export const statuses = ['open', 'all', 'announced', 'postponed', 'cancelled', 'completed', 'unsuccessful', 'unknown'];
 export const currencies = ['MDL', 'EUR', 'USD', 'RON', 'RUB', 'UAH', 'GBP', 'CHF'];
 export const pageSize = 12;
+export const validAuctionId = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 
 const sorts = {
   newest: ['publication_date', 'desc'],
@@ -70,6 +71,12 @@ export function readAuctionSearch(search) {
   }
   const filtered = fields.some(field => field === 'status' ? values.status !== defaultStatus : Boolean(values[field]));
   return { values, page, issue, filtered };
+}
+
+export function readAuctionPreviewSearch(search) {
+  // Keep paid filters and sorts from revealing locked values through result membership or order.
+  const { locality, property_type, transaction_type, status, page } = search;
+  return readAuctionSearch({ locality, property_type, transaction_type, status, page });
 }
 
 export function auctionPageHref(lang, values = {}, page = 1) {

@@ -1,9 +1,6 @@
-import { auctionListPath, auctionListQuery } from './auction-search.js';
+import { auctionListPath, auctionListQuery, readAuctionPreviewSearch, validAuctionId } from './auction-search.js';
 import { localitySearchName } from './cadastru-streets/locality-catalogue.js';
 import { resolveSupportedCity } from './cadastru-streets/supported-cities.js';
-
-const idPattern = /^[a-f0-9]{64}$/;
-export const validAuctionId = value => typeof value === 'string' && idPattern.test(value);
 
 export function auctionsConfigured() {
   return Boolean(process.env.AUCTIONS_API_URL || (process.env.NODE_ENV === 'production' &&
@@ -88,4 +85,21 @@ export async function getAuction(id) {
   const result = base ? await requestAuctionData(base, `/auctions/${id}`) : await requestIndexedAuctions('detail', { id });
   if (result.state === 'ready' && !validAuctionId(result.data?.id)) return { state: 'unavailable' };
   return result;
+}
+
+function previewLot({ id, status, property_type, transaction_type, locality }) {
+  return { id, status: status ?? 'unknown', property_type, transaction_type, locality };
+}
+
+export async function getAuctionListPreview(search) {
+  const { values, page, issue } = readAuctionPreviewSearch(search);
+  if (issue) return { state: 'invalid' };
+  const result = await getAuctionList(values, page);
+  if (result.state !== 'ready') return result;
+  return { state: 'ready', data: { total: result.data.total, data: result.data.data.map(previewLot) } };
+}
+
+export async function getAuctionPreview(id) {
+  const result = await getAuction(id);
+  return result.state === 'ready' ? { state: 'ready', data: previewLot(result.data) } : result;
 }

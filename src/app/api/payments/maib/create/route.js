@@ -21,7 +21,7 @@ export async function POST(request) {
   const body = await request.json().catch(() => null);
   const freeFeatureError = freeFeatureCheckoutError(body?.product_key);
   if (freeFeatureError) return NextResponse.json({ error: freeFeatureError }, { status: 410 });
-  if (user.is_anonymous && !allowsGuestCheckout(body)) return NextResponse.json({ error: 'Sign in to buy from pricing.' }, { status: 401 });
+  if (user.is_anonymous && !allowsGuestCheckout(body)) return NextResponse.json({ error: 'Sign in to a registered account to complete this purchase.' }, { status: 401 });
   const product = maibProduct(body?.product_key, body?.quantity);
   if (!product || !UUID.test(body?.request_key || '')) return NextResponse.json({ error: 'Invalid product or request key.' }, { status: 400 });
   if (body.terms_accepted !== true || body.terms_version !== MAIB_TERMS_VERSION) return NextResponse.json({ error: 'Accept the current Terms and Conditions.' }, { status: 400 });

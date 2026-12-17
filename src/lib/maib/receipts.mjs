@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { paymentSiteOrigin } from '../payment-urls.mjs';
 import { getCadastruSharePath } from '../cadastru-share-url.js';
 import { MAIB_FEATURE_LABELS, purchaseMessages, receiptEmail } from './purchase.mjs';
-import { maibOrderQuantity } from './products.mjs';
+import { AUCTION_PASS_PRODUCT, maibOrderQuantity } from './products.mjs';
 
 export function receiptConfig(env = process.env) {
   const port = Number(env.MAIB_SMTP_PORT || 587);
@@ -27,6 +27,7 @@ export function buildReceipt(order, reportPath = null) {
   const values = {
     siteUrl: origin, orderId: order.id, paidAt, amount,
     currency: order.currency_code, productTitle: order.product_title, quantity: maibOrderQuantity(order),
+    delivery: messages[order.product_key === AUCTION_PASS_PRODUCT ? 'maib.auctionPassPeriod' : 'maib.receiptCreditDelivery'],
     features: Object.entries(order.grants).filter(([feature]) => MAIB_FEATURE_LABELS[feature])
       .map(([feature, count]) => `${messages[MAIB_FEATURE_LABELS[feature]]}: ${count}`).join('\n\n'),
     refund: order.refunded_minor > 0

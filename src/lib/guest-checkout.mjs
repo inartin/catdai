@@ -1,15 +1,17 @@
-// A guest checkout must originate from a feature result. Pricing keeps its login gate.
+import { AUCTION_PASS_PRODUCT } from './maib/products.mjs';
+
 export function featureResultPath(value) {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || /[\\\x00-\x1f]/.test(value)) return null;
   try {
     const url = new URL(value, 'https://catdai.local');
-    return url.origin === 'https://catdai.local' && /^\/(?:ro\/|ru\/|en\/)?(?:cadastru\/rezultat|evaluare|anunt|calculator)\/?$/.test(url.pathname)
+    return url.origin === 'https://catdai.local' && /^\/(?:ro\/|ru\/|en\/)?(?:cadastru\/rezultat|evaluare|anunt|calculator|licitatii(?:\/[a-f0-9]{64})?)\/?$/.test(url.pathname)
       ? `${url.pathname}${url.search}${url.hash}` : null;
   } catch { return null; }
 }
 
-export function allowsGuestCheckout({ checkout_source, return_to } = {}) {
-  return checkout_source !== 'pricing' && Boolean(featureResultPath(return_to));
+// Guest checkout is available from supported result pages. The auction pass belongs to a registered account.
+export function allowsGuestCheckout({ checkout_source, product_key, return_to } = {}) {
+  return checkout_source !== 'pricing' && product_key !== AUCTION_PASS_PRODUCT && Boolean(featureResultPath(return_to));
 }
 
 const ACCOUNT_PROMPT_KEY = 'catdai:guest-account-prompt';

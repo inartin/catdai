@@ -65,6 +65,9 @@ for(const path of ['/evaluare?city=Chisinau','/ru/evaluare?type=rent','/anunt?li
 for(const path of ['/pricing','/profile','https://evil.test/evaluare','//evil.test/evaluare','/\\evil.test/evaluare','/\n/evaluare',null]) {
   assert.equal(guestCheckout.allowsGuestCheckout({return_to:path}),false);
 }
+for (const return_to of ['/ro/licitatii', '/evaluare']) {
+  assert.equal(guestCheckout.allowsGuestCheckout({ return_to, product_key: maibProducts.AUCTION_PASS_PRODUCT }), false);
+}
 const proof = upgradeCookie.createGuestUpgradeCookie(guestId);
 assert.equal(upgradeCookie.readGuestUpgradeCookie(proof),guestId);
 assert.equal(upgradeCookie.readGuestUpgradeCookie(proof.replace(guestId,accountId)),null);
@@ -282,7 +285,18 @@ view=await paymentHarness(featureQuery+'&checkout_source=pricing');
 assert.equal(find(view.tree,node=>node.type==='button'&&node.props.children==='payment.continueAsGuest').length,0);
 assert.equal(find(view.tree,node=>node.type==='@/components/AuthOptions').length,1,'pricing checkout retains login options');
 const signedOutPaymentAuth=paymentAuth;
+const auctionQuery = `?product_key=${maibProducts.AUCTION_PASS_PRODUCT}&return_to=%2Fro%2Flicitatii`;
+const guestSetupsBeforeAuctions = guestSetups;
+for (const session of [null, guestSession]) {
+  paymentAuth = { ...signedOutPaymentAuth, session, user: session?.user, isGuest: Boolean(session) };
+  const checkout = await paymentHarness(auctionQuery);
+  assert.equal(find(checkout.tree, node => node.type === '@/components/AuthOptions').length, 1);
+  assert.equal(find(checkout.tree, node => node.type === 'form').length, 0);
+}
+assert.equal(guestSetups, guestSetupsBeforeAuctions, 'auction checkout never starts a guest session');
 paymentAuth=signedInPricingAuth;
+const auctionCheckout = await paymentHarness(auctionQuery);
+assert.equal(find(auctionCheckout.tree, node => node.type === 'form').length, 1, 'a registered account can buy the auction pass');
 view=await paymentHarness(new URL(pricingPath,'https://catdai.test').search);
 assert.equal(find(view.tree,node=>node.type==='@/components/AuthOptions').length,0,'pricing checkout hides login after Google returns');
 assert.equal(find(view.tree,node=>node.type==='form').length,1,'pricing checkout opens the payment form after sign-in');

@@ -9,7 +9,7 @@ import CheckoutPackagesCard from '@/components/CheckoutPackagesCard';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
 import PaymentLogos from '@/components/PaymentLogos';
-import { maibProduct } from '@/lib/maib/products.mjs';
+import { AUCTION_PASS_PRODUCT, maibProduct } from '@/lib/maib/products.mjs';
 import { MAIB_TERMS_VERSION, receiptEmail, maibProductTitle } from '@/lib/maib/purchase.mjs';
 import { MAIB_FINAL_STATUSES, maibResultContext } from '@/lib/maib/result.mjs';
 import MaibPaymentResultCard from '@/components/MaibPaymentResultCard';
@@ -55,8 +55,10 @@ export default function MaibPaymentPage({ result = false, sandbox = false, cadas
   const returnTracked = useRef(false);
   const inFlight = useRef(false);
   const pricingCheckout = params?.get('checkout_source') === 'pricing';
-  const guestAllowed = allowsGuestCheckout({ checkout_source: params?.get('checkout_source'), return_to: params?.get('return_to') });
-  const checkoutSession = session && (!isGuest || guestAllowed);
+  const guestAllowed = allowsGuestCheckout({
+    checkout_source: params?.get('checkout_source'), product_key: params?.get('product_key'), return_to: params?.get('return_to'),
+  });
+  const checkoutSession = !isGuest || guestAllowed ? session : null;
   useEffect(() => {
     if (!checkoutQuery) setParams(new URLSearchParams(window.location.search));
   }, [checkoutQuery]);
@@ -125,7 +127,7 @@ export default function MaibPaymentPage({ result = false, sandbox = false, cadas
         } else timer = setTimeout(poll, 5000);
         const destination = maibResultContext(data).autoReturnTo;
         if (['paid','partially_refunded'].includes(data.status) && destination) {
-          if (isGuest) queueGuestAccountPrompt({ userId: user?.id, provider: 'maib', order: data });
+          if (isGuest && data.product_key !== AUCTION_PASS_PRODUCT) queueGuestAccountPrompt({ userId: user?.id, provider: 'maib', order: data });
           window.location.replace(paymentAppLink(destination));
         }
       } catch {
@@ -137,7 +139,7 @@ export default function MaibPaymentPage({ result = false, sandbox = false, cadas
   }, [result, params, session?.access_token, user?.id, isGuest, refresh, t, sandbox]);
   async function start(event) {
     event.preventDefault();
-    if (inFlight.current || !product || (!session?.access_token && !guestAllowed)) return;
+    if (inFlight.current || !product || (!checkoutSession?.access_token && !guestAllowed)) return;
     const paymentEmail = receiptEmail(email);
     const firstInvalidField = !paymentEmail || emailField.current?.validity.typeMismatch ? 'email' : !accepted ? 'terms' : null;
     if (firstInvalidField) {
@@ -151,7 +153,7 @@ export default function MaibPaymentPage({ result = false, sandbox = false, cadas
     inFlight.current = true; setBusy(true); setError('');
     let guestSessionFailed = false;
     try {
-      let paymentSession = session;
+      let paymentSession = checkoutSession;
       if (!paymentSession?.access_token && guestAllowed) {
         const outcome = await continueAsGuest();
         if (outcome.error || !outcome.session?.access_token) { guestSessionFailed = true; throw new Error('Guest session unavailable'); }
@@ -203,10 +205,11 @@ export default function MaibPaymentPage({ result = false, sandbox = false, cadas
   const amount = `${((order?.amount_minor ?? product?.amount_minor ?? 0) / 100).toLocaleString(lang === 'en' ? 'en-GB' : lang === 'ru' ? 'ru-MD' : 'ro-MD')} ${order?.currency_code || product?.currency_code || 'MDL'}`;
   const useCount = Object.values(grants).reduce((total, count) => total + count, 0);
   const usePlural = new Intl.PluralRules(lang).select(useCount);
+  const auctionPass = product?.key === AUCTION_PASS_PRODUCT;
   const hasUseCountTitle = params?.get('checkout_source') === 'pricing' || product?.key.startsWith('all_features_') || product?.key.startsWith('credits_');
   const isFeatureCheckout = !result && params?.get('checkout_source') !== 'pricing' && product?.key.endsWith('_single');
   const featureContent = isFeatureCheckout ? FEATURE_PURCHASE_CONTENT[product.key] : null;
-  const isContextualCheckout = Boolean(featureContent);
+  const isContextualCheckout = auctionPass || Boolean(featureContent);
   const backToResultPath = isContextualCheckout ? featureResultPath(params?.get('return_to')) : null;
   const property = isContextualCheckout && product.key === 'cadastru_lookup_single' ? cadastruProperty : null;
   const propertyAddress = property?.address || formatSearchedAddress(property?.searchedAddress, t);
@@ -236,9 +239,9 @@ export default function MaibPaymentPage({ result = false, sandbox = false, cadas
         {product && <>
           <div className={`flex justify-between ${property ? 'mb-2 gap-2 sm:mb-3 sm:gap-4' : 'mb-4 gap-4'}`}>
             <div className="min-w-0">
-              <h2 className={`font-bold ${property ? 'text-base leading-tight sm:text-xl' : 'text-xl'}`}>{isContextualCheckout ? t(featureContent.checkoutTitle) : order?.product_title || maibProductTitle(product.key, lang, product.quantity, result ? undefined : params?.get('checkout_source'))}</h2>
+              <h2 className={`font-bold ${property ? 'text-base leading-tight sm:text-xl' : 'text-xl'}`}>{featureContent ? t(featureContent.checkoutTitle) : order?.product_title || maibProductTitle(product.key, lang, product.quantity, result ? undefined : params?.get('checkout_source'))}</h2>
               <p className={`text-gray-600 ${property ? 'mt-1 text-xs sm:mt-2 sm:text-sm' : 'mt-2 text-sm'}`}>
-                {property || hasUseCountTitle ? t('maib.extraBadge') : isContextualCheckout ? t(`payment.checkoutUnlocks.${usePlural}`, { count: useCount }) : t(`maib.checkoutUses.${usePlural}`, { count: useCount })}
+                {auctionPass ? t('maib.auctionPassPeriod') : property || hasUseCountTitle ? t('maib.extraBadge') : isContextualCheckout ? t(`payment.checkoutUnlocks.${usePlural}`, { count: useCount }) : t(`maib.checkoutUses.${usePlural}`, { count: useCount })}
               </p>
             </div>
             <strong className={`shrink-0 text-xl ${isContextualCheckout ? 'text-emerald-800' : ''}`}>{amount}</strong>
@@ -253,21 +256,32 @@ export default function MaibPaymentPage({ result = false, sandbox = false, cadas
               <dd className="break-words font-semibold">{propertyAddress}</dd>
             </div>}
           </dl>}
-          {property ? property.benefits && <div className="mb-3 border-t border-emerald-100 pt-2 sm:mb-6 sm:pt-4">
+          {property || auctionPass ? (property?.benefits || auctionPass) && <div className="mb-3 border-t border-emerald-100 pt-2 sm:mb-6 sm:pt-4">
             <p className="mb-2 text-xs font-semibold leading-4 text-gray-950 sm:mb-3 sm:text-sm sm:leading-5">{t('cadastru.checkout.availableData')}</p>
-            <FeaturePurchaseBenefits cadastruBenefits={property.benefits} compact />
-          </div> : isContextualCheckout && <>
+            <FeaturePurchaseBenefits productKey={product.key} cadastruBenefits={property?.benefits} compact />
+            {auctionPass && <>
+              <p className="mt-2 text-xs leading-relaxed text-gray-600">{t('maib.auctionPassAvailability')}</p>
+              <div className="mt-3 border-t border-gray-200 pt-3 text-sm text-gray-600">
+                <p className="font-semibold text-gray-900">{t('maib.auctionPassPlanned')}</p>
+                <ul className="mt-1 list-disc space-y-1 pl-5">
+                  <li>{t('maib.auctionPassPlannedCadastral')}</li>
+                  <li>{t('maib.auctionPassPlannedMarketPrices')}</li>
+                </ul>
+              </div>
+            </>}
+          </div> : featureContent && <>
             <p className="border-t border-emerald-100 pt-4 text-sm font-semibold text-gray-950">{t('payment.featureIncludes')}</p>
             <div className="mb-6 mt-3">
               <FeaturePurchaseBenefits productKey={product.key} />
               {product.key === 'cadastru_lookup_single' && <p className="mt-4 text-xs leading-relaxed text-gray-500"><em>{t('cadastru.purchaseAvailabilityNote')}</em></p>}
             </div>
           </>}
-          {!result && !isFeatureCheckout && <p className="mb-5 text-sm text-gray-600">{t('maib.checkoutCreditNote')}</p>}
+          {!result && !isFeatureCheckout && !auctionPass && <p className="mb-5 text-sm text-gray-600">{t('maib.checkoutCreditNote')}</p>}
         </>}
         {!params || (loading && !guestAllowed) ? <p>{t('payment.checkoutLoading')}</p> : !checkoutSession && !guestAllowed ? <>
-          {pricingCheckout && <><p className="mb-5">{t('payment.loginRequiredForCheckout')}</p><AuthOptions /></>}
-          {!pricingCheckout && !guestAllowed && <p>{t('payment.checkoutContextRequired')}</p>}
+          {pricingCheckout || auctionPass ? <>
+            <p className="mb-5">{t(auctionPass ? 'maib.auctionPassLoginRequired' : 'payment.loginRequiredForCheckout')}</p><AuthOptions />
+          </> : <p>{t('payment.checkoutContextRequired')}</p>}
         </> : product ? <>
           <form noValidate onSubmit={start}>
             <label htmlFor="receipt-email" className="block text-sm font-semibold">{t('maib.receiptEmail')}</label>
@@ -293,7 +307,7 @@ export default function MaibPaymentPage({ result = false, sandbox = false, cadas
         </> : <p>{t('maib.invalidProduct')}</p>}
         {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
       </section>
-      <CheckoutPackagesCard showSavings={!property} />
+      {!auctionPass && <CheckoutPackagesCard showSavings={!property} />}
       </>}
     </main>
     {!result && <Footer checkout />}

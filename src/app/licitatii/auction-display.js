@@ -32,10 +32,10 @@ export function auctionWhen(date, time, lang) {
   return [day, hour].filter(Boolean).join(' · ');
 }
 
-export function gazetteUrl(value) {
+export function gazetteUrl(value, origin) {
   try {
     const url = new URL(value);
-    return url.origin === 'https://monitorul.gov.md' && !url.username && !url.password ? url.href : null;
+    return url.origin === origin && !url.username && !url.password ? url.href : null;
   } catch {
     return null;
   }

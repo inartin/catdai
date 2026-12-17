@@ -7,11 +7,6 @@ export function auctionsConfigured() {
     process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_KEY));
 }
 
-function auctionApiUrl() {
-  return process.env.AUCTIONS_API_URL ||
-    (process.env.NODE_ENV === 'development' ? 'http://127.0.0.1:8790' : '');
-}
-
 function textKey(value) {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
@@ -63,7 +58,7 @@ async function requestAuctionData(base, path) {
 }
 
 export async function getAuctionList(values, page) {
-  const base = auctionApiUrl();
+  const base = process.env.AUCTIONS_API_URL;
   const result = base
     ? await requestAuctionData(base, auctionListPath(values, page))
     : await requestIndexedAuctions('list', {
@@ -81,7 +76,7 @@ export async function getAuctionList(values, page) {
 
 export async function getAuction(id) {
   if (!validAuctionId(id)) return { state: 'not-found' };
-  const base = auctionApiUrl();
+  const base = process.env.AUCTIONS_API_URL;
   const result = base ? await requestAuctionData(base, `/auctions/${id}`) : await requestIndexedAuctions('detail', { id });
   if (result.state === 'ready' && !validAuctionId(result.data?.id)) return { state: 'unavailable' };
   return result;

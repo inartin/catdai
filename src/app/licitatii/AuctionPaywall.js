@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import BlurWall from '@/components/BlurWall';
 import LockIcon from '@/components/icons/LockIcon';
 import { useAuth } from '@/context/AuthContext';
 import { AUCTION_PASS_PRODUCT, maibProduct } from '@/lib/maib/products.mjs';
@@ -70,9 +69,7 @@ export function useAuctionAccess(endpoint) {
 }
 
 export function LockedAuctionValue() {
-  return <BlurWall className="inline-block max-w-full rounded" overlayClassName="bg-surface/25">
-    <span aria-hidden="true" className="select-none">••••••••••</span>
-  </BlurWall>;
+  return <span aria-hidden="true" className="inline-block max-w-full select-none blur-sm">999999</span>;
 }
 
 export function AuctionOffer({ access, checkoutEnabled, returnTo, lang, copy }) {

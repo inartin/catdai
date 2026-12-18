@@ -11,6 +11,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useTranslation } from "@/context/LanguageContext";
 import { supabase } from "@/lib/supabase";
 import { recordNewsView } from "@/lib/news-view-tracking";
+import { localizedPublicPath } from "@/lib/language";
 
 function fmtDate(value, lang) {
   if (!value) return "";
@@ -189,7 +190,7 @@ export default function NewsPostPageContent({ post, latestNewsPosts, articleHtml
             />
 
             <Link
-              href="/noutati"
+              href={localizedPublicPath("/noutati", lang)}
               className="group mb-4 flex w-fit items-center gap-1.5 text-gray-500 transition-colors hover:text-gray-700"
             >
               <svg
@@ -261,7 +262,7 @@ export default function NewsPostPageContent({ post, latestNewsPosts, articleHtml
               )}
             </header>
 
-            <NewsArticleContent articleHtml={articleHtml} onImageClick={openArticleImage} />
+            <NewsArticleContent articleHtml={articleHtml} onImageClick={openArticleImage} lang={lang} />
           </article>
 
           {latestNewsPosts.length > 0 && (
@@ -280,7 +281,7 @@ export default function NewsPostPageContent({ post, latestNewsPosts, articleHtml
                     {latestNewsPosts.map((entry) => (
                       <Link
                         key={entry.id}
-                        href={`/noutati/${entry.slug}`}
+                        href={localizedPublicPath(`/noutati/${entry.slug}`, lang)}
                         className="group block rounded-xl border border-gray-100 p-3 transition-colors hover:border-primary/30 hover:bg-primary/5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400">

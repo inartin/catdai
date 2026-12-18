@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import RichTextEditor from "@/components/admin/RichTextEditor";
+import { localizedPublicPath } from "@/lib/language";
 
 const emptyForm = {
   title: "",
   description: "",
+  title_ru: "",
+  description_ru: "",
   cover_image_url: "",
 };
 
@@ -63,6 +66,8 @@ export default function AdminNewsPage() {
     setForm({
       title: item.title || "",
       description: item.description || "",
+      title_ru: item.title_ru || "",
+      description_ru: item.description_ru || "",
       cover_image_url: item.cover_image_url || "",
     });
     setFormError("");
@@ -209,6 +214,36 @@ export default function AdminNewsPage() {
             </div>
           </div>
 
+          <label className="block">
+            <span className="text-sm font-medium text-gray-700">Russian title (optional)</span>
+            <input
+              value={form.title_ru}
+              onChange={(event) => updateField("title_ru", event.target.value)}
+              className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 outline-none transition-colors focus:border-primary"
+              maxLength={180}
+            />
+          </label>
+
+          <div className="block">
+            <span className="text-sm font-medium text-gray-700">Russian description (optional)</span>
+            <div className="mt-1">
+              {/<table\b/i.test(editingItem?.description_ru || "") ? (
+                <textarea
+                  aria-label="Russian description HTML"
+                  value={form.description_ru}
+                  onChange={(event) => updateField("description_ru", event.target.value)}
+                  rows={12}
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 font-mono text-sm text-gray-900"
+                />
+              ) : (
+                <RichTextEditor
+                  value={form.description_ru}
+                  onChange={(value) => updateField("description_ru", value)}
+                />
+              )}
+            </div>
+          </div>
+
           <div className="flex justify-end">
             <button
               type="submit"
@@ -242,12 +277,22 @@ export default function AdminNewsPage() {
                   <h2 className="text-base font-semibold text-gray-900">{item.title}</h2>
                   {item.slug && (
                     <a
-                      href={`/noutati/${item.slug}`}
+                      href={localizedPublicPath(`/noutati/${item.slug}`, "ro")}
                       target="_blank"
                       rel="noreferrer"
                       className="mt-1 inline-block break-all text-xs font-medium text-primary hover:underline"
                     >
-                      /noutati/{item.slug}
+                      {localizedPublicPath(`/noutati/${item.slug}`, "ro")}
+                    </a>
+                  )}
+                  {item.slug && item.title_ru && item.description_ru && (
+                    <a
+                      href={localizedPublicPath(`/noutati/${item.slug}`, "ru")}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-1 block break-all text-xs font-medium text-primary hover:underline"
+                    >
+                      {localizedPublicPath(`/noutati/${item.slug}`, "ru")}
                     </a>
                   )}
                   <div

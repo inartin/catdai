@@ -28,7 +28,7 @@ Romanian and Russian UI; English is available for Cadastru search/results/shared
 - MAIB and Paddle checkout/status pages use RO/RU/EN copy and server metadata. English survives guest checkout, order snapshots, receipts, retry and property-return links. `20261030152614_english_maib_payment_language.sql` was applied to the shared CatDai database on 30 October 2026; it permits English order snapshots while retaining Romanian as the default.
 - Standalone Cadastru payment emails use `maib.cadastruReceipt*` in all three locales. The saved order language controls the subject, searched-address/number label, body and public report URL; official addresses and identifiers remain as searched.
 - Localized FAQ routes exist at `/ro/faq` and `/ru/faq`.
-- `/noutati` and `/noutati/[slug]` localize static page chrome from the URL language or `catdai-lang` cookie through a route-level language provider; database-backed news content is not translated by the app.
+- News uses `/ro/noutati` and `/ro/noutati/[slug]` as the Romanian canonical URLs and `/ru/noutati` and `/ru/noutati/[slug]` for translated Russian content. The URL determines article language. The original unprefixed URLs continue to render Romanian.
 - Landing 999.md analyzer feature paper labels are localized through `linkAnalyzer.feature*` keys.
 
 ## Current Default

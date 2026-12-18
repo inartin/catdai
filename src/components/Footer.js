@@ -3,6 +3,7 @@
 import usePaymentProvider from "@/components/usePaymentProvider";
 import Link from "next/link";
 import { useTranslation } from "@/context/LanguageContext";
+import { localizedPublicPath } from "@/lib/language";
 import TelegramIcon from "@/components/icons/TelegramIcon";
 import { COOKIE_SETTINGS_EVENT } from "@/lib/google-consent.mjs";
 import FooterAppearance from "@/components/FooterAppearance";
@@ -105,7 +106,7 @@ export default function Footer({ checkout = false }) {
             <Link href="/about" className="hover:text-foreground transition-colors">
               {t("nav.about")}
             </Link>
-            <Link href="/noutati" className="hover:text-foreground transition-colors">
+            <Link href={localizedPublicPath("/noutati", lang)} className="hover:text-foreground transition-colors">
               {t("nav.news")}
             </Link>
             <Link href={faqHref} className="hover:text-foreground transition-colors">

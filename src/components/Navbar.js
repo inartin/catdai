@@ -242,6 +242,7 @@ export default function Navbar({ showControls = true, homeHref, compact = false 
   const isCadastruRoute = /^\/(?:(?:ro|ru|en)\/)?(?:cadastru(?:\/|$)|c\/)/.test(pathname);
   const isBuyRentRoute = /^\/(?:(?:ro|ru|en)\/)?cumparare-sau-chirie\/?$/.test(pathname);
   const isAuctionsRoute = /^\/(?:(?:ro|ru|en)\/)?licitatii(?:\/|$)/.test(pathname);
+  const isNewsRoute = /^\/noutati(?:\/|$)/.test(basePath);
   const localizedRoute = isCadastruRoute || isBuyRentRoute || isAuctionsRoute;
   const isCalculatorPath = basePath === "/calculator";
   const isPricingPath = basePath === "/pricing";
@@ -262,7 +263,7 @@ export default function Navbar({ showControls = true, homeHref, compact = false 
     if (example) {
       const target = example.paths[nextLang];
       if (pathname !== target) window.location.assign(`${target}${window.location.search}${window.location.hash}`);
-    } else if (localizedRoute || basePath === "/faq" || BILINGUAL_PUBLIC_PATHS.includes(basePath)) {
+    } else if (localizedRoute || isNewsRoute || basePath === "/faq" || BILINGUAL_PUBLIC_PATHS.includes(basePath)) {
       const target = localizedRoute || basePath === "/faq"
         ? `/${nextLang}${basePath}`
         : localizedPublicPath(basePath, nextLang);

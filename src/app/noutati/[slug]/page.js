@@ -1,15 +1,16 @@
 import NewsPostPageContent from "@/app/noutati/[slug]/NewsPostPageContent";
 import { getNewsRequestLanguage } from "@/app/noutati/news-i18n";
 import { getNewsExcerpt, getTextFromNewsHtml, sanitizeNewsHtml } from "@/lib/news-content";
-import { fetchPublishedNewsPostBySlug, fetchPublishedNewsPosts } from "@/lib/news-posts";
+import { fetchPublishedNewsPostBySlug, fetchPublishedNewsPosts, hasRussianNewsTranslation, localizeNewsPost } from "@/lib/news-posts";
 import { serializeJsonLd, toAbsoluteUrl } from "@/lib/seo";
-import { notFound } from "next/navigation";
+import { localizedPublicPath, publicPageAlternates } from "@/lib/language";
+import { notFound, redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
 const analysisCoverPath = "/news/chisinau-preturi-2026/coperta-analiza-chisinau";
 
-function getSocialCover(post) {
+function getSocialCover(post, lang) {
   const cover = post.cover_image_url?.trim();
   if (!cover) return undefined;
 
@@ -20,7 +21,9 @@ function getSocialCover(post) {
       type: "image/jpeg",
       width: 1200,
       height: 630,
-      alt: "În Chișinău, agențiile cereau cu 10,4% mai mult pe m² în ansamblu și cu 2,3% mai mult la apartamente comparabile.",
+      alt: lang === "ru"
+        ? "В Кишинёве агентства в целом просили на 10,4% больше за м², а за сопоставимые квартиры - на 2,3% больше."
+        : "În Chișinău, agențiile cereau cu 10,4% mai mult pe m² în ansamblu și cu 2,3% mai mult la apartamente comparabile.",
     };
   }
 
@@ -34,12 +37,12 @@ function getSocialCover(post) {
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const [lang, post] = await Promise.all([
+  const [lang, original] = await Promise.all([
     getNewsRequestLanguage(),
     fetchPublishedNewsPostBySlug(slug),
   ]);
 
-  if (!post) {
+  if (!original) {
     return {
       title: `${lang === "ru" ? "Новость недоступна" : "Noutate indisponibilă"} | CatDai`,
       robots: {
@@ -49,9 +52,13 @@ export async function generateMetadata({ params }) {
     };
   }
 
-  const path = `/noutati/${post.slug}`;
+  const hasRussian = hasRussianNewsTranslation(original);
+  const articleLang = lang === "ru" && hasRussian ? "ru" : "ro";
+  const post = localizeNewsPost(original, articleLang);
+  const basePath = `/noutati/${post.slug}`;
+  const path = localizedPublicPath(basePath, articleLang);
   const description = getNewsExcerpt(post.description);
-  const cover = getSocialCover(post);
+  const cover = getSocialCover(post, articleLang);
   const images = cover ? [cover] : undefined;
 
   return {
@@ -59,6 +66,7 @@ export async function generateMetadata({ params }) {
     description,
     alternates: {
       canonical: path,
+      ...(hasRussian ? { languages: publicPageAlternates(basePath) } : {}),
     },
     openGraph: {
       title: post.title,
@@ -66,7 +74,7 @@ export async function generateMetadata({ params }) {
       url: path,
       siteName: "CatDai",
       type: "article",
-      locale: lang === "ru" ? "ru_MD" : "ro_MD",
+      locale: articleLang === "ru" ? "ru_MD" : "ro_MD",
       publishedTime: post.created_at,
       images,
     },
@@ -81,17 +89,23 @@ export async function generateMetadata({ params }) {
 
 export default async function NewsPostPage({ params }) {
   const { slug } = await params;
-  const [post, allNewsPosts] = await Promise.all([
+  const [lang, original, allNewsPosts] = await Promise.all([
+    getNewsRequestLanguage(),
     fetchPublishedNewsPostBySlug(slug),
     fetchPublishedNewsPosts(),
   ]);
 
-  if (!post) notFound();
+  if (!original) notFound();
+  if (lang === "ru" && !hasRussianNewsTranslation(original)) {
+    redirect(localizedPublicPath(`/noutati/${original.slug}`, "ro"));
+  }
+  const post = localizeNewsPost(original, lang);
 
   const latestNewsPosts = allNewsPosts
-    .filter((entry) => entry.slug !== post.slug)
-    .slice(0, 5);
-  const postUrl = toAbsoluteUrl(`/noutati/${post.slug}`);
+    .filter((entry) => entry.slug !== post.slug && (lang !== "ru" || hasRussianNewsTranslation(entry)))
+    .slice(0, 5)
+    .map((entry) => localizeNewsPost(entry, lang));
+  const postUrl = toAbsoluteUrl(localizedPublicPath(`/noutati/${post.slug}`, lang));
   const articleHtml = sanitizeNewsHtml(post.description);
   const articleText = getTextFromNewsHtml(articleHtml);
   const jsonLd = {
@@ -99,6 +113,7 @@ export default async function NewsPostPage({ params }) {
     "@type": "NewsArticle",
     headline: post.title,
     description: articleText,
+    inLanguage: lang,
     datePublished: post.created_at,
     dateModified: post.created_at,
     mainEntityOfPage: postUrl,

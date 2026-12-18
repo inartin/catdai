@@ -1,9 +1,9 @@
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { auctionsConfigured } from "@/lib/auctions-api";
 import { getCanonicalSiteUrl } from "@/lib/seo";
-import { BILINGUAL_PUBLIC_PATHS, cadastruLanguageAlternates, publicPageAlternates } from "@/lib/language";
+import { BILINGUAL_PUBLIC_PATHS, cadastruLanguageAlternates, localizedPublicPath, publicPageAlternates } from "@/lib/language";
 import { cadastruExampleAlternates, cadastruExamples } from "@/lib/cadastru-example";
-import { fetchPublishedNewsPosts } from "@/lib/news-posts";
+import { fetchPublishedNewsPosts, hasRussianNewsTranslation } from "@/lib/news-posts";
 
 export const revalidate = 3600;
 
@@ -14,7 +14,6 @@ const INDEXABLE_STATIC_PATHS = [
   "/ro/cumparare-sau-chirie",
   "/ru/cumparare-sau-chirie",
   "/en/cumparare-sau-chirie",
-  "/noutati",
   "/about",
   "/terms",
   "/privacy",
@@ -47,6 +46,9 @@ export default async function sitemap() {
     entries.push(...[languages.ro, languages.ru].map((url) => ({ url, alternates: { languages } })));
   }
 
+  const newsLanguages = absoluteAlternates(publicPageAlternates("/noutati"));
+  entries.push(...[newsLanguages.ro, newsLanguages.ru].map((url) => ({ url, alternates: { languages: newsLanguages } })));
+
   for (const { paths } of Object.values(cadastruExamples)) {
     const languages = absoluteAlternates(cadastruExampleAlternates(paths));
     entries.push(...Object.values(paths).map((path) => ({
@@ -77,10 +79,15 @@ export default async function sitemap() {
 
   try {
     const posts = await fetchPublishedNewsPosts({ includeCounts: false });
-    const newsEntries = posts.map((post) => ({
-      url: `${siteUrl}/noutati/${post.slug}`,
-      lastModified: new Date(post.created_at),
-    }));
+    const newsEntries = posts.flatMap((post) => {
+      const path = `/noutati/${post.slug}`;
+      const lastModified = new Date(post.created_at);
+      if (!hasRussianNewsTranslation(post)) {
+        return [{ url: `${siteUrl}${localizedPublicPath(path, "ro")}`, lastModified }];
+      }
+      const languages = absoluteAlternates(publicPageAlternates(path));
+      return [languages.ro, languages.ru].map((url) => ({ url, lastModified, alternates: { languages } }));
+    });
 
     entries.push(...newsEntries);
   } catch (error) {

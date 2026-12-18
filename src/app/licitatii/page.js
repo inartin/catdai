@@ -15,10 +15,11 @@ export async function generateMetadata({ searchParams }) {
   const canonical = auctionPageHref(lang);
   const localized = ['ro', 'ru', 'en'].includes(requestHeaders.get('x-catdai-lang'));
   const index = localized && auctionsConfigured() && !filtered && page === 1;
+  const description = `${copy.sourceClaim}. ${copy.intro}`;
   return {
-    title: `${copy.title} | CatDai`, description: copy.intro, robots: { index, follow: true },
+    title: `${copy.title} | CatDai`, description, robots: { index, follow: true },
     alternates: { canonical, languages: cadastruLanguageAlternates('/licitatii') },
-    openGraph: { title: copy.title, description: copy.intro, url: canonical, locale: OG_LOCALES[lang], type: 'website' },
+    openGraph: { title: copy.title, description, url: canonical, locale: OG_LOCALES[lang], type: 'website' },
   };
 }
 

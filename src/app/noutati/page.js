@@ -1,11 +1,11 @@
 import NewsListPageContent from "@/app/noutati/NewsListPageContent";
 import { getNewsRequestLanguage, translations } from "@/app/noutati/news-i18n";
-import { fetchPublishedNewsPosts } from "@/lib/news-posts";
-
-const canonicalPath = "/noutati";
+import { fetchPublishedNewsPosts, hasRussianNewsTranslation, localizeNewsPost } from "@/lib/news-posts";
+import { localizedPublicPath, publicPageAlternates } from "@/lib/language";
 
 export async function generateMetadata() {
   const lang = await getNewsRequestLanguage();
+  const canonicalPath = localizedPublicPath("/noutati", lang);
   const title = translations[lang]["news.title"];
   const description = translations[lang]["news.subtitle"];
 
@@ -14,6 +14,7 @@ export async function generateMetadata() {
     description,
     alternates: {
       canonical: canonicalPath,
+      languages: publicPageAlternates("/noutati"),
     },
     openGraph: {
       title,
@@ -34,7 +35,9 @@ export async function generateMetadata() {
 export const dynamic = "force-dynamic";
 
 export default async function NoutatiPage() {
-  const newsPosts = await fetchPublishedNewsPosts();
+  const [lang, posts] = await Promise.all([getNewsRequestLanguage(), fetchPublishedNewsPosts()]);
+  const newsPosts = (lang === "ru" ? posts.filter(hasRussianNewsTranslation) : posts)
+    .map((post) => localizeNewsPost(post, lang));
 
   return <NewsListPageContent newsPosts={newsPosts} />;
 }

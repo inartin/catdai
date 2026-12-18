@@ -5,6 +5,7 @@ import Navbar from "@/components/Navbar";
 import NewsViewCount from "@/components/NewsViewCount";
 import Link from "next/link";
 import { useTranslation } from "@/context/LanguageContext";
+import { localizedPublicPath } from "@/lib/language";
 
 function fmtDate(value, lang) {
   if (!value) return "";
@@ -38,7 +39,7 @@ export default function NewsListPageContent({ newsPosts }) {
             {newsPosts.map((post) => (
               <Link
                 key={post.id}
-                href={`/noutati/${post.slug}`}
+                href={localizedPublicPath(`/noutati/${post.slug}`, lang)}
                 className="group overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm transition-colors hover:border-primary/30"
               >
                 <div className="aspect-[16/10] bg-gray-100">

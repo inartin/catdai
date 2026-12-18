@@ -2,27 +2,36 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import LockIcon from '@/components/icons/LockIcon';
 import { auctionCopy } from '@/lib/auction-copy';
-import { auctionPageHref, pageSize, readAuctionPreviewSearch, readAuctionSearch } from '@/lib/auction-search';
+import { auctionAccessEndpoint, auctionPageHref, pageSize, readAuctionPreviewSearch, readAuctionSearch } from '@/lib/auction-search';
 import AuctionFilterDisclosure from './AuctionFilterDisclosure';
 import AuctionFilters from './AuctionFilters';
 import { AuctionOffer, LockedAuctionValue, useAuctionAccess } from './AuctionPaywall';
 import { auctionAmount, auctionArea, auctionDate, auctionTitle, auctionWhen, numberLabel, Status } from './auction-display';
 
-function AuctionCard({ lot, href, lang, copy, locked }) {
+function AuctionCard({ lot, href, lang, copy, locked, checking, prefetchAccess }) {
+  const router = useRouter();
   const location = lot.full_address || [lot.locality, lot.district].filter(Boolean).join(', ');
   const area = auctionArea(lot.property_area_m2 ?? lot.land_area_m2, lang);
-  const number = lot.cadastral_number || (lot.cadastral_numbers?.length === 1 ? lot.cadastral_numbers[0] : null);
+  const number = locked ? null : lot.cadastral_number || (lot.cadastral_numbers?.length === 1 ? lot.cadastral_numbers[0] : null);
+  const showLockedNumber = locked && lot.has_cadastral_number;
   const amount = auctionAmount(lot.starting_price, lot.currency, lang);
   const when = auctionWhen(lot.auction_date, lot.auction_time, lang);
   const published = auctionDate(lot.publication_date, lang);
   const title = auctionTitle(lot, copy);
+  function prefetchDetail() {
+    router.prefetch(href);
+    if (!locked) prefetchAccess(auctionAccessEndpoint(lang, {}, lot.id));
+  }
   return (
     <Link
       href={href}
       prefetch={false}
+      onPointerEnter={prefetchDetail}
+      onFocus={prefetchDetail}
+      onPointerDown={prefetchDetail}
       aria-label={[copy.details, title, location || number].filter(Boolean).join(' · ')}
       className="group flex min-w-0 flex-col rounded-2xl border border-divider bg-surface p-4 shadow-sm hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-5"
     >
@@ -35,25 +44,30 @@ function AuctionCard({ lot, href, lang, copy, locked }) {
           {title}
         </h3>
         {location && <p className="mt-1 break-words text-sm text-secondary">{location}</p>}
-        {(area || number) && <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+        {(area || number || showLockedNumber) && <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
           {area && <span>{area}</span>}
-          {number && <span className="font-mono tabular-nums">{number}</span>}
+          {(number || showLockedNumber) && <span className="inline-flex min-w-0 items-center gap-1" title={copy.fields.cadastral_number}>
+            <span className="shrink-0">{copy.cadastralLabel}:</span>
+            {showLockedNumber ? <>
+              {!checking && <LockIcon size={12} />}<span className="sr-only">{checking ? copy.paywall.checking : copy.paidFilter}</span><LockedAuctionValue pending={checking} />
+            </> : <span className="break-all font-mono tabular-nums">{number}</span>}
+          </span>}
         </p>}
       </div>
       <dl className="grid grid-cols-2 gap-3 rounded-xl bg-surface-muted px-3 py-3 sm:px-4">
         <div className="min-w-0">
           <dt className="text-xs text-secondary">{copy.price}</dt>
-          <dd className="mt-1 break-words text-sm font-semibold tabular-nums text-heading sm:text-base">{locked ? <LockedAuctionValue /> : amount ?? copy.noPrice}</dd>
+          <dd className="mt-1 break-words text-sm font-semibold tabular-nums text-heading sm:text-base">{amount ?? copy.noPrice}</dd>
         </div>
         <div className="min-w-0">
           <dt className="text-xs text-secondary">{copy.auctionDate}</dt>
-          <dd className="mt-1 break-words text-sm font-semibold tabular-nums text-heading sm:text-base">{locked ? <LockedAuctionValue /> : when || copy.whenMissing}</dd>
+          <dd className="mt-1 break-words text-sm font-semibold tabular-nums text-heading sm:text-base">{when || copy.whenMissing}</dd>
         </div>
       </dl>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <span className="text-xs text-muted">{locked ? <LockIcon /> : <>
-          {lot.edition_number && `${copy.edition} ${lot.edition_number}`}{lot.edition_number && published && ' · '}{published}
-        </>}</span>
+        <span className="text-xs text-muted">
+          {!locked && lot.edition_number && `${copy.edition} ${lot.edition_number}`}{!locked && lot.edition_number && published && ' · '}{published}
+        </span>
         <span className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary-dark group-hover:underline">
           {copy.details}<span aria-hidden="true">→</span>
         </span>
@@ -62,14 +76,19 @@ function AuctionCard({ lot, href, lang, copy, locked }) {
   );
 }
 
-function Pagination({ lang, values, page, totalPages, copy }) {
+function Pagination({ lang, values, page, totalPages, copy, prefetchQuery }) {
   if (totalPages <= 1 && page <= 1) return null;
   const linkStyle = 'inline-flex min-h-11 items-center rounded-lg border border-control-border bg-surface px-3 text-sm font-semibold text-heading hover:bg-surface-muted';
+  const prefetchPage = target => () => prefetchQuery({ ...values, page: String(target) });
+  const previous = Math.min(page - 1, totalPages);
+  const next = page + 1;
   return (
     <nav aria-label={copy.pagination} className="mt-7 flex flex-wrap items-center justify-center gap-3">
-      {page > 1 && <Link prefetch={false} href={auctionPageHref(lang, values, Math.min(page - 1, totalPages))} className={linkStyle}>{copy.prevPage}</Link>}
+      {page > 1 && <Link prefetch={true} href={auctionPageHref(lang, values, previous)} onPointerEnter={prefetchPage(previous)}
+        onPointerDown={prefetchPage(previous)} onFocus={prefetchPage(previous)} className={linkStyle}>{copy.prevPage}</Link>}
       <span className="text-sm tabular-nums text-secondary">{copy.page} {page} / {Math.max(totalPages, 1)}</span>
-      {page < totalPages && <Link prefetch={false} href={auctionPageHref(lang, values, page + 1)} className={linkStyle}>{copy.nextPage}</Link>}
+      {page < totalPages && <Link prefetch={true} href={auctionPageHref(lang, values, next)} onPointerEnter={prefetchPage(next)}
+        onPointerDown={prefetchPage(next)} onFocus={prefetchPage(next)} className={linkStyle}>{copy.nextPage}</Link>}
     </nav>
   );
 }
@@ -99,7 +118,14 @@ function AuctionIntro({ copy, source }) {
         <div className="flex flex-col items-start gap-x-8 gap-y-5 md:flex-row md:items-end">
           <div className="min-w-0 md:flex-1">
             <h1 className="text-4xl font-semibold tracking-tight text-heading sm:text-5xl">{copy.title}</h1>
-            <p className="mt-4 text-base leading-relaxed text-secondary sm:text-lg">{source?.intro ?? copy.intro}</p>
+            {source ? (
+              <p className="mt-4 text-base leading-relaxed text-secondary sm:text-lg">{source.intro}</p>
+            ) : (
+              <>
+                <p className="mt-3 text-base font-semibold text-primary-dark sm:text-lg">{copy.sourceClaim}</p>
+                <p className="mt-2 text-base leading-relaxed text-secondary sm:text-lg">{copy.intro}</p>
+              </>
+            )}
           </div>
           {source && <a href={source.url} target="_blank" rel="noreferrer"
             className="inline-flex min-h-11 shrink-0 items-center gap-2 text-sm font-medium text-secondary underline decoration-control-border underline-offset-4 hover:text-heading">
@@ -158,16 +184,17 @@ export default function AuctionListResults({ lang, preview, checkoutEnabled }) {
   const fullSearch = readAuctionSearch(search);
   const href = auctionPageHref(lang);
   const returnTo = auctionPageHref(lang, fullSearch.values, fullSearch.page);
-  const apiQuery = new URLSearchParams(returnTo.slice(href.length));
-  apiQuery.set('lang', lang);
-  const access = useAuctionAccess(`/api/auctions?${apiQuery}`);
+  const access = useAuctionAccess(auctionAccessEndpoint(lang, search), preview);
   const paid = access.status === 'paid';
+  const checking = access.status === 'checking';
   const { values, page, issue, filtered } = paid ? fullSearch : readAuctionPreviewSearch(search);
   const result = paid ? access.result : preview;
   const ready = result.state === 'ready';
   const total = ready ? result.data.total : 0;
   const lots = ready ? result.data.data : [];
   const showOpen = values.status === 'open';
+  const statusToggle = { ...values, status: showOpen ? 'all' : 'open' };
+  const prefetchQuery = query => { if (paid) access.prefetch(auctionAccessEndpoint(lang, query)); };
 
   return (
     <>
@@ -183,13 +210,14 @@ export default function AuctionListResults({ lang, preview, checkoutEnabled }) {
                 {values.cadastral_number && <span className="min-w-0 break-all font-mono text-sm text-secondary">{values.cadastral_number}</span>}
                 {ready && <span className="text-sm tabular-nums text-muted">({numberLabel(total, lang)})</span>}
                 {!values.cadastral_number && <Link
-                  href={auctionPageHref(lang, { ...values, status: showOpen ? 'all' : 'open' })}
-                  prefetch={false} className="text-sm font-medium text-primary-dark underline-offset-4 hover:underline"
+                  href={auctionPageHref(lang, statusToggle)} onPointerEnter={() => prefetchQuery(statusToggle)}
+                  onPointerDown={() => prefetchQuery(statusToggle)} onFocus={() => prefetchQuery(statusToggle)}
+                  prefetch={true} className="text-sm font-medium text-primary-dark underline-offset-4 hover:underline"
                 >{showOpen ? copy.allAuctions : copy.openAuctions}</Link>}
               </div>
             )}
           >
-            <AuctionFilters key={`${paid}:${returnTo}`} href={href} values={values} copy={copy} locked={!paid} />
+            <AuctionFilters key={`${returnTo}:${values.cadastral_number}`} href={href} values={values} copy={copy} locked={!paid} checking={checking} prefetchQuery={prefetchQuery} />
           </AuctionFilterDisclosure>
         </div>
 
@@ -200,9 +228,9 @@ export default function AuctionListResults({ lang, preview, checkoutEnabled }) {
           {filtered || page > 1 ? copy.noMatches : showOpen ? copy.noOpenAuctions : copy.empty}
         </p>}
         {lots.length > 0 && <div className="grid gap-4 md:grid-cols-2">
-          {lots.map(lot => <AuctionCard key={lot.id} lot={lot} href={`${href}/${lot.id}`} lang={lang} copy={copy} locked={!paid} />)}
+          {lots.map(lot => <AuctionCard key={lot.id} lot={lot} href={`${href}/${lot.id}`} lang={lang} copy={copy} locked={!paid} checking={checking} prefetchAccess={access.prefetch} />)}
         </div>}
-        {ready && <Pagination lang={lang} values={values} page={page} totalPages={Math.ceil(total / pageSize)} copy={copy} />}
+        {ready && <Pagination lang={lang} values={values} page={page} totalPages={Math.ceil(total / pageSize)} copy={copy} prefetchQuery={prefetchQuery} />}
       </section>
       <AuctionGuide guide={copy.guide} source={access.source} />
     </>

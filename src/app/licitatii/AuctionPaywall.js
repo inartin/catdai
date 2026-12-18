@@ -1,74 +1,78 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
 import LockIcon from '@/components/icons/LockIcon';
 import { useAuth } from '@/context/AuthContext';
 import { AUCTION_PASS_PRODUCT, maibProduct } from '@/lib/maib/products.mjs';
 import { paymentAppLink } from '@/lib/payment-urls.mjs';
+import { auctionAccessEndpoint, validAuctionId } from '@/lib/auction-search';
+import { auctionAccessStillValid, cachedAuctionAccess, requestAuctionAccess, setAuctionAccessOwner } from '@/lib/auction-access-client';
 
-export function useAuctionAccess(endpoint) {
+export function AuctionAccessWarmup({ lang }) {
+  const { session, loading, isGuest } = useAuth();
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const id = pathname.split('/').filter(Boolean).at(-1);
+  const endpoint = id === 'licitatii' || validAuctionId(id) ? auctionAccessEndpoint(lang, Object.fromEntries(search), validAuctionId(id) ? id : undefined) : null;
+  const token = isGuest ? null : session?.access_token;
+
+  useEffect(() => {
+    if (loading) return;
+    setAuctionAccessOwner(token || null);
+    if (token && endpoint) void requestAuctionAccess(token, endpoint);
+  }, [endpoint, loading, token]);
+  return null;
+}
+
+export function useAuctionAccess(endpoint, preview) {
   const { session, loading, isGuest } = useAuth();
   const token = isGuest ? null : session?.access_token;
   const [access, setAccess] = useState(null);
+  const prefetch = useCallback(target => {
+    if (token && !loading) void requestAuctionAccess(token, target);
+  }, [loading, token]);
 
   useEffect(() => {
     if (loading || !token) return;
-    const controller = new AbortController();
+    let active = true;
     let timer;
     let checking = false;
-    async function load() {
+    async function load(force = false) {
       if (checking) return;
       checking = true;
-      try {
-        const started = performance.now();
-        const response = await fetch(endpoint, {
-          headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: controller.signal,
-        });
-        if (!response.ok) {
-          if (!controller.signal.aborted) {
-            clearTimeout(timer);
-            setAccess({ token, endpoint, status: response.status === 403 ? 'locked' : 'unavailable' });
-          }
-          return;
-        }
-        const { result, remainingMs, source } = await response.json();
-        if (controller.signal.aborted) return;
-        clearTimeout(timer);
-        const remaining = remainingMs - (performance.now() - started);
-        if (remaining <= 0) {
-          setAccess({ token, endpoint, status: 'locked' });
-          return;
-        }
-        setAccess({ token, endpoint, status: 'paid', result, source });
+      const next = await requestAuctionAccess(token, endpoint, force);
+      checking = false;
+      if (!active) return;
+      clearTimeout(timer);
+      setAccess(next);
+      if (next.status === 'paid') {
+        const remaining = Math.max(0, next.expiresAt - Date.now());
         timer = setTimeout(() => {
           if (remaining <= 86_400_000) setAccess(null);
-          load();
+          load(true);
         }, Math.min(remaining, 86_400_000));
-      } catch {
-        if (!controller.signal.aborted) {
-          clearTimeout(timer);
-          setAccess({ token, endpoint, status: 'unavailable' });
-        }
-      } finally {
-        checking = false;
       }
     }
     load();
-    window.addEventListener('focus', load);
+    const refresh = () => load(true);
+    window.addEventListener('focus', refresh);
     return () => {
-      controller.abort();
+      active = false;
       clearTimeout(timer);
-      window.removeEventListener('focus', load);
+      window.removeEventListener('focus', refresh);
     };
-  }, [endpoint, loading, token]);
+  }, [endpoint, loading, token, preview]);
 
-  if (loading) return { status: 'checking' };
-  if (!token) return { status: 'locked' };
-  return access?.token === token && access.endpoint === endpoint ? access : { status: 'checking' };
+  if (loading) return { status: 'checking', prefetch };
+  if (!token) return { status: 'locked', prefetch };
+  const current = access?.token === token && access.endpoint === endpoint && auctionAccessStillValid(access) ? access : cachedAuctionAccess(token, endpoint);
+  return { ...(current || { status: 'checking' }), prefetch };
 }
 
-export function LockedAuctionValue() {
+export function LockedAuctionValue({ pending = false }) {
+  if (pending) return <span aria-hidden="true" className="inline-block h-3 w-12 rounded bg-primary/10 motion-safe:animate-pulse" />;
   return <span aria-hidden="true" className="inline-block max-w-full select-none blur-sm">999999</span>;
 }
 

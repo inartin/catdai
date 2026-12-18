@@ -1,36 +1,10 @@
 import { NextResponse } from "next/server";
 import { requireAdminApiAuth } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { getTextFromNewsHtml, sanitizeNewsHtml } from "@/lib/news-content";
+import { normalizeNewsPayload } from "@/lib/news-content";
 import { createUniqueNewsSlug, NEWS_POST_BASE_SELECT, NEWS_POST_SELECT, slugifyNewsTitle } from "@/lib/news-posts";
 
 const PAGE_SIZE = 100;
-const MAX_TITLE_LENGTH = 180;
-const MAX_DESCRIPTION_LENGTH = 2000;
-const MAX_IMAGE_URL_LENGTH = 1000;
-
-function normalizeText(value) {
-  return String(value || "").replace(/[\u0000-\u001f\u007f]/g, "").trim();
-}
-
-function normalizeNewsPayload(body) {
-  const title = normalizeText(body?.title).slice(0, MAX_TITLE_LENGTH);
-  const description = sanitizeNewsHtml(body?.description);
-  const descriptionText = getTextFromNewsHtml(description).slice(0, MAX_DESCRIPTION_LENGTH);
-  const coverImageUrl = normalizeText(body?.cover_image_url).slice(0, MAX_IMAGE_URL_LENGTH);
-  const hasDescriptionImage = /<img\b/i.test(description);
-
-  if (!title) return { error: "Title is required." };
-  if (!descriptionText && !hasDescriptionImage) return { error: "Description is required." };
-
-  return {
-    payload: {
-      title,
-      description,
-      cover_image_url: coverImageUrl || null,
-    },
-  };
-}
 
 export async function GET(request) {
   const unauthorized = requireAdminApiAuth(request);

@@ -8,6 +8,15 @@ export const currencies = ['MDL', 'EUR', 'USD', 'RON', 'RUB', 'UAH', 'GBP', 'CHF
 export const pageSize = 12;
 export const validAuctionId = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 
+export function gazetteUrl(value, origin) {
+  try {
+    const url = new URL(value);
+    return url.origin === origin && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 const sorts = {
   newest: ['publication_date', 'desc'],
   oldest: ['publication_date', 'asc'],
@@ -74,9 +83,8 @@ export function readAuctionSearch(search) {
 }
 
 export function readAuctionPreviewSearch(search) {
-  // Keep paid filters and sorts from revealing locked values through result membership or order.
-  const { locality, property_type, transaction_type, status, page } = search;
-  return readAuctionSearch({ locality, property_type, transaction_type, status, page });
+  // Cadastral searches require a pass, including when the number is supplied in the URL.
+  return readAuctionSearch({ ...search, cadastral_number: '' });
 }
 
 export function auctionPageHref(lang, values = {}, page = 1) {
@@ -88,6 +96,13 @@ export function auctionPageHref(lang, values = {}, page = 1) {
   if (values.sort && values.sort !== 'newest') query.set('sort', values.sort);
   if (page > 1) query.set('page', page);
   return `/${lang}/licitatii${query.size ? `?${query}` : ''}`;
+}
+
+export function auctionAccessEndpoint(lang, search = {}, id) {
+  const { values, page } = readAuctionSearch(search);
+  const query = id ? new URLSearchParams({ id }) : new URLSearchParams(auctionPageHref(lang, values, page).split('?')[1]);
+  query.set('lang', lang);
+  return `/api/auctions?${query}`;
 }
 
 export function auctionListQuery(values, page) {

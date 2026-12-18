@@ -95,19 +95,46 @@ export function getTextFromNewsHtml(value) {
     .trim();
 }
 
+export function normalizeNewsPayload(body) {
+  const normalizeText = (value) => String(value || "").replace(/[\u0000-\u001f\u007f]/g, "").trim();
+  const title = normalizeText(body?.title).slice(0, 180);
+  const description = sanitizeNewsHtml(body?.description);
+  const coverImageUrl = normalizeText(body?.cover_image_url).slice(0, 1000);
+
+  if (!title) return { error: "Title is required." };
+  if (!getTextFromNewsHtml(description) && !/<img\b/i.test(description)) return { error: "Description is required." };
+
+  const payload = { title, description, cover_image_url: coverImageUrl || null };
+  if (body.title_ru !== undefined || body.description_ru !== undefined) {
+    const russianTitle = normalizeText(body.title_ru).slice(0, 180);
+    const russianDescription = sanitizeNewsHtml(body.description_ru);
+    const hasRussianText = Boolean(getTextFromNewsHtml(russianDescription));
+    if (Boolean(russianTitle) !== hasRussianText) {
+      return { error: "Provide both the Russian title and article text." };
+    }
+    payload.title_ru = russianTitle || null;
+    payload.description_ru = hasRussianText ? russianDescription : null;
+  }
+  return { payload };
+}
+
 export function getNewsExcerpt(value) {
   let lead = "";
-  sanitizeHtml(String(value || ""), {
+  let shortLead = "";
+  sanitizeHtml(String(value || "").replace(/<br\s*\/?>/gi, " "), {
     allowedTags: ["p"],
     allowedAttributes: {},
     exclusiveFilter({ text }) {
       const paragraph = text.replace(/\s+/g, " ").trim();
-      if (!lead && paragraph !== paragraph.toUpperCase()) lead = paragraph;
+      if (paragraph !== paragraph.toUpperCase()) {
+        if (!shortLead) shortLead = paragraph;
+        if (!lead && paragraph.length >= 40) lead = paragraph;
+      }
       return false;
     },
   });
 
-  const excerpt = lead || getTextFromNewsHtml(value);
+  const excerpt = lead || shortLead || getTextFromNewsHtml(value);
   if ([...excerpt].length <= 160) return excerpt;
 
   const completeWords = excerpt.match(/^.{1,159}(?=\s)/u)?.[0];

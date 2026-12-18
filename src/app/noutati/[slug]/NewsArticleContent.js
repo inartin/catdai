@@ -17,10 +17,44 @@ const districtPrices = [
   { name: "Aeroport", raw: 24.9, adjusted: null, individuals: "30", agencies: "75" },
 ];
 
-const modes = [
-  { key: "raw", label: "Diferență brută" },
-  { key: "adjusted", label: "Apartamente comparabile" },
-];
+const chartCopy = {
+  ro: {
+    title: "Diferențe de preț pe zone",
+    unit: "Preț cerut de agenții față de persoane fizice",
+    comparison: "Tipul comparației",
+    raw: "Diferență brută",
+    adjusted: "Apartamente comparabile",
+    adjustedLabel: "Diferență pentru apartamente comparabile",
+    insufficient: "date insuficiente",
+    samples: "Anunțuri analizate în zonă",
+    individuals: "Persoane fizice",
+    agencies: "Agenții",
+    select: "Selectează o zonă pentru numărul de anunțuri.",
+    missing: " — Date insuficiente pentru comparația ajustată.",
+    download: "Descarcă graficul PNG",
+  },
+  ru: {
+    title: "Разница цен по районам",
+    unit: "Цены предложения агентств по сравнению с частными лицами",
+    comparison: "Тип сравнения",
+    raw: "Разница без корректировки",
+    adjusted: "Сопоставимые квартиры",
+    adjustedLabel: "Разница для сопоставимых квартир",
+    insufficient: "недостаточно данных",
+    samples: "Проанализированные объявления в районе",
+    individuals: "Частные лица",
+    agencies: "Агентства",
+    select: "Выберите район, чтобы увидеть количество объявлений.",
+    missing: " — Недостаточно данных для скорректированного сравнения.",
+    download: "Скачать график PNG",
+  },
+};
+
+const russianDistrictNames = {
+  Botanica: "Ботаника", Buiucani: "Буюканы", Centru: "Центр", Ciocana: "Чеканы",
+  "Râșcani": "Рышкановка", Telecentru: "Телецентр", "Poșta Veche": "Почта Веке",
+  Sculeni: "Скулянка", Aeroport: "Аэропорт",
+};
 
 const axisMin = -5;
 const axisMax = 25;
@@ -37,7 +71,8 @@ function formatDistrictValue(value) {
   return `${sign}${percent.format(Math.abs(value))}%`;
 }
 
-function DistrictPriceChart() {
+function DistrictPriceChart({ lang }) {
+  const copy = chartCopy[lang] || chartCopy.ro;
   const id = useId();
   const [mode, setMode] = useState("adjusted");
   const [expanded, setExpanded] = useState(null);
@@ -50,7 +85,7 @@ function DistrictPriceChart() {
   return (
     <figure
       className={styles.chart}
-      lang="ro"
+      lang={lang}
       aria-labelledby={`${id}-title`}
       style={{ "--axis-zero": `${axisPosition(0)}%` }}
       onKeyDown={(event) => {
@@ -60,22 +95,23 @@ function DistrictPriceChart() {
       }}
     >
       <figcaption>
-        <span className={styles.title} id={`${id}-title`}>Diferențe de preț pe zone</span>
-        <span className={styles.unit}>Preț cerut de agenții față de persoane fizice</span>
+        <span className={styles.title} id={`${id}-title`}>{copy.title}</span>
+        <span className={styles.unit}>{copy.unit}</span>
       </figcaption>
-      <div className={styles.modes} role="group" aria-label="Tipul comparației">
-        {modes.map(({ key, label }) => (
+      <div className={styles.modes} role="group" aria-label={copy.comparison}>
+        {["raw", "adjusted"].map((key) => (
           <button key={key} type="button" aria-pressed={mode === key} onClick={() => setMode(key)}>
-            {label}
+            {copy[key]}
           </button>
         ))}
       </div>
       <span className={styles.srOnly} aria-live="polite">
-        {mode === "adjusted" ? "Diferență pentru apartamente comparabile" : "Diferență brută"}
+        {mode === "adjusted" ? copy.adjustedLabel : copy.raw}
       </span>
 
       {districtPrices.map((district, index) => {
         const value = district[mode];
+        const name = lang === "ru" ? russianDistrictNames[district.name] : district.name;
         const label = formatDistrictValue(value);
         const detailsId = `${id}-zone-${index}`;
         const isExpanded = expanded === index;
@@ -95,7 +131,7 @@ function DistrictPriceChart() {
             <button
               type="button"
               className={styles.zoneButton}
-              aria-label={`${district.name}, ${value === null ? "date insuficiente" : label}`}
+              aria-label={`${name}, ${value === null ? copy.insufficient : label}`}
               aria-expanded={isExpanded}
               aria-controls={detailsId}
               aria-describedby={detailsId}
@@ -108,7 +144,7 @@ function DistrictPriceChart() {
                 setPeeked(null);
               }}
             >
-              <span className={styles.name}>{district.name}</span>
+              <span className={styles.name}>{name}</span>
               <span className={styles.track} aria-hidden="true">
                 <span
                   className={styles.bar}
@@ -121,8 +157,8 @@ function DistrictPriceChart() {
               <span className={styles.value}>{label}</span>
             </button>
             <div className={styles.details} id={detailsId}>
-              <strong>Anunțuri analizate în zonă</strong>
-              Persoane fizice {district.individuals} · Agenții {district.agencies}
+              <strong>{copy.samples}</strong>
+              {copy.individuals} {district.individuals} · {copy.agencies} {district.agencies}
             </div>
           </div>
         );
@@ -136,11 +172,11 @@ function DistrictPriceChart() {
         </div>
       </div>
       <span className={styles.note}>
-        Selectează o zonă pentru numărul de anunțuri.
-        {mode === "adjusted" && " — Date insuficiente pentru comparația ajustată."}
+        {copy.select}
+        {mode === "adjusted" && copy.missing}
       </span>
       <div className={styles.download}>
-        <a href={districtImage} download="catdai-diferente-pret-zone-chisinau.png">Descarcă graficul PNG</a>
+        <a href={districtImage} download="catdai-diferente-pret-zone-chisinau.png">{copy.download}</a>
       </div>
     </figure>
   );
@@ -157,7 +193,7 @@ function isDistrictImage(image) {
   }
 }
 
-export default function NewsArticleContent({ articleHtml, onImageClick }) {
+export default function NewsArticleContent({ articleHtml, onImageClick, lang = "ro" }) {
   const [chartHost, setChartHost] = useState(null);
   // An unchanged HTML prop keeps React from replacing the portal host on rerender.
   const contentHtml = useMemo(() => ({ __html: articleHtml }), [articleHtml]);
@@ -196,7 +232,7 @@ export default function NewsArticleContent({ articleHtml, onImageClick }) {
         onClick={onImageClick}
         dangerouslySetInnerHTML={contentHtml}
       />
-      {chartHost && createPortal(<DistrictPriceChart />, chartHost)}
+      {chartHost && createPortal(<DistrictPriceChart lang={lang} />, chartHost)}
     </>
   );
 }

@@ -2,9 +2,21 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 import { fetchNewsUpvoteCounts } from "@/lib/news-upvotes";
 import { fetchNewsViewCounts } from "@/lib/news-views";
 
-export const NEWS_POST_SELECT = "id, title, description, cover_image_url, slug, created_at";
+export const NEWS_POST_BASE_SELECT = "id, title, description, title_ru, description_ru, cover_image_url, created_at";
+export const NEWS_POST_SELECT = `${NEWS_POST_BASE_SELECT}, slug`;
 export const NEWS_POST_LIST_SELECT = NEWS_POST_SELECT;
-export const NEWS_POST_BASE_SELECT = "id, title, description, cover_image_url, created_at";
+
+export function hasRussianNewsTranslation(post) {
+  return Boolean(post.title_ru?.trim() && post.description_ru?.trim());
+}
+
+export function localizeNewsPost(post, lang) {
+  const { title_ru, description_ru, ...original } = post;
+  if (lang === "ru" && hasRussianNewsTranslation(post)) {
+    return { ...original, title: title_ru, description: description_ru };
+  }
+  return original;
+}
 
 export function slugifyNewsTitle(title) {
   const slug = String(title || "")

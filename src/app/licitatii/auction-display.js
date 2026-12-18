@@ -32,15 +32,6 @@ export function auctionWhen(date, time, lang) {
   return [day, hour].filter(Boolean).join(' · ');
 }
 
-export function gazetteUrl(value, origin) {
-  try {
-    const url = new URL(value);
-    return url.origin === origin && !url.username && !url.password ? url.href : null;
-  } catch {
-    return null;
-  }
-}
-
 export function Status({ value, copy }) {
   if (!value || !Object.hasOwn(copy.statuses, value)) return null;
   const style = value === 'announced'

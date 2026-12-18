@@ -10,6 +10,7 @@ Server-side 5xx outcomes from standalone searches are recorded as `error`, inclu
 - User can also add a cadastral number from the PDF export dialog when the current evaluation lacks official cadastral data.
 - PDF-dialog cadastral lookup sends the same authenticated bearer token as the result page, so authenticated users receive full cadastral details there too.
 - `/api/cadastral` requires a valid Supabase bearer token, then checks Redis, the long-lived Supabase cadastru store, the signed external cadastru worker, and returns 503 if the worker is unavailable. The in-app Geodata/cadastru.md backup is retained but disabled.
+- The signed auction enrichment endpoint `POST /api/internal/auctions/cadastru` uses the same external cadastral lookup and canonical record persistence. It reuses existing records, counts no user lookup or credits, and returns the saved record ID only. The private auction link view maps each lot’s cadastral numbers to those IDs.
 - Successful `/api/cadastral` responses are cached in Redis for 90 days by cadastral number and stored as one `cadastru_records` row per cadastral number with a 90-day refresh deadline. Saved snapshots return immediately after expiry while a background refresh runs; registry facts retain a 30-day refresh target. Failed/not-found responses are not cached.
 - It autofills city, district, area, floor, total floors, building type, and bathroom count when available.
 - Result and PDF cadastral panels show official apartment and building details when IPCBI provides them.

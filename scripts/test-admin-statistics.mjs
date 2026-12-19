@@ -247,6 +247,29 @@ for (const { table, operation, row } of exampleClickWrites) {
   assert.deepEqual({ ...row }, { source_path: '/cadastru', example_type: 'apartment' });
 }
 
+const { POST: trackAuctionDetailOpen } = await load('src/app/api/auctions/detail-opens/route.js');
+const auction = { auctionId: 'a'.repeat(64) };
+const beforeAuctionOpens = writes.length;
+for (const token of [undefined, 'member', 'admin', 'invalid', 'outage']) {
+  const req = request(token, auction);
+  req.headers.set('x-catdai-device-id', browserId);
+  assert.equal((await trackAuctionDetailOpen(req)).status, 204);
+}
+assert.equal((await trackAuctionDetailOpen(request(null, { auctionId: 'invalid' }))).status, 400);
+assert.equal((await trackAuctionDetailOpen(request(null, auction))).status, 204, 'Unknown anonymous identity is skipped');
+const bot = request(null, auction);
+bot.headers.set('user-agent', 'Googlebot');
+bot.headers.set('x-catdai-device-id', browserId);
+assert.equal((await trackAuctionDetailOpen(bot)).status, 204);
+context.process.env.NODE_ENV = 'development';
+assert.equal((await trackAuctionDetailOpen(browserRequest.clone())).status, 204);
+context.process.env.NODE_ENV = 'production';
+const auctionOpenWrites = writes.slice(beforeAuctionOpens);
+assert.deepEqual(auctionOpenWrites.map(({ table, row }) => ({ table, ...row })), [
+  { table: 'auction_detail_opens', auction_id: auction.auctionId, user_id: null, device_id: browserId },
+  { table: 'auction_detail_opens', auction_id: auction.auctionId, user_id: 'member-id', device_id: browserId },
+]);
+
 // Migration preserves existing eligibility and filters new excluded records.
 const db = new PGlite();
 for (const table of ['user_favorites', 'shared_links', 'user_listing_alerts']) {
@@ -262,6 +285,7 @@ for (const table of ['user_favorites', 'shared_links', 'user_listing_alerts']) {
 await db.exec('create role anon; create role authenticated; create role service_role bypassrls;');
 await db.exec(await fs.readFile('supabase/migrations/20261203184032_cadastru_map_building_clicks.sql', 'utf8'));
 await db.exec(await fs.readFile('supabase/migrations/20261207175155_cadastru_example_clicks.sql', 'utf8'));
+await db.exec(await fs.readFile('supabase/migrations/20261218231338_auction_detail_opens.sql', 'utf8'));
 await db.exec('set role service_role');
 for (const { row } of mapClickWrites) {
   await db.query('insert into cadastru_map_building_clicks (created_at) values ($1)', [row.created_at]);
@@ -279,12 +303,33 @@ assert.deepEqual(exampleClickStats.rows, [
   { source_path: '/cadastru', count: 2 },
   { source_path: '/', count: 1 },
 ]);
+const otherAuction = 'b'.repeat(64);
+const accountId = '22222222-2222-4222-8222-222222222222';
+const otherBrowserId = '33333333-3333-4333-8333-333333333333';
+for (const [auctionId, userId, deviceId, createdAt] of [
+  [auction.auctionId, null, browserId, '2026-12-18T10:00:00Z'],
+  [auction.auctionId, null, browserId, '2026-12-18T11:00:00Z'],
+  [auction.auctionId, accountId, browserId, '2026-12-18T12:00:00Z'],
+  [otherAuction, accountId, null, '2026-12-18T13:00:00Z'],
+  [auction.auctionId, null, otherBrowserId, '2026-12-18T14:00:00Z'],
+  [otherAuction, null, otherBrowserId, '2026-12-19T00:00:00Z'],
+]) {
+  await db.query('insert into auction_detail_opens (auction_id, user_id, device_id, created_at) values ($1, $2, $3, $4)',
+    [auctionId, userId, deviceId, createdAt]);
+}
+assert.deepEqual((await db.query(`select unique_opens::int, unique_visitors::int
+  from admin_auction_detail_open_stats('2026-12-18T00:00:00Z', '2026-12-19T00:00:00Z')`)).rows,
+  [{ unique_opens: 3, unique_visitors: 2 }]);
+assert.deepEqual((await db.query('select unique_opens::int, unique_visitors::int from admin_auction_detail_open_stats()')).rows,
+  [{ unique_opens: 4, unique_visitors: 2 }]);
 for (const role of ['anon', 'authenticated']) {
   await db.exec(`set role ${role}`);
   await assert.rejects(db.query('select * from cadastru_map_building_clicks'), { code: '42501' });
   await assert.rejects(db.query('insert into cadastru_map_building_clicks default values'), { code: '42501' });
   await assert.rejects(db.query('select * from admin_cadastru_example_click_stats()'), { code: '42501' });
   await assert.rejects(db.query("insert into cadastru_example_clicks (source_path, example_type) values ('/cadastru', 'land')"), { code: '42501' });
+  await assert.rejects(db.query('select * from auction_detail_opens'), { code: '42501' });
+  await assert.rejects(db.query('select * from admin_auction_detail_open_stats()'), { code: '42501' });
 }
 await db.close();
 console.log('Admin statistics checks passed: current auth, isolation/background writes, event suppression, functional data, paid/free credit usage, authenticated browser requests and historical schema eligibility.');

@@ -4,6 +4,7 @@ import { getAuctionSource } from './auction-source.js';
 import { getSharedCache, getSharedCacheClient, setSharedCache } from './cache.js';
 import { localitySearchName } from './cadastru-streets/locality-catalogue.js';
 import { resolveSupportedCity } from './cadastru-streets/supported-cities.js';
+import { auctionCadastralDetails, previewAuctionCadastralDetails } from './auction-cadastral-display.js';
 
 const auctionCache = new Map();
 const pendingAuctions = new Map();
@@ -37,7 +38,7 @@ async function indexedRevision(namespace) {
   return pending;
 }
 
-async function cachedAuctionData(key, { base, open = false }, load) {
+async function cachedAuctionData(key, { base, shortLived = false }, load) {
   const cached = auctionCache.get(key);
   if (cached?.expiresAt > Date.now()) return cached.result;
   if (pendingAuctions.has(key)) return pendingAuctions.get(key);
@@ -48,8 +49,8 @@ async function cachedAuctionData(key, { base, open = false }, load) {
     if (await getSharedCacheClient()) {
       const namespace = `catdai:auctions:v1:${auctionCacheHash(JSON.stringify([process.env.NODE_ENV, base || process.env.SUPABASE_URL]))}`;
       const revision = base ? 'external' : await indexedRevision(namespace);
-      // An open result can expire between imports as registration or auction times pass.
-      if (!open && !base && revision !== 'unversioned') ttl = longCacheTtl;
+      // Open lists and attached cadastral records can change independently of an import.
+      if (!shortLived && !base && revision !== 'unversioned') ttl = longCacheTtl;
       sharedKey = `${namespace}:${revision}:${auctionCacheHash(key)}`;
       const shared = await getSharedCache(sharedKey);
       if (shared?.value?.state === 'ready') return shared.value;
@@ -87,6 +88,13 @@ function cadastralKey(value) {
   const number = value.replace(/\s*\.\s*/g, '.').replace(/^(\d{7})(\d{1,4})(?=\.|$)/, '$1.$2');
   const [section, parcel, ...parts] = number.split('.');
   return [section, String(Number(parcel)).padStart(3, '0'), ...parts].join('.');
+}
+
+function auctionCadastralNumbers(lot) {
+  const publishedNumbers = Array.isArray(lot.cadastral_numbers) && lot.cadastral_numbers.length
+    ? lot.cadastral_numbers : [lot.cadastral_number];
+  return [...new Set(publishedNumbers.filter(number => typeof number === 'string')
+    .map(number => number.replace(/\./g, '')).filter(number => /^\d+$/.test(number)))].sort();
 }
 
 async function requestIndexedAuctions(action, payload) {
@@ -133,7 +141,7 @@ export async function getAuctionList(values, page) {
     district: values.district ? textKey(values.district) : undefined,
     cadastral_number: values.cadastral_number ? cadastralKey(values.cadastral_number) : undefined,
   };
-  return cachedAuctionData(JSON.stringify([base, 'list', path ?? payload]), { base, open: values.status === 'open' }, async () => {
+  const result = await cachedAuctionData(JSON.stringify([base, 'list', path ?? payload]), { base, shortLived: values.status === 'open' }, async () => {
     const result = base ? await requestAuctionData(base, path) : await requestIndexedAuctions('list', payload);
     if (result.state !== 'ready') return result;
     const { data } = result;
@@ -141,16 +149,51 @@ export async function getAuctionList(values, page) {
         data.data.some(lot => !validAuctionId(lot?.id))) return { state: 'unavailable' };
     return result;
   });
+  if (result.state !== 'ready') return result;
+
+  const lots = result.data.data;
+  const lotNumbers = lots.map(auctionCadastralNumbers);
+  const numbers = [...new Set(lotNumbers.flat())].sort();
+  const availability = numbers.length ? await cachedAuctionData(JSON.stringify([base, 'cadastral-availability', numbers]), { base, shortLived: true }, async () => {
+    try {
+      const { supabaseAdmin } = await import('./supabase-admin.js');
+      const { data, error } = await supabaseAdmin.rpc('catdai_auction_cadastral_availability', {
+        p_numbers: numbers,
+      }).abortSignal(AbortSignal.timeout(5000));
+      return !error && Array.isArray(data) ? { state: 'ready', data } : { state: 'unavailable' };
+    } catch {
+      return { state: 'unavailable' };
+    }
+  }) : { state: 'ready', data: [] };
+  const availableNumbers = new Set(availability.state === 'ready' ? availability.data : []);
+  return { state: 'ready', data: { ...result.data, data: lots.map((lot, index) => ({
+    ...lot, has_cadastral_data: lotNumbers[index].some(number => availableNumbers.has(number)),
+  })) } };
 }
 
-export async function getAuction(id) {
+export async function getAuction(id, lang = 'ro') {
   if (!validAuctionId(id)) return { state: 'not-found' };
   const base = process.env.AUCTIONS_API_URL;
-  return cachedAuctionData(JSON.stringify([base, 'detail', id]), { base }, async () => {
+  const result = await cachedAuctionData(JSON.stringify([base, 'detail', id]), { base }, async () => {
     const result = base ? await requestAuctionData(base, `/auctions/${id}`) : await requestIndexedAuctions('detail', { id });
     if (result.state === 'ready' && !validAuctionId(result.data?.id)) return { state: 'unavailable' };
     return result;
   });
+  if (result.state !== 'ready') return result;
+
+  const lot = result.data;
+  const numbers = auctionCadastralNumbers(lot);
+  const cadastral = numbers.length ? await cachedAuctionData(JSON.stringify([base, 'cadastral', numbers]), { base, shortLived: true }, async () => {
+    try {
+      const { getAuctionCadastruRecords } = await import('./cadastru-records.js');
+      return { state: 'ready', data: await getAuctionCadastruRecords(numbers) };
+    } catch {
+      return { state: 'unavailable' };
+    }
+  }) : { state: 'ready', data: [] };
+  const records = cadastral.state === 'ready' ? cadastral.data.map(payload => auctionCadastralDetails(payload, lang)) : [];
+  return { state: 'ready', data: { ...lot, cadastral_data: records,
+    cadastral_data_partial: records.length > 0 && records.length < numbers.length } };
 }
 
 function previewLot({ id, status, property_type, transaction_type, locality }) {
@@ -176,6 +219,7 @@ function previewListLot(lot) {
     full_address: publicListText(lot.full_address),
     property_area_m2, land_area_m2, starting_price, currency, auction_date, auction_time, publication_date,
     has_cadastral_number: Boolean(lot.cadastral_number || lot.cadastral_numbers?.length === 1),
+    has_cadastral_data: lot.has_cadastral_data,
   };
 }
 
@@ -188,6 +232,28 @@ function publicDetailTerm(value, lot) {
   if (/(?:https?:\/\/|www\.|@|\b(?:str(?:ada)?\.|bd\.|b-dul|telefon(?:ul)?|tel\.|tax[ăa] de participare|acont(?:ul)?)|ул\.|тел\.|задаток)/iu.test(text)) return null;
   return protectedQuotes.some(quote => typeof quote === 'string' && quote.trim() &&
     text.toLowerCase().includes(quote.trim().toLowerCase())) ? null : text;
+}
+
+const descriptionProperty = [
+  String.raw`(?:lot de )?teren(?:ul|uri)?(?:\s+(?:agricol(?:e)?|pentru construc[țţt]ii))?`,
+  String.raw`apartament(?:ul|e)?|cas[ăa](?:\s+de locuit(?:\s+individual[ăa])?)?|garaj(?:ul|e)?`,
+  String.raw`cl[ăa]dir[ei](?:\s+(?:reziden[țţt]ial[ăae]|comercial[ăae]))?|construc[țţt]i[ei](?:\s+accesori[ei])?`,
+  String.raw`spa[țţt]i[ui](?:\s+(?:comercial(?:e)?|nelocativ(?:e)?))?|[îi]nc[ăa]per[ei](?:\s+nelocativ[ăae])?`,
+  'земельный участок|(?:индивидуальный )?жилой дом|(?:индивидуальным )?жилым домом|квартир[аы]',
+  'нежилое помещение|гараж|хозяйственные постройки',
+].join('|');
+const descriptionArea = String.raw`(?:(?:suprafa[țţt][ăa](?:\s+(?:total[ăa]|util[ăa]|locativ[ăa]))?|(?:общей\s+|жилой\s+)?площадью)(?:\s+de)?\s+)?(?:\d{1,3}\s\d{3}|\d{1,6})(?:[,.]\d{1,6})?\s*(?:ha|m²|m2|m\.?\s*p\.?|га|м²|м2|кв\.?\s*м\.?)`;
+const descriptionCount = String.raw`\d{1,3}\s+(?:camere|od[ăa]i|construc[țţt]ii(?:\s+accesorii)?|garaje|комнат[аы]?|(?:хозяйственн(?:ые|ых)\s+)?постро(?:йки|ек))`;
+const descriptionConnector = String.raw`(?:(?:cu|[șşs]i|inclusiv|с|и)\s+)?`;
+const descriptionFact = `(?:${descriptionProperty}|${descriptionArea}|${descriptionCount})`;
+const safeDescriptionClause = new RegExp(`^${descriptionConnector}${descriptionFact}(?:\\s+${descriptionConnector}${descriptionFact})*(?![\\p{L}\\p{N}])`, 'iu');
+
+function publicPropertyDescription(value) {
+  if (typeof value !== 'string') return null;
+  // Notice descriptions are untrusted quotes. Only publish recognized physical property facts.
+  return value.split(/(?<!\d),|,(?!\d)|[;\r\n]/u)
+    .map(clause => clause.trim().match(safeDescriptionClause)?.[0])
+    .filter(Boolean).join(', ') || null;
 }
 
 function publicPriceTerms(value) {
@@ -224,12 +290,15 @@ function previewDetailLot(lot) {
     ...previewLot(lot),
     locality: publicListText(lot.locality),
     district: publicListText(lot.district),
+    description: publicPropertyDescription(lot.description),
     property_area_m2, land_area_m2, starting_price, currency, auction_date, auction_time,
     application_deadline, application_deadline_time, auction_type,
     lease_duration: publicDetailTerm(lot.lease_duration, lot),
     application_deadline_terms: application_deadline || application_deadline_time ? null : publicDetailTerm(lot.application_deadline_terms, lot),
     price_terms: publicPriceTerms(lot.price_terms),
     paid_availability: paidDetailAvailability(lot),
+    cadastral_data: lot.cadastral_data.map(previewAuctionCadastralDetails),
+    cadastral_data_partial: lot.cadastral_data_partial,
   };
 }
 
@@ -241,7 +310,7 @@ export async function getAuctionListPreview(search) {
   return { state: 'ready', data: { total: result.data.total, data: result.data.data.map(previewListLot) } };
 }
 
-export async function getAuctionPreview(id) {
-  const result = await getAuction(id);
+export async function getAuctionPreview(id, lang) {
+  const result = await getAuction(id, lang);
   return result.state === 'ready' ? { state: 'ready', data: previewDetailLot(result.data) } : result;
 }

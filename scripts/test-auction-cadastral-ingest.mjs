@@ -66,4 +66,48 @@ assert.equal(writes, 1);
 assert.equal((await POST(request())).status, 200);
 assert.equal(writes, 1);
 assert.equal(lookups, 3);
+
+// The lot detail reader follows the verified ID and restores the building
+// shared by apartment records, even when local runtime persistence is disabled.
+const unitNumber = '0100100.123.01.004';
+const buildingNumber = '0100100.123.01';
+const fetchedAt = '2026-12-12T10:00:00Z';
+const expiresAt = '2027-03-12T10:00:00Z';
+const { getAuctionCadastruRecords } = await loadAppModule('src/lib/cadastru-records.js', {
+  '@/lib/runtime-persistence': { shouldPersistRuntimeData: () => false },
+  '@/lib/statistics-context': { shouldCollectStatistics: () => false },
+  '@/lib/cache': { getSharedCache: async () => null, setSharedCache: async () => true, getSharedCacheClient: async () => null },
+  '@/lib/supabase-admin': {
+    supabaseAdmin: {
+      rpc(name, { p_action, p_payload }) {
+        assert.equal(name, 'catdai_auction_cadastral_enrichment');
+        assert.equal(p_action, 'record');
+        return { abortSignal: async () => ({ data: p_payload.number === unitNumber.replace(/\./g, '') ? 42 : null }) };
+      },
+      from(table) {
+        if (table === 'cadastru_records') return { select: () => ({ in: (field, ids) => {
+          assert.equal(field, 'id');
+          assert.deepEqual([...ids], [42]);
+          return { abortSignal: async () => ({ data: [{ id: 42, cadastral_number: unitNumber,
+            shared_building_number: buildingNumber, raw_payload: { cadastral_number: unitNumber, apartment: { area_m2: 58 } },
+            last_official_fetch_at: fetchedAt, next_refresh_after: expiresAt, result_type: 'full_data' }] }) };
+        } }) };
+        assert.equal(table, 'cadastru_buildings');
+        return { select: () => ({ eq: (field, value) => {
+          assert.equal(field, 'cadastral_number');
+          assert.equal(value, buildingNumber);
+          return { limit: async () => ({ data: [{ cadastral_number: buildingNumber,
+            raw_payload: { total_floors: 9, construction_year: 1984 }, fetched_at: fetchedAt, expires_at: expiresAt }] }) };
+        } }) };
+      },
+    },
+  },
+});
+const attached = await getAuctionCadastruRecords([unitNumber.replace(/\./g, ''), '0100100124']);
+assert.equal(attached.length, 1);
+assert.equal(attached[0].cadastral_number, unitNumber);
+assert.equal(attached[0].apartment.area_m2, 58);
+assert.equal(attached[0].building.total_floors, 9);
+assert.equal(attached[0].data_freshness.property.fetched_at, fetchedAt);
+assert.equal((await getAuctionCadastruRecords(['0100100124'])).length, 0);
 console.log("Auction cadastral ingestion checks passed.");

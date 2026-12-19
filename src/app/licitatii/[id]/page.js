@@ -12,7 +12,7 @@ export async function generateMetadata() {
 
 export default async function AuctionDetailPage({ params }) {
   const [lang, { id }] = await Promise.all([getRequestLanguage(), params]);
-  const preview = await getAuctionPreview(id);
+  const preview = await getAuctionPreview(id, lang);
   if (preview.state === 'not-found') notFound();
   return <AuctionDetailResult id={id} lang={lang} preview={preview} checkoutEnabled={getPaymentProvider() === 'maib'} />;
 }

@@ -12,12 +12,13 @@ function getDevice() {
   return /Android|webOS|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(ua) ? "mobile" : "desktop";
 }
 
-export default function CadastruResultMapCard({ location: { latitude, longitude }, children, cardFooter }) {
+export default function CadastruResultMapCard({ location, children, cardFooter, className = "mt-6" }) {
   const { t } = useTranslation();
   const device = useSyncExternalStore(subscribeToDevice, getDevice, serverDevice);
   const isMobile = device !== "desktop";
+  const { latitude, longitude } = location || {};
 
-  const externalMapUrl = device === "ios"
+  const externalMapUrl = !location ? null : device === "ios"
     ? `https://maps.apple.com/?q=${latitude},${longitude}&ll=${latitude},${longitude}`
     : `https://www.google.com/maps?q=${latitude},${longitude}${isMobile ? "" : `&ll=${latitude},${longitude}&t=k&z=18`}`;
 
@@ -29,7 +30,7 @@ export default function CadastruResultMapCard({ location: { latitude, longitude 
   };
 
   return (
-    <div className="mt-6 w-full overflow-hidden rounded-2xl border-2 border-emerald-200 bg-white shadow-md">
+    <div className={`${className} w-full overflow-hidden rounded-2xl border-2 border-emerald-200 bg-white shadow-md`}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-100 bg-emerald-50/70 px-4 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800">
@@ -43,7 +44,7 @@ export default function CadastruResultMapCard({ location: { latitude, longitude 
             {t("cadastru.mapCardTitle")}
           </span>
         </div>
-        <a
+        {externalMapUrl && <a
           href={externalMapUrl}
           target={isMobile ? undefined : "_blank"}
           rel={isMobile ? undefined : "noopener noreferrer"}
@@ -68,7 +69,7 @@ export default function CadastruResultMapCard({ location: { latitude, longitude 
               </svg>
             </>
           )}
-        </a>
+        </a>}
       </div>
       {children}
       {cardFooter}

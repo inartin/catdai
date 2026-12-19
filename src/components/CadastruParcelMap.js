@@ -15,7 +15,8 @@ const BuildingSketch = dynamic(() => import("./CadastruBuildingSketch").catch(()
     return <p className="text-sm text-gray-600">{unavailableLabel}</p>;
   }), { ssr: false });
 
-export default function CadastruParcelMap({ location, cadastral, fallbackUrl, fallback, footprintSketchLabel, showConstructionLabels = true }) {
+export default function CadastruParcelMap({ location, cadastral, fallbackUrl, fallback, footprintSketchLabel, showConstructionLabels = true,
+  mapData, heightClassName = "h-[410px] sm:h-[490px]" }) {
   const { t, lang } = useTranslation();
   const container = useRef(null);
   const modelInteractionRef = useRef(null);
@@ -25,12 +26,13 @@ export default function CadastruParcelMap({ location, cadastral, fallbackUrl, fa
   const [show3D, setShow3D] = useState(false);
   const [selectedFloor, setSelectedFloor] = useState(null);
   const allowFootprintSketch = Boolean(footprintSketchLabel);
-  const sketch = useMemo(() => cadastruMapBuildingSketch(cadastral, { allowFootprintSketch }), [cadastral, allowFootprintSketch]);
+  const sketch = useMemo(() => mapData ? mapData.sketch : cadastruMapBuildingSketch(cadastral, { allowFootprintSketch }),
+    [mapData, cadastral, allowFootprintSketch]);
   const formatFloorLabel = useCallback((number) => t("cadastru.explorer.floor", { number }), [t]);
   const mode = show3D && sketch ? "3d" : style;
   const modes = [["satelite", t("cadastru.mapSatellite")], ["map", t("cadastru.mapStreet")]];
   if (sketch && !failed) modes.push(["3d", "3D"]);
-  const geometry = JSON.stringify(cadastruMapFeatures(cadastral, { includeConstructionLabels: showConstructionLabels }));
+  const geometry = JSON.stringify(mapData?.features ?? cadastruMapFeatures(cadastral, { includeConstructionLabels: showConstructionLabels }));
   const latitude = location.latitude;
   const longitude = location.longitude;
   const hasBoundaries = JSON.parse(geometry).features.length > 0;
@@ -142,7 +144,7 @@ export default function CadastruParcelMap({ location, cadastral, fallbackUrl, fa
           </div>
         )}
       </div>
-      <div className="relative h-[410px] w-full sm:h-[490px]">
+      <div className={`relative w-full ${heightClassName}`}>
         <div ref={container} role="region" aria-label={t("cadastru.mapTitle")} className={`h-full w-full ${failed ? "hidden" : ""}`} />
         {failed && <iframe src={fallbackUrl} title={t("cadastru.mapTitle")} className="h-full w-full border-0"
           loading="lazy" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />}

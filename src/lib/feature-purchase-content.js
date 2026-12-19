@@ -2,7 +2,7 @@ import { AUCTION_PASS_PRODUCT } from './maib/products.mjs';
 
 export const FEATURE_PURCHASE_CONTENT = {
   [AUCTION_PASS_PRODUCT]: {
-    benefits: ['Lots', 'Property', 'Schedule', 'Participation', 'Notices', 'Filters'].map(key => `maib.auctionPassBenefit${key}`),
+    benefits: ['Lots', 'Property', 'Cadastral', 'Schedule', 'Participation', 'Notices', 'Filters'].map(key => `maib.auctionPassBenefit${key}`),
   },
   cadastru_lookup_single: {
     title: "cadastru.purchaseTitle",

@@ -765,7 +765,7 @@ function isParcelBuilding(parcelNumber, buildingNumber) {
 
 async function composeParcelEntry(entry, options) {
   const number = entry.payload.cadastral_number;
-  if (!/^\d{7}\.\d{1,4}$/.test(number || "") || !isCadastruDbEnabled()) return entry;
+  if (!/^\d{7}\.\d{1,4}$/.test(number || "") || (!options.allowStoredRead && !isCadastruDbEnabled())) return entry;
   try {
     // Recover buildings saved separately by older address lookups and the collector.
     // The range uses the existing number index; the pattern excludes apartments.
@@ -780,7 +780,7 @@ async function composeParcelEntry(entry, options) {
     for (const row of data || []) {
       if (!isParcelBuilding(number, row.cadastral_number) || hasDerivedIdentity(row) || hasDerivedIdentity(row.raw_payload)
         || (!options.allowExpired && !isFreshCadastru(recordExpiry(row)))) continue;
-      const child = await composeBuildingEntry(recordEntry(row));
+      const child = await composeBuildingEntry(recordEntry(row), options);
       const property = child.payload.buildings?.find(property => property.cadastral_number === row.cadastral_number);
       if (!property) continue;
       if (buildings.has(row.cadastral_number) && Date.parse(child.fetchedAt) < Date.parse(parcelFetchedAt)) continue;
@@ -794,6 +794,29 @@ async function composeParcelEntry(entry, options) {
     logDbError("parcel buildings lookup failed", error);
     return entry;
   }
+}
+
+export async function getAuctionCadastruRecords(numbers) {
+  // The enrichment service resolves only verified, usable records for the exact number.
+  const ids = await Promise.all(numbers.map(async number => {
+    const { data, error } = await supabaseAdmin.rpc("catdai_auction_cadastral_enrichment", {
+      p_action: "record", p_payload: { number },
+    }).abortSignal(AbortSignal.timeout(5000));
+    if (error) throw error;
+    return data;
+  }));
+  const recordIds = [...new Set(ids.filter(id => id != null))];
+  if (!recordIds.length) return [];
+
+  const { data, error } = await supabaseAdmin.from("cadastru_records").select(RECORD_COLUMNS)
+    .in("id", recordIds).abortSignal(AbortSignal.timeout(5000));
+  if (error) throw error;
+  const rowsById = new Map((data || []).map(row => [String(row.id), row]));
+  const options = { allowExpired: true, allowStoredRead: true };
+  return Promise.all(recordIds.map(id => rowsById.get(String(id))).filter(Boolean).map(async row => {
+    const entry = await composeParcelEntry(await composeBuildingEntry(recordEntry(row), options), options);
+    return { ...withCadastruFreshness(entry), cadastral_number: row.cadastral_number };
+  }));
 }
 
 export async function getCadastruRecordByNumber(cadastralNumber, options = {}) {

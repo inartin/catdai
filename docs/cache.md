@@ -27,6 +27,8 @@ Backend prepared and active when Redis is reachable.
 - `POST /api/admin/auth`: key prefix `catdai:admin-login:v1:`, 15m TTL per client IP for failed-login throttling. Production admin login requires Redis and fails closed if it is unavailable.
 
 - Auction index reads use Redis under `catdai:auctions:v1:`. Indexed detail and non-open list results retain a 24-hour TTL, with keys scoped to the database auction revision. The revision is checked once per minute and advances transactionally when indexed lots or active document versions change (including the daily 08:00 Chișinău import and manual updates). Open lists, a separate external upstream, and indexed reads without the revision migration use a one-minute TTL. A bounded 30-second server-process cache is used if Redis is unavailable. Identical in-flight reads are shared, unsuccessful results are retried, and public masking and paid entitlement verification still run for each response.
+- Attached auction cadastral records use a one-minute private cache keyed by published cadastral numbers because enrichment can complete without changing the auction index revision. Both paid and public detail reads reuse these snapshots before producing their respective card payloads.
+- Auction cards batch-check the availability of verified cadastral records separately from the index, using the same one-minute TTL so the badge reflects new enrichment even on cached historical pages.
 
 ## Live Presence
 - `catdai:online-users:v1` is a Redis sorted set of browser IDs scored by the server heartbeat timestamp. `POST /api/online-users` atomically removes entries at least 90 seconds old, updates one browser and returns the current count. Each heartbeat renews a 180-second TTL on the set; reads do not extend it.

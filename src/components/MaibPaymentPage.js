@@ -264,7 +264,6 @@ export default function MaibPaymentPage({ result = false, sandbox = false, cadas
               <div className="mt-3 border-t border-gray-200 pt-3 text-sm text-gray-600">
                 <p className="font-semibold text-gray-900">{t('maib.auctionPassPlanned')}</p>
                 <ul className="mt-1 list-disc space-y-1 pl-5">
-                  <li>{t('maib.auctionPassPlannedCadastral')}</li>
                   <li>{t('maib.auctionPassPlannedMarketPrices')}</li>
                 </ul>
               </div>

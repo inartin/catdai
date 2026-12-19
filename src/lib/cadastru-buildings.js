@@ -20,11 +20,11 @@ function entryFromRow(row) {
     fetchedAt: row.fetched_at, expiresAt: row.expires_at, fieldFetchedAt: row.field_fetched_at };
 }
 
-export async function getSharedBuilding(number) {
+export async function getSharedBuilding(number, { allowStoredRead = false } = {}) {
   if (!/^\d{7}\.\d{1,4}\.\d{2}$/.test(number || "")) return null;
   const cached = await readCadastruCache("building", number, { allowExpired: true });
   if (cached) return cached;
-  if (!shouldPersistRuntimeData()) return null;
+  if (!allowStoredRead && !shouldPersistRuntimeData()) return null;
   const { data, error } = await supabaseAdmin.from("cadastru_buildings").select("*")
     .eq("cadastral_number", number).limit(1);
   if (error) { console.error("[cadastru-buildings] read failed:", error.message); return null; }
@@ -116,7 +116,7 @@ function fillConstructionDetails(property, shared) {
   return details;
 }
 
-export async function composeBuildingEntry(entry) {
+export async function composeBuildingEntry(entry, options = {}) {
   if (entry?.payload?.buildings?.length) {
     const lands = new Map((entry.payload.lands || []).map(land => [land.cadastral_number, land]));
     const properties = await Promise.all(entry.payload.buildings.map(async (property) => {
@@ -124,10 +124,10 @@ export async function composeBuildingEntry(entry) {
       if (!property.shared_building_reference) {
         if (CONSTRUCTION_DETAIL_FIELDS.every(field => hasConstructionDetail(property[field]))) return property;
         // Older collector snapshots embed the construction without a shared-building reference.
-        const shared = await getSharedBuilding(property.cadastral_number);
+        const shared = await getSharedBuilding(property.cadastral_number, options);
         return shared ? fillConstructionDetails(property, shared.payload) : property;
       }
-      const shared = await getSharedBuilding(property.cadastral_number);
+      const shared = await getSharedBuilding(property.cadastral_number, options);
       for (const land of shared ? sharedMapData(shared.payload).lands : []) {
         const saved = lands.get(land.cadastral_number);
         if (!validMapGeometry(saved?.map_geometry)) lands.set(land.cadastral_number, { ...saved, ...land });
@@ -140,7 +140,7 @@ export async function composeBuildingEntry(entry) {
     } };
   }
   if (!entry?.buildingNumber) return entry;
-  const building = await getSharedBuilding(entry.buildingNumber);
+  const building = await getSharedBuilding(entry.buildingNumber, options);
   if (!building) return entry;
   const { location, details, lands } = sharedMapData(building.payload);
   if (entry.payload.cadastral_number === building.number) {

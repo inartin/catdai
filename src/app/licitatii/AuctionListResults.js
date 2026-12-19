@@ -17,7 +17,7 @@ function AuctionCard({ lot, href, lang, copy, locked, checking, prefetchAccess }
   const area = auctionArea(lot.property_area_m2 ?? lot.land_area_m2, lang);
   const number = locked ? null : lot.cadastral_number || (lot.cadastral_numbers?.length === 1 ? lot.cadastral_numbers[0] : null);
   const showLockedNumber = locked && lot.has_cadastral_number;
-  const amount = auctionAmount(lot.starting_price, lot.currency, lang);
+  const amount = auctionAmount(lot.starting_price, lot.currency, lang, 0);
   const when = auctionWhen(lot.auction_date, lot.auction_time, lang);
   const published = auctionDate(lot.publication_date, lang);
   const title = auctionTitle(lot, copy);
@@ -32,7 +32,7 @@ function AuctionCard({ lot, href, lang, copy, locked, checking, prefetchAccess }
       onPointerEnter={prefetchDetail}
       onFocus={prefetchDetail}
       onPointerDown={prefetchDetail}
-      aria-label={[copy.details, title, location || number].filter(Boolean).join(' · ')}
+      aria-label={[copy.details, title, location || number, lot.has_cadastral_data && copy.cadastralAvailable].filter(Boolean).join(' · ')}
       className="group flex min-w-0 flex-col rounded-2xl border border-divider bg-surface p-4 shadow-sm hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -44,13 +44,20 @@ function AuctionCard({ lot, href, lang, copy, locked, checking, prefetchAccess }
           {title}
         </h3>
         {location && <p className="mt-1 break-words text-sm text-secondary">{location}</p>}
-        {(area || number || showLockedNumber) && <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+        {(area || number || showLockedNumber || lot.has_cadastral_data) && <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
           {area && <span>{area}</span>}
           {(number || showLockedNumber) && <span className="inline-flex min-w-0 items-center gap-1" title={copy.fields.cadastral_number}>
             <span className="shrink-0">{copy.cadastralLabel}:</span>
             {showLockedNumber ? <>
               {!checking && <LockIcon size={12} />}<span className="sr-only">{checking ? copy.paywall.checking : copy.paidFilter}</span><LockedAuctionValue pending={checking} />
             </> : <span className="break-all font-mono tabular-nums">{number}</span>}
+          </span>}
+          {lot.has_cadastral_data && <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-1 font-semibold text-blue-700">
+            <svg aria-hidden="true" className="size-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2 15 4.5 19 4.5 19.8 8.3 22 12 19.8 15.7 19 19.5 15 19.5 12 22 9 19.5 5 19.5 4.2 15.7 2 12 4.2 8.3 5 4.5 9 4.5Z" />
+              <path d="m8 12 2.5 2.5L16 9" fill="none" stroke="var(--theme-surface)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            {copy.cadastralAvailable}
           </span>}
         </p>}
       </div>

@@ -1824,6 +1824,11 @@ function DashboardContent() {
             detail={<CadastruExampleClickBreakdown stats={s.cadastruExampleClicks} />}
           />
           <StatCard
+            label="Unique Auction Detail Opens"
+            value={s.auctionDetailOpens ? fmtNum(s.auctionDetailOpens.uniqueOpens) : "Unavailable"}
+            detail={s.auctionDetailOpens && `${fmtNum(s.auctionDetailOpens.uniqueVisitors)} unique viewers`}
+          />
+          <StatCard
             label="999 Link Analyses"
             value={fmtNum(s.listingLinkAnalyses?.total)}
             detail={showListingLinkAnalysesList ? "Hide analyses list" : <ListingAnalysesSummary analyses={s.listingLinkAnalyses} />}

@@ -33,7 +33,7 @@ export async function GET(request) {
     const query = new URL(request.url).searchParams;
     const id = query.get('id');
     const { values, page, issue } = readAuctionSearch(Object.fromEntries(query));
-    const result = id ? await getAuction(id) : issue ? { state: 'invalid' } : await getAuctionList(values, page);
+    const result = id ? await getAuction(id, query.get('lang')) : issue ? { state: 'invalid' } : await getAuctionList(values, page);
     const remainingMs = Date.parse(order.paid_at) + passDuration - Date.now();
     if (remainingMs <= 0) return NextResponse.json({ error: 'Auction pass expired.' }, { status: 403, headers });
     return NextResponse.json({ result, remainingMs, source: getAuctionSource(query.get('lang')) }, { headers });

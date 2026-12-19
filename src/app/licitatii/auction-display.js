@@ -7,13 +7,13 @@ export function auctionDate(value, lang) {
   return new Intl.DateTimeFormat(locales[lang], { dateStyle: 'medium', timeZone: 'UTC' }).format(date);
 }
 
-export function numberLabel(value, lang) {
+export function numberLabel(value, lang, maximumFractionDigits = 6) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
-  return new Intl.NumberFormat(locales[lang], { maximumFractionDigits: 6 }).format(value);
+  return new Intl.NumberFormat(locales[lang], { maximumFractionDigits }).format(value);
 }
 
-export function auctionAmount(value, currency, lang) {
-  const amount = numberLabel(value, lang);
+export function auctionAmount(value, currency, lang, maximumFractionDigits = 6) {
+  const amount = numberLabel(value, lang, maximumFractionDigits);
   return amount && /^[A-Z]{3}$/.test(currency ?? '') ? `${amount} ${currency}` : amount;
 }
 

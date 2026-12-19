@@ -122,6 +122,22 @@ async function fetchCadastruExampleClickStats({ since, until }) {
   }
 }
 
+async function fetchAuctionDetailOpenStats({ since, until }) {
+  try {
+    const { data, error } = await supabaseAdmin.rpc("admin_auction_detail_open_stats", {
+      p_since: since,
+      p_until: until,
+    });
+    if (error) throw error;
+    const row = data?.[0];
+    if (!row) throw new Error("Missing auction detail open statistics");
+    return { uniqueOpens: Number(row.unique_opens), uniqueVisitors: Number(row.unique_visitors) };
+  } catch (error) {
+    console.error("Failed to load auction detail opens:", error.message);
+    return null;
+  }
+}
+
 function userDisplayName(user) {
   const meta = user?.user_metadata || {};
   const composed = [meta.first_name, meta.last_name].filter(Boolean).join(" ").trim();
@@ -847,6 +863,7 @@ export async function GET(request) {
       fetchCadastruEventCount("cadastru_pdf_events", periodRange),
       fetchCadastruEventCount("cadastru_map_building_clicks", periodRange),
       fetchCadastruExampleClickStats(periodRange),
+      fetchAuctionDetailOpenStats(periodRange),
     ]);
   } catch (err) {
     console.error("Failed to load stats:", err);
@@ -873,6 +890,7 @@ export async function GET(request) {
     cadastruPdfCount,
     cadastruMapBuildingClickCount,
     cadastruExampleClicks,
+    auctionDetailOpens,
   ] = dataResults;
   const usersById = buildUserNameMap(users);
   const authUsersById = new Map(users.map((user) => [user.id, user]));
@@ -943,6 +961,7 @@ export async function GET(request) {
     pdfGeneration: buildPdfStats(attachUserNames(pdfEvents, usersById), cutoffs),
     cadastruSearches,
     cadastruExampleClicks,
+    auctionDetailOpens,
     listingLinkAnalyses: buildListingLinkAnalysisStats(attachUserNames(listingLinkAnalysisEvents, usersById), cutoffs),
     calculatorUsage: buildCalculatorUsageStats(attachUserNames(calculatorUsageEvents, usersById), cutoffs),
     externalApiUsage: buildExternalApiUsageStats(externalApiUsageRows, externalApiEventsWithUsers,
